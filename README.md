@@ -14,7 +14,7 @@
 | **示例报告** | [HTML 示例](docs/v3/demo-report.html) · [PDF 示例](docs/v3/demo-report.pdf) | 标准版内置演示数据；先看报告长什么样 |
 | **B 站 Toy 互动版** | [在 B 站 Toy 打开]({{TOY_URL}}) | 仅当 Toy 发布权限获批并由维护者提交后可用；当前状态以仓库 Release 说明为准 |
 | **GitHub 源码主页** | [{{GITHUB_URL}}]({{GITHUB_URL}}) | 源码、issue、贡献说明与更新记录 |
-| **离线完整包** | [GitHub Releases]({{RELEASES_URL}}) | 仅在需要完全离线时下载（约 25MB）；**普通读者请直接点上面的在线体验，不需要先下载 zip，也不需要先装 Python** |
+| **离线完整包** | [GitHub Releases]({{RELEASES_URL}}) | 仅在需要完全离线时下载（约 12.8MB；不含旧版归档）；**普通读者请直接点上面的在线体验，不需要先下载 zip，也不需要先装 Python** |
 
 > 维护者发布前：请运行 `python scripts/finalize_links.py --owner <你的 GitHub 用户名>` 填入上面的三个地址，并确认不再有 `{{...}}` 占位。部署步骤见 [`docs/release/GITHUB_RELEASE_v3.0.0.md`](docs/release/GITHUB_RELEASE_v3.0.0.md)。
 > Toy 页面内不放 GitHub 外链；GitHub 地址放在视频简介与置顶评论。我们只参加 **B站 Toy 普通发布**，不报名 / 不使用任何 S2 公开赛标题、后缀或话题。

@@ -48,7 +48,7 @@
 
 ## 发布资产
 
-- `澄明注意力评估模拟系统_v3.0.0.zip`：仅发于 GitHub Releases 的离线完整包（含源码、docs、tests、scripts；不含旧版归档 / 真实 Key / .env；约 25MB 级别）。
+- `澄明注意力评估模拟系统_v3.0.0.zip`：仅发于 GitHub Releases 的离线完整包（含源码、docs、tests、scripts；不含旧版归档 / 真实 Key / .env；约 12.8MB；不含旧版归档）。
 - `澄明_Toy_v3.0.0.zip`：Toy 提交用精简包（仅 `index.html` + `assets/`，约 0.68 MB）；不用于普通观众下载。
 - `demo-report.pdf` / `demo-report.html` / `demo-data-export.json` / `demo-trials.csv`：演示数据与报告样例。
 

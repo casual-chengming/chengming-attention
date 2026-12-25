@@ -143,7 +143,7 @@ def main():
         "git": {"branch": "main", "tag": "v3.0.0", "remotePushed": False, "note": "local repository only; user must push after logging in. See docs/release/GIT_STATE.md and GITHUB_RELEASE_v3.0.0.md."},
         "externalActionsNotDone": ["git push / create GitHub repo", "enable GitHub Pages", "create GitHub Release and upload assets", "Bilibili Toy submit / review / publish", "fill real links in README / playbook", "record actual release date & URLs"],
         "credentialsIncluded": False,
-        "unresolvedLinkTokens": unresolved,
+        "unresolvedLinkTokens": sorted(set(unresolved)),
         "pendingToyApproval": True,
     }
     (REL / "RELEASE_MANIFEST.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")

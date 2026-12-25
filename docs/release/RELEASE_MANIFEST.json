@@ -1,0 +1,63 @@
+{
+  "project": "澄明 · 不贴标签的注意力自我观察",
+  "version": "3.0.0",
+  "tag": "v3.0.0",
+  "releaseDate": "2027-01-01",
+  "generatedAt": "2026-12-25T15:23:02.147816+00:00",
+  "license": "AGPL-3.0-only",
+  "measurementCoreFrozen": {
+    "protocolVersion": "v3-validity-1",
+    "rulesVersion": "local-rules-3.0.0",
+    "schemaVersion": "3.0.0"
+  },
+  "tests": {
+    "unit": 18,
+    "schema": 16,
+    "e2e": 185,
+    "release": 145,
+    "toy": 84
+  },
+  "assets": {
+    "fullReleaseZip": {
+      "path": "dist/澄明注意力评估模拟系统_v3.0.0.zip",
+      "bytes": 13371032,
+      "sha256": "e4d48a8d7366016b0f2dc2d7ba63708d517cf56b51cb808cfcc85bd0ba72d7ec"
+    },
+    "toyZip": {
+      "path": "dist/澄明_Toy_v3.0.0.zip",
+      "bytes": 176429,
+      "sha256": "48ec31a0a86379187bdd6bc9c5bb58496ea36d09f0ca664af066f319f8430b59"
+    },
+    "toyBuild": {
+      "path": "build/toy",
+      "bytes": 674342,
+      "files": 12
+    },
+    "pagesBuild": {
+      "path": "site",
+      "bytes": 689645
+    }
+  },
+  "git": {
+    "branch": "main",
+    "tag": "v3.0.0",
+    "remotePushed": false,
+    "note": "local repository only; user must push after logging in. See docs/release/GIT_STATE.md and GITHUB_RELEASE_v3.0.0.md."
+  },
+  "externalActionsNotDone": [
+    "git push / create GitHub repo",
+    "enable GitHub Pages",
+    "create GitHub Release and upload assets",
+    "Bilibili Toy submit / review / publish",
+    "fill real links in README / playbook",
+    "record actual release date & URLs"
+  ],
+  "credentialsIncluded": false,
+  "unresolvedLinkTokens": [
+    "{{GITHUB_URL}}",
+    "{{PAGES_URL}}",
+    "{{RELEASES_URL}}",
+    "{{TOY_URL}}"
+  ],
+  "pendingToyApproval": true
+}
