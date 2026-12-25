@@ -1,0 +1,97 @@
+# 澄明 v3.0.0 · 开源首发验收记录（2026-12-25 冻结候选）
+
+> 版本仍为 v3.0.0；协议 `v3-validity-1`、规则 `local-rules-3.0.0`、schemaVersion `3.0.0` 均未改变。
+> 测量内核（任务 / 试次 / 阈值 / 计分 / 分母 / 有效性 / 输出 JSON Schema）未改；本次只整理公开表达、支持页、安全守卫、静态发布准备与测试。
+
+## 1. 最终测试结果
+
+| 套件 | 结果 | 证据 |
+|---|---:|---|
+| 原基线 unit + 新增支持页测试 | **18 / 18 通过**（原 17 + 新增《先对你说几句》路径测试） | `tests/v3-unit-result.json` · `tests/v3-unit-last.log` |
+| Schema / server policy check | **16 项 check 通过，0 errors** | `docs/v3/v3-schema-result.json` |
+| 原浏览器 E2E + 新增文案 / 同意 / 支持页断言 | **185 / 185 通过，96.4 s** | `docs/v3/v3-e2e-result.json` · `tests/v3-e2e-last.log` |
+| 发布安全 / 隐私 / AI 守卫 check | **145 通过** | `docs/release/v3-release-check-result.json` |
+| Toy / 静态站 / 手机触摸 / iframe check | **84 通过** | `docs/release/v3-toy-check-result.json` |
+| 静态构建 | `site/` 13 文件 / 689,645 B；`build/toy/` 12 文件 / 674,342 B | `docs/release/static-manifest.json` |
+
+> 所有旧断言保留；新测试是在原基线上追加。数字以当前 JSON 结果为准。
+
+## 2. P0 验收对照
+
+### 2.1 隐私表述真实
+
+- [x] 全站（首页 / 表单 / 页脚 / 历史 / 报告 / 设置）与 README 中旧的“数据不上传 / 不会上传 / 纯本地运行 / 本地优先”等绝对说法已移除；统一为 **默认本地、默认不上传；仅当你明确同意启用 AI 时，才会发送白名单脱敏摘要**。
+- [x] AI 同意文案新增“脱敏摘要仍可能包含健康相关信息，请只选择你信任的模型服务商。”
+- [x] 新增 `PRIVACY.md`：本地存储键、导出物含什么、AI 发送 / 不发送字段、模型服务商风险、清除站点数据 / 换设备 / 更换浏览器后的后果、平台访问日志说明。
+- [x] 关闭 AI 时无外部请求：E2E 在启用前检查所有已加载资源同源；Toy 构建全流程 all resources 同源；Pages 静态版无 AI 后端与 Key 表单。
+- [x] 开启 AI 必须明确勾选同意并点击按钮；默认未勾选；E2E 检查。
+- 测试：`v3_release_check.py` 的公共文件隐私词审计；`v3_e2e` 的同源资源 / 同意文案 / 默认关闭断言；`v3_toy_check` 的全流程资源同源断言。
+
+### 2.2 首页先给立场
+
+- [x] 保留 H1「注意力，值得被认真看见。」；眉题改为「不贴标签的注意力自我观察」。
+- [x] 主 CTA「开始探索」、次 CTA「先看示例报告」（修复上次运行的文案与操作）。
+- [x] Hero 副文案采用“不卖东西，也不替你下结论”的版本。
+- [x] 在 hero 之后、效度横幅之前：**三个约定**（不诊断不贴标签 / 不卖焦虑不卖答案 / 把选择权还给你）。
+- [x] 效度横幅标题改为「先别急着给自己下结论。」；保留有效 / 部分有效 / 无效、不再输出七维、非临床诊断、睡眠<5、疲劳≥7 等全部。
+- [x] 降临床化：微行为遥测 → 任务内操作记录；开始评估 → 开始探索；建立档案，进入评估 → 保存状态，开始探索；评估室 → 观察室。
+- [x] 首页明显处：「不诊断 · 不卖课卖药 · 无广告 · 免费开源」。
+- [x] 时长口径：短版含准备 / 练习 **8–12 分钟**；标准版 **25–40 分钟**（建议桌面端）。UI、README、Playbook 一致，不再用 6–8 分钟当卖点。
+- [x] 首页源码不含 ADHD 测试 / 自测；README 只在否定边界句使用，不当作卖点。
+- 测试：`v3_release_check.py` 文案检查；`v3_e2e` 新首页断言（DOM 顺序、CTA、三卡、隐私词缺失、时长）；截图 `docs/v3/screenshots/01-home.png` / `01-home-full.png`。
+
+### 2.3 报告新增《先对你说几句》
+
+- [x] 位置在封面之后、编号 01 前；不编号；九节编号不变（9 个 `.report-section__no`）。
+- [x] 本地规则渲染，不依赖 AI；打印 / PDF / 离线 HTML 均包含（`renderArticle` 共用；E2E 检查 HTML，重新生成 demo HTML / PDF）。
+- [x] 标题「你不是一道需要被评分的题。」；有效描述今天 / 环境 / 设备；部分有效 / 无效 / 仅自评分别有对应限制语句。
+- [x] 三张卡：数字不定义你；困难不妨碍你有力量（优势不是安慰分，不用来抵消困难）；求助不是认输。
+- [x] “把这份记录变成下一步”、具体求助时机、“你不需要先拿到一个诊断，才配得到帮助；也不需要等到‘足够严重’才去求助。”逐字保留。
+- [x] 安全信息：120 / 110 / 最近急诊；12356（不能替代危机干预）；普通文本，无 `tel:`。
+- [x] 睡眠 / 疲劳差 → “先照顾今天的身体，比从这份数据里多得出一个结论更重要”；允许合上页面、暂停、只带自评求助；完整收尾句。
+- 测试：unit 新测试覆盖 valid / partial / invalid / self-only / tired（验证不同类型语句与高疲劳提示）；E2E 检查屏幕文本与 DOM 位置；demo HTML / PDF 重新生成。
+- 新截图：`docs/v3/screenshots/11-report-support.png`；`docs/release/screenshots/toy-report-support-mobile.png`；首页新截图为 `01-home.png`。
+
+### 2.4 AI 提示词与策略守卫
+
+- [x] 系统提示词新增长文：不诊断 / 不排除 / 不暗示；去污名去浪漫化；语气结构；证据不一致与 confidence；优势与小实验；安全与 180–450 字 / 3–5 句；12–17 岁陪同。
+- [x] 守卫保留原诊断 / 用药检查，并新增排除诊断、暗示诊断、浪漫化、人人都有、懒惰归因、空泛正能量、保证疗效、结论性措辞等。
+- [x] 正反例：拒绝“你就是 ADHD。/ 你没有 ADHD。/ 你更像 ADHD。/ ADHD 是你的天赋。/ 每个人都会有点 ADHD。/ 你只是懒，不够自律。/ 建议服用哌甲酯 18mg。”等；放行“这份材料不能判断是否 ADHD。/ ADHD 不是天赋。/ 若困扰持续影响生活，建议咨询精神科或临床心理科。” —— 见 `tests/v3_release_check.py` 与 `v3-release-check-result.json`。
+- [x] 前端 `Data.DEID_CONSTRAINTS` 与服务端 `sanitize_payload` 的 constraints 逐项一致；8 条，含新安全内容。
+- [x] AI 默认关闭、输出 schema 未改（7 字段不变）；`summary` 180–450 字 / 3–5 句；实验 1–3 个、医生问题 2–5 个、模式 1–2 个（运行时校验）。
+- [x] E2E：默认关闭、明确勾选后成功、坏 JSON 报错且保留本地报告 / 不覆盖原成功结果；上游收到 v3 schemaVersion 3.0.0 且无 dimensions。
+
+### 2.5 Toy 专用静态包
+
+- [x] `build/toy/` 顶层仅 `index.html` + `assets/`（12 文件，674,342 B；入口文件约 2KB，远低于 Toy 1MB 入口 / 50MB 整包）。
+- [x] 全相对路径，部署在 `/build/toy/` 子路径已验证（真实 Edge；同源资源）。
+- [x] Toy 版 AI 控制台 / 同意框 / 密钥输入 / `/api/ai/*` 调用 / `api.openai.com` 占位域名已物理移除；可见文案不含 AI；无 GitHub 链接、无 tel:、无外部链接。静态扫描 + 浏览器 DOM + 资源性能条目共同验证。
+- [x] Toy 默认短版，标准版提示“建议桌面端”。
+- [x] 手机视口 390×844：用 pointerType=touch 的 PointerEvent 完成快速版 4 任务、localStorage、6 部分自评、报告显示、JSON / CSV 导出、PDF 打印、返回首页。见 `v3_toy_check.py` / `v3-toy-check-result.json`。
+- [x] 同源 iframe + sandbox（不授下载 / 弹窗）：报告隐藏 JSON / CSV / HTML / 打印按钮并提示「完整导出请使用桌面完整版」；不留坏按钮。
+- [x] 不接 Toy 排行榜、云存档、登录 SDK；无分数对比。
+- [x] 本地没有官方 `toy_doctor.py` 可用：按用户给定 1MB / 50MB 限制、内容自检表与自建 `tests/v3_toy_check.py` 验证；**未做**官方平台后台上传 / 审核 / 真实预览（权限未批，用户授权动作）。
+
+### 2.6 GitHub 开源与 Pages 准备
+
+- [x] `LICENSE`（AGPL-3.0-only 完整文本）、`PRIVACY.md`、`CONTRIBUTING.md`；README 首屏按要求重写。
+- [x] 本地 git repo、`main`、commit、`v3.0.0` tag：见 `docs/release/GIT_STATE.md`。
+- [x] Pages workflow `.github/workflows/pages.yml` 存在；`site/` 静态构建仅 index.html + assets（13 文件，689,645 B，不含 server.py / tests / legacy）；无 AI 后端提示与无 Key 表单已验证（Toy check 的 Pages 段）。
+- [x] 未 push、未创建 GitHub 仓库 / Pages / Release / Toy 提交——见 `docs/release/GITHUB_RELEASE_v3.0.0.md` 与最终回报中的用户待办。
+- [x] `.gitignore` 排除了 `.env`、`legacy/`、`dist/`、`build/`、`site/`、旧 v2 docs 等；commit 内容见 GIT_STATE。
+
+### 2.7 1 月 1 日发布物料
+
+- [x] `docs/LAUNCH_PLAYBOOK.md`：账号定位、90 秒横屏主片（分时口播）、2 条 30–45 秒切片、小红书图文、抖音文案、3 个标题、封面文字、置顶评论模板、发布顺序、复盘指标、禁用话术。
+- [x] 发布顺序：1/1 B站主片 + Toy（若获批）/ 同日小红书；1/2 抖音 / 视频号切片；其他平台只宣传 GitHub / Pages。
+- [x] 不报名 S2，不使用 S2 标题 / 话题（文中明确禁止）。
+- [x] 置顶评论包含非诊断、免费开源、无广告等 及 120 / 110 / 12356 与不诊断评论者。
+
+## 3. 未验证 / 需要用户授权的步骤（不是已交付事实）
+
+- **未 push** 到 GitHub；**未创建** GitHub 仓库、**未开启** Pages、**未创建** Release、**未上传** 完整 zip。
+- **未在 B 站 Toy 后台提交 / 审核 / 发布**；Toy 权限审批结果未确认；不要当成已上线。
+- **未回填真实链接**：README / Playbook 中 `{{...}}` 占位需在账号确定后运行 `python scripts/finalize_links.py --owner ... [--toy-url ...]`；`finalize_links.py --check` 现在会报告未填。
+- 未接真实模型服务商调用；AI 由本地 mock 上游验证服务器校验与浏览器流程。未验证非英文语言 / 其他浏览器（仅 Edge）。
+- 官方 Toy 审核未做；官方 `toy_doctor.py` 本机没有；只有本地自建检查（记录如上）。
+- 全部阈值、描述带、有效性规则仍为演示性，未经临床常模、信效度或诊断准确性验证。

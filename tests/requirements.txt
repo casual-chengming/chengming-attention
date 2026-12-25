@@ -1,0 +1,4 @@
+# Test-only dependencies (the app and server.py use only the Python standard library)
+requests>=2.31
+websockets>=13
+jsonschema>=4.20

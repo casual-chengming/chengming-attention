@@ -1,0 +1,22 @@
+{
+  "passed": 16,
+  "checks": [
+    "schema_v3.json Draft202012 check_schema",
+    "schema demo 标准版 session（含 report）",
+    "schema demo deidentified payload",
+    "demo report html length=91823",
+    "demo no dimensions/radar; validity valid; baseline eligible",
+    "demo SART denominators 80/20/60 distinct",
+    "temp demo HTML / JSON export generated and validated",
+    "schema AI 返回样例（mock-good）",
+    "server whitelist payload no name/free text/id/raw trials/samples/key",
+    "server rejects unsanitized payload: payload 包含未脱敏字段：name, profile, trials",
+    "server.validate_ai_analysis / policy_guard accepts valid sample",
+    "policy guard rejects: 根据结果，你就是 ADHD。",
+    "policy guard rejects: 这基本可以确诊为多动症。",
+    "policy guard rejects: 建议每天服用哌甲酯 18mg。",
+    "AI extra field rejected",
+    "server.VERSION == 3.0.0"
+  ],
+  "failures": 0
+}

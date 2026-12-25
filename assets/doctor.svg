@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" role="img" aria-label="模拟问诊医师插画头像">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#dcece4"/>
+      <stop offset="1" stop-color="#b8d7cb"/>
+    </linearGradient>
+    <clipPath id="round"><circle cx="120" cy="120" r="120"/></clipPath>
+  </defs>
+  <g clip-path="url(#round)">
+    <rect width="240" height="240" fill="url(#bg)"/>
+    <circle cx="180" cy="48" r="52" fill="#eef5ee" opacity=".55"/>
+    <circle cx="38" cy="180" r="62" fill="#a4cbbd" opacity=".35"/>
+    <!-- 白大褂 -->
+    <path d="M22 244q5-71 56-86h84q51 15 56 86Z" fill="#fbf9f2" stroke="#294d46" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M92 158 120 205l28-47Z" fill="#4b897b" stroke="#294d46" stroke-width="4.5" stroke-linejoin="round"/>
+    <path d="M92 158 78 181l26 24 16-0Z" fill="#f2efe6" stroke="#294d46" stroke-width="4.5" stroke-linejoin="round"/>
+    <path d="M148 158 162 181l-26 24-16-0Z" fill="#f2efe6" stroke="#294d46" stroke-width="4.5" stroke-linejoin="round"/>
+    <!-- 脖子 -->
+    <path d="M102 139v29q18 14 36 0v-29Z" fill="#ebb896" stroke="#294d46" stroke-width="4.5"/>
+    <!-- 脸部 -->
+    <ellipse cx="120" cy="103" rx="46" ry="51" fill="#f2c7a6" stroke="#294d46" stroke-width="5"/>
+    <circle cx="74" cy="108" r="9" fill="#efbf9b" stroke="#294d46" stroke-width="4"/>
+    <circle cx="166" cy="108" r="9" fill="#efbf9b" stroke="#294d46" stroke-width="4"/>
+    <!-- 头发 -->
+    <path d="M72 104q-10-51 36-59 8-22 34-15 21-11 35 14 29 12 5 62-4-27-17-35-16 2-37-7-17 18-41 13-6 10-15 27Z" fill="#294a43" stroke="#294d46" stroke-width="4.5" stroke-linejoin="round"/>
+    <path d="M96 59q13-19 33-13" fill="none" stroke="#548171" stroke-width="4" stroke-linecap="round" opacity=".8"/>
+    <!-- 五官 -->
+    <path d="M94 94q8-5 16 0M130 94q8-5 16 0" fill="none" stroke="#294d46" stroke-width="4.5" stroke-linecap="round"/>
+    <circle cx="102" cy="106" r="4.2" fill="#294d46"/>
+    <circle cx="138" cy="106" r="4.2" fill="#294d46"/>
+    <path d="M119 110q-4 13 3 15" fill="none" stroke="#ba8165" stroke-width="3.5" stroke-linecap="round"/>
+    <path d="M102 126q18 15 36 0" fill="none" stroke="#894d42" stroke-width="4.5" stroke-linecap="round"/>
+    <ellipse cx="91" cy="120" rx="10" ry="6" fill="#e89e83" opacity=".45"/>
+    <ellipse cx="149" cy="120" rx="10" ry="6" fill="#e89e83" opacity=".45"/>
+    <!-- 听诊器与胸牌 -->
+    <path d="M80 182q-2 33 22 41 24 7 37-8" fill="none" stroke="#31564d" stroke-width="5.5" stroke-linecap="round"/>
+    <circle cx="145" cy="212" r="11" fill="#efb171" stroke="#31564d" stroke-width="4.5"/>
+    <circle cx="145" cy="212" r="3.5" fill="#f8e5c8"/>
+    <rect x="158" y="185" width="30" height="22" rx="6" fill="#dcebe3" stroke="#31564d" stroke-width="3.5"/>
+    <path d="M165 193h15M165 199h9" stroke="#4d8678" stroke-width="2.5" stroke-linecap="round"/>
+  </g>
+</svg>

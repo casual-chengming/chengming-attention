@@ -1,0 +1,33 @@
+# v3.0.0 开源首发 · 本地秘密与临时文件
+.env
+.env.*
+!.env.example
+__pycache__/
+*.pyc
+*.pyo
+tests/__pycache__/
+tests/_*
+docs/_*
+node_modules/
+*.log.tmp
+.playwright/
+.pytest_cache/
+
+# 旧版归档只保留在本机（不要让旧隐私表述 / 旧测量口径混入公开仓库）
+legacy/
+dist/
+
+# 静态构建产物由 scripts/build_static.py（以及 Pages workflow）从源码重建，不提交
+build/
+site/
+
+# 旧 v2 文档与示例（本地归档；不进入公开仓库）
+docs/v2/
+docs/screenshots/
+docs/UPGRADE_PLAN.md
+docs/schema_v2.json
+docs/示例报告_模拟.pdf
+docs/示例报告数据.json
+
+# 未被 v3 页面加载的 v1 遗留脚本（只保留本地归档）
+assets/js/core.js
