@@ -21,7 +21,7 @@
 | **示例报告** | [HTML 示例](docs/v3/demo-report.html) · [PDF 示例](docs/v3/demo-report.pdf) | 标准版内置演示数据；先看报告长什么样 |
 | **B 站 Toy 互动版** | [在 B 站 Toy 打开]({{TOY_URL}}) | 仅当 Toy 发布权限获批并由维护者提交后可用；当前状态以仓库 Release 说明为准 |
 | **GitHub 源码主页** | [{{GITHUB_URL}}]({{GITHUB_URL}}) | 源码、issue、贡献说明与更新记录 |
-| **离线完整包** | [GitHub Releases]({{RELEASES_URL}}) | 仅在需要完全离线时下载（约 12.8MB；不含旧版归档）；**普通读者请直接点上面的在线体验，不需要先下载 zip，也不需要先装 Python** |
+| **离线完整包** | [GitHub Releases]({{RELEASES_URL}}) | 仅在需要完全离线时下载（约 13MB；不含旧版归档）；**普通读者请直接点上面的在线体验，不需要先下载 zip，也不需要先装 Python** |
 
 ## 它是什么 / 不是什么
 

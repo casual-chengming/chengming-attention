@@ -103,7 +103,7 @@ def main():
         i = r.find(s)
         check(i > pos, "README 首屏顺序包含且递增：" + s)
         pos = i
-    for needle in ["不贴标签的注意力与执行功能自我观察", "免费开源", "无广告", "不卖课卖药", "非诊断", "不是 ADHD 自测", "普通读者", "12.8MB", "不报名", "S2"]:
+    for needle in ["不贴标签的注意力与执行功能自我观察", "免费开源", "无广告", "不卖课卖药", "非诊断", "不是 ADHD 自测", "普通读者", "13MB", "不报名", "S2"]:
         check(needle in r, "README 包含 " + needle)
 
     # AI guard 正反例（直接测 policy_guard，另验证完整有效样例通过 validate_ai_analysis）
