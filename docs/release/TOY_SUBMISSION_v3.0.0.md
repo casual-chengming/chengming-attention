@@ -6,7 +6,7 @@
 ## 1. 提交包
 
 - 路径：`build/toy/`（构建目录）→ 打包为 `dist/澄明_Toy_v3.0.0.zip`（提交 / 上传用）
-- 大小：`build/toy` **674,342 字节（约 0.67MB）**；`index.html` **1,741 字节**，远低于 Toy 1MB 入口 / 50MB 整包限制（以官方当时实际门槛为准）。
+- 大小：`build/toy` **674,344 字节（约 0.67MB）**；`index.html` **1,741 字节**，远低于 Toy 1MB 入口 / 50MB 整包限制（以官方当时实际门槛为准）。
 - 顶层**只有**：`index.html` 与 `assets/`（12 个文件）；不含 `docs/`、`tests/`、`legacy/`、`server.py`、`README`、`.env`、`.github`。
 - 文件与 SHA-256：见 `docs/release/static-manifest.json` 的 `toy.files`；构建后不要手改包内文件。
 - 源码和构建脚本：`assets/` + `scripts/build_static.py`；Toy 的 `app.js` 由构建脚本确定性移除 AI 代码 / 面板，`report.js` 移除 AI 章节，`data.js` 移除 AI 法律句；如构建断片失配会直接报错。

@@ -151,7 +151,7 @@ CSV 原始试次包含列 extraJson
 CSV 行数 = 1 表头 + 128 个正式试次（逐试次）
 CSV 文件名带 v3
 离线 HTML 导出含 v3 报告与 SIMULATION 声明
-打印 / PDF 输出有效 PDF 字节（3232088 bytes）
+打印 / PDF 输出有效 PDF 字节（3229297 bytes）
 AI 默认关闭（同意框未预先勾选）
 报告页在明确启用 AI 前没有外部模型请求
 AI 同意文案包含「我已知悉并同意」

@@ -9,10 +9,10 @@
 |---|---:|---|
 | 原基线 unit + 新增支持页测试 | **18 / 18 通过**（原 17 + 新增《先对你说几句》路径测试） | `tests/v3-unit-result.json` · `tests/v3-unit-last.log` |
 | Schema / server policy check | **16 项 check 通过，0 errors** | `docs/v3/v3-schema-result.json` |
-| 原浏览器 E2E + 新增文案 / 同意 / 支持页断言 | **185 / 185 通过，96.4 s** | `docs/v3/v3-e2e-result.json` · `tests/v3-e2e-last.log` |
+| 原浏览器 E2E + 新增文案 / 同意 / 支持页断言 | **185 / 185 通过，122.1 s** | `docs/v3/v3-e2e-result.json` · `tests/v3-e2e-last.log` |
 | 发布安全 / 隐私 / AI 守卫 check | **145 通过** | `docs/release/v3-release-check-result.json` |
 | Toy / 静态站 / 手机触摸 / iframe check | **84 通过** | `docs/release/v3-toy-check-result.json` |
-| 静态构建 | `site/` 13 文件 / 689,645 B；`build/toy/` 12 文件 / 674,342 B | `docs/release/static-manifest.json` |
+| 静态构建 | `site/` 13 文件 / 689,647 B；`build/toy/` 12 文件 / 674,344 B | `docs/release/static-manifest.json` |
 
 > 所有旧断言保留；新测试是在原基线上追加。数字以当前 JSON 结果为准。
 
@@ -63,7 +63,7 @@
 
 ### 2.5 Toy 专用静态包
 
-- [x] `build/toy/` 顶层仅 `index.html` + `assets/`（12 文件，674,342 B；入口文件约 2KB，远低于 Toy 1MB 入口 / 50MB 整包）。
+- [x] `build/toy/` 顶层仅 `index.html` + `assets/`（12 文件，674,344 B；入口文件约 2KB，远低于 Toy 1MB 入口 / 50MB 整包）。
 - [x] 全相对路径，部署在 `/build/toy/` 子路径已验证（真实 Edge；同源资源）。
 - [x] Toy 版 AI 控制台 / 同意框 / 密钥输入 / `/api/ai/*` 调用 / `api.openai.com` 占位域名已物理移除；可见文案不含 AI；无 GitHub 链接、无 tel:、无外部链接。静态扫描 + 浏览器 DOM + 资源性能条目共同验证。
 - [x] Toy 默认短版，标准版提示“建议桌面端”。
@@ -76,7 +76,7 @@
 
 - [x] `LICENSE`（AGPL-3.0-only 完整文本）、`PRIVACY.md`、`CONTRIBUTING.md`；README 首屏按要求重写。
 - [x] 本地 git repo、`main`、commit、`v3.0.0` tag：见 `docs/release/GIT_STATE.md`。
-- [x] Pages workflow `.github/workflows/pages.yml` 存在；`site/` 静态构建仅 index.html + assets（13 文件，689,645 B，不含 server.py / tests / legacy）；无 AI 后端提示与无 Key 表单已验证（Toy check 的 Pages 段）。
+- [x] Pages workflow `.github/workflows/pages.yml` 存在；`site/` 静态构建仅 index.html + assets（13 文件，689,647 B，不含 server.py / tests / legacy）；无 AI 后端提示与无 Key 表单已验证（Toy check 的 Pages 段）。
 - [x] 未 push、未创建 GitHub 仓库 / Pages / Release / Toy 提交——见 `docs/release/GITHUB_RELEASE_v3.0.0.md` 与最终回报中的用户待办。
 - [x] `.gitignore` 排除了 `.env`、`legacy/`、`dist/`、`build/`、`site/`、旧 v2 docs 等；commit 内容见 GIT_STATE。
 

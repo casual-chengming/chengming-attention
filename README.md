@@ -76,7 +76,7 @@ python server.py --no-browser --port 8765
 
 ## 测试
 
-首发冻结前（2026-12-25）已运行：v3 单元、schema / AI 策略、真实 Edge headless 端到端，以及新增的发布安全 / Toy 检查。结果：**18 unit · 16 schema · 185 E2E（96.4s）· 145 release · 84 Toy** 全部通过；完整日志与 JSON 在 `tests/` 与 `docs/release/`，逐项对照见 [`docs/release/ACCEPTANCE_v3.0.0.md`](docs/release/ACCEPTANCE_v3.0.0.md)。
+首发冻结前（2026-12-25）已运行：v3 单元、schema / AI 策略、真实 Edge headless 端到端，以及新增的发布安全 / Toy 检查。结果：**18 unit · 16 schema · 185 E2E（122.1s）· 145 release · 84 Toy** 全部通过；完整日志与 JSON 在 `tests/` 与 `docs/release/`，逐项对照见 [`docs/release/ACCEPTANCE_v3.0.0.md`](docs/release/ACCEPTANCE_v3.0.0.md)。
 
 ```powershell
 $env:ELECTRON_RUN_AS_NODE='1'

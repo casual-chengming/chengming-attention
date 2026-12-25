@@ -67,7 +67,7 @@
     "Toy 可导出 JSON（新会话 CM3- 前缀，schemaVersion 3.0.0）",
     "Toy JSON 含原始试次 / micro",
     "Toy 可导出 CSV 原始试次（128 行 + 表头）",
-    "Toy 报告可打印 / 保存 PDF（3225244 bytes）",
+    "Toy 报告可打印 / 保存 PDF（3224908 bytes）",
     "Toy 返回首页成功；active 清理、history 保存在本地 localStorage",
     "Toy 手机全流程无未捕获脚本错误",
     "iframe 内运行的是 Toy 构建（window.__CHENGMING_TOY__）",
