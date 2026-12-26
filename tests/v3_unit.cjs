@@ -148,6 +148,37 @@ test('报告《先对你说几句》：本地规则渲染、位置在不编号�
   const tired = clone(demo); tired.preState.sleepHours = 4; tired.preState.fatigue = 8; const tr = rendered(tired); ok(tr.support.indexOf('先照顾今天的身体，比从这份数据里多得出一个结论更重要') >= 0);
   ok(valid.support.indexOf('先照顾今天的身体') === -1);
 });
+test('主观状态：五档文字 / 0-2-5-8-10 内部映射 / 旧数值近似档位 / 高状态阈值不变', function () {
+  eq(D.STATE_SCALE_VALUES, [0, 2, 5, 8, 10]);
+  eq(D.PRE_STATE_SCALES.fatigue.options, ['精神充足', '有点累', '明显疲劳', '很疲惫', '几乎撑不住']);
+  eq(D.PRE_STATE_SCALES.stress.options, ['很轻松', '有一点压力', '压力不小', '压力很大', '快扛不住了']);
+  eq(D.PRE_STATE_SCALES.distraction.options, ['很容易专注', '偶尔走神', '有些分心', '经常分心', '几乎没法专注']);
+  eq(D.PRE_STATE_SCALES.fatigue.label, '现在有多累？'); eq(D.PRE_STATE_SCALES.stress.label, '最近一周压力有多大？'); eq(D.PRE_STATE_SCALES.distraction.label, '开始前此刻有多容易分心？');
+  ok(D.PRE_STATE_SCALES.fatigue.hint.indexOf('凭第一感觉选最接近的，不用精确打分') >= 0);
+  eq(D.POST_STATE_SCALES.effort.options, ['几乎没有投入', '投入较少', '一般', '比较投入', '非常投入']);
+  eq(D.POST_STATE_SCALES.motivation.options, ['完全没动力', '动力较少', '一般', '比较有动力', '非常有动力']);
+  eq(D.POST_STATE_SCALES.distraction.options, ['很容易专注', '偶尔走神', '有些分心', '经常分心', '几乎没法专注']);
+  const idx = [0, 1, 1, 1, 2, 2, 2, 3, 3, 4, 4];
+  for (let v = 0; v <= 10; v++) eq(D.stateScaleIndex(v), idx[v], 'index ' + v);
+  eq(D.stateScaleLabel('pre', 'fatigue', 4), '明显疲劳'); eq(D.stateScaleLabel('pre', 'fatigue', 7), '很疲惫'); eq(D.stateScaleLabel('pre', 'fatigue', 9), '几乎撑不住');
+  eq(D.stateScaleLabel('pre', 'stress', 4), '压力不小'); eq(D.stateScaleLabel('pre', 'distraction', 3), '偶尔走神');
+  eq(D.stateScaleLabel('post', 'effort', 7), '比较投入'); eq(D.stateScaleLabel('post', 'motivation', 7), '比较有动力'); eq(D.stateScaleLabel('post', 'distraction', 4), '有些分心');
+  eq(D.stateScaleLabel('pre', 'fatigue', ''), '—');
+  const pre = { sleepHours: 7, fatigue: 5, stress: 5, distraction: 5, environment: 'quiet', medication: 'none', inputMethod: 'mouse' };
+  const post = { effort: 5, motivation: 5, distraction: 5, guessing: 'none' };
+  for (const code of ['state_sleep_fatigue', 'state_high_stress_or_distraction', 'post_effort_or_distraction']) ok(!M.stateFlagList(pre, post).some(function (f) { return f.code === code; }), '第 3 档值 5 不应触发 ' + code);
+  ok(M.stateFlagList(Object.assign({}, pre, { fatigue: 8 }), post).some(function (f) { return f.code === 'state_sleep_fatigue'; }), '第 4 档值 8 触发疲劳提示');
+  ok(M.stateFlagList(Object.assign({}, pre, { stress: 8 }), post).some(function (f) { return f.code === 'state_high_stress_or_distraction'; }), '第 4 档值 8 触发压力提示');
+  ok(M.stateFlagList(Object.assign({}, pre, { distraction: 8 }), post).some(function (f) { return f.code === 'state_high_stress_or_distraction'; }), '第 4 档值 8 触发分心提示');
+  ok(M.stateFlagList(pre, Object.assign({}, post, { distraction: 8 })).some(function (f) { return f.code === 'post_effort_or_distraction'; }), '测试后第 4 档值 8 触发分心提示');
+  ok(M.stateFlagList(pre, Object.assign({}, post, { effort: 2 })).some(function (f) { return f.code === 'post_effort_or_distraction'; }), '测试后低努力（值 2）触发提示');
+  const highText = M.stateFlagList(Object.assign({}, pre, { fatigue: 8, stress: 8, distraction: 8 }), { effort: 2, motivation: 2, distraction: 8, guessing: 'none' }).map(function (f) { return f.detail; }).join(' ');
+  for (const label of ['很疲惫', '压力很大', '经常分心', '投入较少']) ok(highText.indexOf(label) >= 0, '状态提示使用文字档位：' + label);
+  for (const bad of ['/10', '0–10', '0–100']) ok(highText.indexOf(bad) === -1, '状态提示不含 ' + bad);
+  const html = R.renderArticle(demo); const visible = html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+  for (const bad of ['/10', '0–10', '0–100', '疲劳≥7']) ok(visible.indexOf(bad) === -1, 'demo 报告可见文字不含 ' + bad);
+  for (const label of ['明显疲劳', '压力不小', '偶尔走神', '比较投入', '比较有动力', '有些分心']) ok(visible.indexOf(label) >= 0, 'demo 报告状态面板使用文字档位：' + label);
+});
 
 const summary = { version: D.VERSION, checks: pass, failed: fails.length, failures: fails };
 fs.writeFileSync(path.join(ROOT, 'tests', 'v3-unit-last.log'), lines.join('\n') + '\n\n' + JSON.stringify(summary, null, 2) + '\n', 'utf8');

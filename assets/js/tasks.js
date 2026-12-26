@@ -10,6 +10,7 @@
   const rnd = function (a, b) { return a + Math.random() * (b - a); };
   const round = Math.round;
   const max = Math.max;
+  function isNum(v) { return typeof v === 'number' && Number.isFinite(v); }
   function noResponseTarget(e) { return !!(e.target.closest && e.target.closest('[data-ui], [data-overlay], [data-no-response]')); }
   function isBtn(e, attr) { return !!(e.target.closest && e.target.closest('[' + attr + ']')); }
 

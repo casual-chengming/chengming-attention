@@ -201,7 +201,7 @@
       finance: { severity: 2, example: '心情不好时会临时下单；账单和预算常常拖到最后才处理。' },
       health_routine: { severity: 2, example: '晚上刷视频很难停下来，第二天起床困难，运动计划也经常中断。' }
     };
-    const postState = { effort: 7, motivation: 7, distraction: 4, guessing: 'none', completedAt: completedAt };
+    const postState = { effort: 8, motivation: 8, distraction: 5, guessing: 'none', completedAt: completedAt };
     const selfReport = {
       symptomAnswers: answers, impact: impact, onset: 'early',
       collateralNote: '（示例旁证）妈妈说小学时老师常反映我上课走神、作业漏做；旧同学记得我总忘带课本。',
@@ -217,7 +217,7 @@
       seed: 31000, taskOrderMode: 'fixed', taskOrderSeed: null, taskOrder: Data.activeTaskKeys('standard').slice(), actualTaskOrder: Data.activeTaskKeys('standard').slice(),
       setupFlags: { selfReportOnly: false, exploratoryOnly: false, stateNonBaseline: false, stateGateChoice: 'none', stateGateTriggered: false, stateGateReason: '' },
       protocolDeviations: [],
-      preState: { sleepHours: 7.5, fatigue: 4, caffeine: 1, stress: 4, distraction: 3, environment: 'quiet', medication: 'none', inputMethod: 'mouse', device: { primaryPointer: 'mouse', touchCapable: false, viewport: 'desktop' } },
+      preState: { sleepHours: 7.5, fatigue: 5, caffeine: 1, stress: 5, distraction: 2, environment: 'quiet', medication: 'none', inputMethod: 'mouse', device: { primaryPointer: 'mouse', touchCapable: false, viewport: 'desktop' } },
       postState: postState,
       environment: { userAgent: 'Demo Agent (synthetic, not a real user)', language: 'zh-CN', timezone: 'Asia/Shanghai', screen: { width: 1440, height: 900, dpr: 1 }, refreshHz: 60, refreshSamples: 15, inputMethod: 'mouse', capturedAt: createdAt, device: { primaryPointer: 'mouse', touchCapable: false, viewport: 'desktop' } },
       tasks: tasks, selfReport: selfReport

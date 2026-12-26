@@ -9,7 +9,7 @@
 
 ## 0. 上线前先确认（约 5 分钟）
 
-- 跑完最终测试并保留日志：`v3_unit`（18）、`v3_schema_check`（16）、`v3_e2e`（本地含归档 185 / 干净公开树 183）、`v3_release_check`（145）、`v3_toy_check`（84）。干净 clone 要先 `python -X utf8 scripts/build_static.py` 再 `v3_toy_check.py`；本地数字以 `docs/release/`、`tests/v3-e2e-last.log` 中最后结果为准。
+- 跑完最终测试并保留日志：`v3_unit`（19）、`v3_schema_check`（16）、`v3_e2e`（本地含归档 345 / 干净公开树 343）、`v3_release_check`（145）、`v3_toy_check`（96）。干净 clone 要先 `python -X utf8 scripts/build_static.py` 再 `v3_toy_check.py`；本地数字以 `docs/release/`、`tests/v3-e2e-last.log` 中最后结果为准。
 - 确认 `python -X utf8 scripts/finalize_links.py --check`：填链接前会报告占位符存在；填完 GitHub / Pages / Releases 后退出 0，并按 Toy 是否获批显示“Toy 仍待补”或“Toy 链接已填”。
 - 确认 `git status` 只包含应公开的文件：不得有 `.env`、真实 Key、`legacy/` 旧版、浏览器数据、临时日志。`.gitignore` 已排除 `legacy/`、`dist/`、`build/`、`site/` 与旧 v2 docs。
 - 检查 Linux 上不依赖 Windows 路径：页面为纯静态文件，Pages workflow 在 Ubuntu 上运行 `python scripts/build_static.py`（只依赖 Python 标准库）。

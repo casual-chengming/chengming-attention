@@ -6,17 +6,18 @@
 ## 1. 提交包
 
 - 路径：`build/toy/`（构建目录）→ 打包为 `dist/澄明_Toy_v3.0.0.zip`（提交 / 上传用）
-- 大小：`build/toy` **674,618 字节（约 0.67MB）**；`index.html` **1,741 字节**，远低于 Toy 1MB 入口 / 50MB 整包限制（以官方当时实际门槛为准）。
+- 大小：`build/toy` **682,144 字节（约 0.68MB）**；`index.html` **1,741 字节**，远低于 Toy 1MB 入口 / 50MB 整包限制（以官方当时实际门槛为准）。
 - 顶层**只有**：`index.html` 与 `assets/`（12 个文件）；不含 `docs/`、`tests/`、`legacy/`、`server.py`、`README`、`.env`、`.github`。
 - 文件与 SHA-256：见 `docs/release/static-manifest.json` 的 `toy.files`；构建后不要手改包内文件。
 - 源码和构建脚本：`assets/` + `scripts/build_static.py`；Toy 的 `app.js` 由构建脚本确定性移除 AI 代码 / 面板，`report.js` 移除 AI 章节，`data.js` 移除 AI 法律句；如构建断片失配会直接报错。
 
 ## 2. 本地验证已做
 
-`python tests/v3_toy_check.py` → **84 项通过**（`docs/release/v3-toy-check-result.json`）：
+`python tests/v3_toy_check.py` → **96 项通过**（`docs/release/v3-toy-check-result.json`）：
 
 - 子路径 `/build/toy/` 加载，所有资源为相对路径；
 - Edge 手机视口 390×844，`pointerType=touch` 的 PointerEvent 完成探索性短版 4 个任务（60/40/16/12）与 6 部分自评；
+- Toy 手机视口首页同样渲染五档文字单选卡片（15 张，触控高度 ≥44px，无横向溢出），可见文字不含「0–10」「/10」「疲劳≥7」；Toy 手机快速流程通过新的文字卡片填写并保存内部值；
 - localStorage 写入 / 返回首页后 active 清理 / history 保留；
 - 报告含《先对你说几句》、安全信息（普通文本，无 tel:）、九节完整；
 - 导出 JSON / CSV 成功（JSON 保留原始试次；CSV 为 1 行表头 + 128 个快速版正式试次，schema 3.0.0）；

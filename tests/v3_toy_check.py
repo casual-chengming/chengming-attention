@@ -155,6 +155,12 @@ class ToyHarness:
         home = cdp.eval("document.body.innerText")
         for needle in ("不贴标签的注意力自我观察", "三个约定", "不卖焦虑，不卖答案", "不诊断 · 不卖课卖药 · 无广告 · 免费开源", "免费开源"):
             self.check(needle in home, "Toy 首页包含「%s」" % needle)
+        for label in ("现在有多累？", "最近一周压力有多大？", "开始前此刻有多容易分心？"):
+            self.check(label in home, "Toy 手机首页显示文字量表问题「%s」" % label)
+        for forbidden in ("0–10", "/10", "疲劳≥7"):
+            self.check(forbidden not in home, "Toy 手机首页可见文字不出现旧数值量表「%s」" % forbidden)
+        self.check(cdp.eval("document.querySelectorAll('input[type=radio][data-setup]').length") == 15, "Toy 手机首页渲染 15 张五档文字单选卡片")
+        self.check(cdp.eval("(()=>{const a=Array.from(document.querySelectorAll('input[type=radio][data-setup]'));return a.every(function(i){const r=i.closest('label').getBoundingClientRect();return r.width>=80 && r.height>=44 && r.left>=-1 && r.right<=innerWidth+1;});})()"), "Toy 手机端五档选项全部在屏内且触控高度 >=44px")
         self.check(cdp.eval("document.querySelector('input[name=\"setup-mode\"]:checked').value === 'quick'"), "Toy 默认选中探索性短版")
         self.check("建议桌面端" in home, "Toy 说明标准版建议桌面端")
         self.check("AI" not in home, "Toy 首页可见文案不出现 AI（无 AI 面板）")

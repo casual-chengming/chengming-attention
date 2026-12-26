@@ -1,6 +1,6 @@
 /* 澄明注意力与执行功能模拟评估系统 v3 · 测量效度、分母口径、三档有效性与可复现报告
  * 纯函数模块；挂载 window.ADHDV2.Metrics，也可在 Node/Electron 内 require 做单元测试。
- * SIMULATION / 非临床诊断。v3 明确移除 0–100 七维合成指数；只提供：
+ * SIMULATION / 非临床诊断。v3 明确移除七维合成指数；只提供：
  *   原始指标 + 唯一分母（分子/分母/定义/Wilson 95% 区间）+ 演示性描述带 + 重测趋势。
  * 描述带与阈值不是常模、不是临床切点；所有判断都是演示性本地规则。
  */
@@ -603,11 +603,11 @@
     pre = safeObj(pre); const out = [];
     const sleep = isNum(pre.sleepHours) ? pre.sleepHours : null; const fatigue = isNum(pre.fatigue) ? pre.fatigue : null;
     if ((sleep !== null && sleep < 5) || (fatigue !== null && fatigue >= 7)) {
-      out.push({ code: 'state_sleep_fatigue', severity: 'info', label: '状态提示：睡眠不足或高疲劳（非基线）', detail: '睡眠约 ' + (sleep === null ? '—' : sleep + ' 小时') + '，疲劳 ' + (fatigue === null ? '—' : fatigue + '/10') + '。本模拟建议此类状态仅作探索性记录，不作为个人基线；任何结果都可能受状态影响。' });
+      out.push({ code: 'state_sleep_fatigue', severity: 'info', label: '状态提示：睡眠不足或高疲劳（非基线）', detail: '睡眠约 ' + (sleep === null ? '—' : sleep + ' 小时') + '，疲劳：' + Data.stateScaleLabel('pre', 'fatigue', pre.fatigue) + '。本模拟建议此类状态仅作探索性记录，不作为个人基线；任何结果都可能受状态影响。' });
     }
-    if ((isNum(pre.stress) && pre.stress >= 8) || (isNum(pre.distraction) && pre.distraction >= 8) || pre.environment === 'distracting') out.push({ code: 'state_high_stress_or_distraction', severity: 'info', label: '状态提示：高压力 / 高干扰', detail: '压力 ' + (isNum(pre.stress) ? pre.stress + '/10' : '—') + '、分心 ' + (isNum(pre.distraction) ? pre.distraction + '/10' : '—') + '、环境 ' + (pre.environment || '未记录') + '；可能影响注意与反应。' });
+    if ((isNum(pre.stress) && pre.stress >= 8) || (isNum(pre.distraction) && pre.distraction >= 8) || pre.environment === 'distracting') out.push({ code: 'state_high_stress_or_distraction', severity: 'info', label: '状态提示：高压力 / 高干扰', detail: '压力：' + Data.stateScaleLabel('pre', 'stress', pre.stress) + '、分心：' + Data.stateScaleLabel('pre', 'distraction', pre.distraction) + '、环境 ' + (pre.environment || '未记录') + '；可能影响注意与反应。' });
     if (pre.medication && pre.medication !== 'none') out.push({ code: 'medication_reported', severity: 'info', label: '自报当前用药', detail: '是否服药：' + medicationLabel(pre.medication) + '。本系统不要求停药，也不提供用药建议；药物影响需由专业人员结合判断。' });
-    if (post && postStateValid(post) && (post.distraction >= 7 || post.effort <= 3)) out.push({ code: 'post_effort_or_distraction', severity: 'info', label: '测试后状态提示：低努力 / 高分心', detail: '测试后自评努力 ' + post.effort + '/10、分心 ' + post.distraction + '/10；这可能影响任务表现，应在解释中考虑。' });
+    if (post && postStateValid(post) && (post.distraction >= 7 || post.effort <= 3)) out.push({ code: 'post_effort_or_distraction', severity: 'info', label: '测试后状态提示：低努力 / 高分心', detail: '测试后自评努力：' + Data.stateScaleLabel('post', 'effort', post.effort) + '、分心：' + Data.stateScaleLabel('post', 'distraction', post.distraction) + '；这可能影响任务表现，应在解释中考虑。' });
     if (post && postStateValid(post) && (post.guessing === 'often' || post.guessing === 'some')) out.push({ code: 'post_guessing', severity: 'info', label: '测试后自报猜题', detail: '测试后是否猜题：' + guessingLabel(post.guessing) + '；若经常猜题，任务数据可能更不稳定。' });
     return out;
   }
@@ -634,7 +634,7 @@
     });
     const stateFlags = stateFlagList(session.preState, session.postState);
     stateFlags.forEach(function (f) { flags.push({ code: f.code, scope: 'session', label: f.label, detail: f.detail, severity: f.severity }); });
-    if (sf.stateGateTriggered) flags.push({ code: 'state_gate', scope: 'session', label: '状态闸门：非基线', detail: sf.stateGateChoice === 'selfonly' ? '因睡眠 <5 小时或疲劳 ≥7，本次选择只做自评。' : sf.stateGateChoice === 'short' ? '因睡眠 <5 小时或疲劳 ≥7，本次改做探索性短版。' : '因睡眠 <5 小时或疲劳 ≥7，本次仍继续但标记非基线。', severity: 'info' });
+    if (sf.stateGateTriggered) flags.push({ code: 'state_gate', scope: 'session', label: '状态闸门：非基线', detail: sf.stateGateChoice === 'selfonly' ? '因睡眠 <5 小时，或选择了『很疲惫』或『几乎撑不住』，本次选择只做自评。' : sf.stateGateChoice === 'short' ? '因睡眠 <5 小时，或选择了『很疲惫』或『几乎撑不住』，本次改做探索性短版。' : '因睡眠 <5 小时，或选择了『很疲惫』或『几乎撑不住』，本次仍继续但标记非基线。', severity: 'info' });
     const total = activeKeys.length; let status;
     if (total === 0) status = selfReportOnly ? 'partial' : 'invalid';
     else if (validKeys.length + partialKeys.length === 0) status = 'invalid';
@@ -659,7 +659,7 @@
     const reasons = []; const sf = safeObj(session.setupFlags);
     if (session.mode !== 'standard') reasons.push('探索性短版（不用于建立基线）');
     if (sf.selfReportOnly) reasons.push('仅自评：没有行为任务数据');
-    if (sf.stateNonBaseline) reasons.push('状态闸门选择继续：睡眠<5 小时或疲劳≥7/10，仅作探索性记录');
+    if (sf.stateNonBaseline) reasons.push('状态闸门选择继续：睡眠<5 小时，或选择了『很疲惫』或『几乎撑不住』，仅作探索性记录');
     if (sf.exploratoryOnly) reasons.push('本次为探索性设置，不作基线');
     if (!Array.isArray(session.taskOrder) || !session.taskOrder.length) reasons.push('未记录任务顺序');
     if (safeArray(session.protocolDeviations).length) reasons.push('存在流程偏差：' + safeArray(session.protocolDeviations).map(function (d) { return d && d.code || 'protocol_deviation'; }).join('、'));
@@ -679,7 +679,7 @@
     cannotSay.push('不能替代临床访谈、发育史、鉴别诊断或标准化评估；所有阈值与描述带是演示性、非常模的。');
     if (v.status === 'partial' && report.validity.invalidTaskKeys && report.validity.invalidTaskKeys.length) cannotSay.push('以下任务无效，仅保留原始记录：' + report.validity.invalidTaskKeys.map(function (k) { return (Data.TASK_MAP[k] || {}).title || k; }).join('、') + '。');
     const summary = v.status === 'valid'
-      ? '本次数据按 v3 演示性规则为有效。没有 0–100 七维合成指数；请查看每个任务带分子 / 分母的原始指标、描述带、状态和趋势，而不是寻找“确诊分数”。'
+      ? '本次数据按 v3 演示性规则为有效。没有七维合成指数；请查看每个任务带分子 / 分母的原始指标、描述带、状态和趋势，而不是寻找“确诊分数”。'
       : v.status === 'partial'
         ? '本次数据部分有效：至少部分任务或流程存在限制。请优先查看有效性等级、无效 / 部分有效任务的原因和状态提示；只对可用任务作有限解释，不形成强综合结论。'
         : '本次数据无效：没有可用于解释的行为任务数据（或全部任务无效）。本报告不提供表现优劣总结；原始记录与状态保留供核对与重测参考。';
@@ -691,15 +691,15 @@
     function add(key, label, level, note) { out.push({ key: key, label: label, level: level, note: note }); }
     const sleep = isNum(pre.sleepHours) ? pre.sleepHours : null;
     add('sleep', '睡眠不足或作息波动', sleep !== null && sleep < 5 ? 'possible' : 'limited', sleep === null ? '本次未记录睡眠。' : '本次报告前睡眠约 ' + sleep + ' 小时。' + (sleep < 5 ? '睡眠明显偏少，按本模拟建议只作探索性记录、不建议作为基线；可能让注意力、反应时和抑制控制波动。' : sleep < 6 ? '睡眠略少，可能影响本次状态。' : '睡眠时长尚可，但个体所需睡眠量、睡眠质量也重要。'));
-    add('fatigue', '疲劳 / 精力不足', isNum(pre.fatigue) && pre.fatigue >= 7 ? 'possible' : 'limited', isNum(pre.fatigue) ? '测试前疲劳 ' + pre.fatigue + '/10。' + (pre.fatigue >= 7 ? '疲劳较高，可能让反应变慢或更容易漏答；不应将其直接解释为能力下降。' : '疲劳感受因人而异，仍需结合近期状态。') : '本次未记录测试前疲劳。');
-    add('stress', '紧张、焦虑或压力', isNum(pre.stress) && pre.stress >= 8 ? 'possible' : 'limited', isNum(pre.stress) ? '最近压力 ' + pre.stress + '/10。' + (pre.stress >= 8 ? '压力较高时，注意力、工作记忆与冲动控制都可能受影响。' : '即使评分不高，测评本身的紧张或对“做好”的在意也可能影响表现。') : '本次未记录压力。');
-    add('environment', '环境干扰与分心', (isNum(pre.distraction) && pre.distraction >= 7) || pre.environment === 'distracting' ? 'possible' : 'limited', '此刻分心自评 ' + (isNum(pre.distraction) ? pre.distraction + '/10' : '—') + '，环境：' + ({ quiet: '比较安静', some: '有一些干扰', distracting: '经常被打断' }[pre.environment] || '未记录') + '。' + (switches.switchCount > 0 ? '任务中记录到 ' + switches.switchCount + ' 次切屏 / 窗口失焦。' : '未记录到切屏，但消息、声音或旁人等仍可能影响。'));
+    add('fatigue', '疲劳 / 精力不足', isNum(pre.fatigue) && pre.fatigue >= 7 ? 'possible' : 'limited', isNum(pre.fatigue) ? '测试前疲劳：' + Data.stateScaleLabel('pre', 'fatigue', pre.fatigue) + '。' + (pre.fatigue >= 7 ? '疲劳较高，可能让反应变慢或更容易漏答；不应将其直接解释为能力下降。' : '疲劳感受因人而异，仍需结合近期状态。') : '本次未记录测试前疲劳。');
+    add('stress', '紧张、焦虑或压力', isNum(pre.stress) && pre.stress >= 8 ? 'possible' : 'limited', isNum(pre.stress) ? '最近压力：' + Data.stateScaleLabel('pre', 'stress', pre.stress) + '。' + (pre.stress >= 8 ? '压力较高时，注意力、工作记忆与冲动控制都可能受影响。' : '即使评分不高，测评本身的紧张或对“做好”的在意也可能影响表现。') : '本次未记录压力。');
+    add('environment', '环境干扰与分心', (isNum(pre.distraction) && pre.distraction >= 7) || pre.environment === 'distracting' ? 'possible' : 'limited', '此刻分心自评：' + Data.stateScaleLabel('pre', 'distraction', pre.distraction) + '，环境：' + ({ quiet: '比较安静', some: '有一些干扰', distracting: '经常被打断' }[pre.environment] || '未记录') + '。' + (switches.switchCount > 0 ? '任务中记录到 ' + switches.switchCount + ' 次切屏 / 窗口失焦。' : '未记录到切屏，但消息、声音或旁人等仍可能影响。'));
     add('device', '设备、输入方式与计时环境', (pre.inputMethod === 'touchscreen' || pre.inputMethod === 'trackpad' || pre.inputMethod === 'other') ? 'possible' : 'limited', '自报主要输入方式：' + inputMethodLabel(pre.inputMethod) + '。触摸定位、触控板、屏幕尺寸、浏览器刷新率与输入延迟都可能影响反应时与轨迹；本报告的技术附录记录实际设备与时间元数据。');
     add('novelty', '新鲜感、紧张与练习效应', 'limited', '第一次接触任务可能因陌生而变慢；重复测评时也可能因熟悉而变快。任务顺序、模式、理解检查与练习门槛都会影响结果；请更关注同模式、同版本、状态记录完整的重测趋势。');
     add('caffeine', '咖啡因、能量饮料或用药', (isNum(pre.caffeine) && pre.caffeine >= 2) || (pre.medication && pre.medication !== 'none') ? 'possible' : 'limited', '咖啡因 / 能量饮料：' + (Data.CAFFEINE_LABELS[pre.caffeine] || '未记录') + '；自报是否服药：' + medicationLabel(pre.medication) + '。本系统不要求停药、不提供用药建议；这些因素对表现的影响需由专业人员结合判断。');
     const rumination = self.domains.find(function (d) { return d.key === 'rumination'; });
     add('mood', '情绪低落或反复思考', rumination && rumination.elevated ? 'possible' : 'limited', rumination && rumination.elevated ? '自评情绪反刍维度有较明显信号，情绪状态可能占用注意资源，从而影响任务参与。' : '情绪低落、担忧或反复思考都可能影响注意力，即使本次自评没有明显升高也需要考虑。');
-    if (postStateValid(post)) add('effort', '努力、动机与猜题', (post.distraction >= 7 || post.effort <= 3 || post.guessing === 'often' || post.guessing === 'some') ? 'possible' : 'limited', '测试后自评：努力 ' + post.effort + '/10、动机 ' + post.motivation + '/10、分心 ' + post.distraction + '/10、是否猜题：' + guessingLabel(post.guessing) + '。努力不足、分心或猜题都会降低本次数据的解释力。');
+    if (postStateValid(post)) add('effort', '努力、动机与猜题', (post.distraction >= 7 || post.effort <= 3 || post.guessing === 'often' || post.guessing === 'some') ? 'possible' : 'limited', '测试后自评：努力：' + Data.stateScaleLabel('post', 'effort', post.effort) + '、动机：' + Data.stateScaleLabel('post', 'motivation', post.motivation) + '、分心：' + Data.stateScaleLabel('post', 'distraction', post.distraction) + '、是否猜题：' + guessingLabel(post.guessing) + '。努力不足、分心或猜题都会降低本次数据的解释力。');
     return out;
   }
   function buildStrengths(self, taskSummaries, pre) {
@@ -742,7 +742,7 @@
   function buildTechnical() {
     return {
       version: VERSION, rulesVersion: RULES_VERSION, protocolVersion: Data.PROTOCOL_VERSION || 'v3-validity-1', appVersion: VERSION, simulation: true,
-      notValidated: '所有描述带、阈值、分母口径、有效性规则与自评规则均为演示性本地设计，未经过临床常模、重测信度、结构效度或诊断准确性验证。v3 不提供 0–100 七维综合分数。',
+      notValidated: '所有描述带、阈值、分母口径、有效性规则与自评规则均为演示性本地设计，未经过临床常模、重测信度、结构效度或诊断准确性验证。v3 不提供七维综合分数。',
       taskCriteria: [
         '简单反应时：正式 40 次（练习 5 门槛 80%）；标准建议正式 ≥30、正确 RT ≥20。',
         'Go / No-Go：正式 100 次、No-Go 24（24%）、练习 12（3 No-Go，门槛 70%）；标准建议正式 ≥80、Go ≥60、No-Go ≥20。',
@@ -786,7 +786,7 @@
       ],
       aiDeidentification: '发送给可选 AI 的仅为脱敏汇总 JSON：schemaVersion、模式、年龄段、有效性状态 / 标志代码、任务有效性 / 原始汇总 / 分母行 / 描述带 / 任务特定数值、微行为汇总（按输入方式）、自评数值域、生态数值、用户选择的优势标签、分档状态与约束。不发送姓名、档案编号、精确日期、自由文本备注 / 例子 / 病例文字、原始逐试次数据、轨迹采样或 API Key。本地后端会按白名单再次重建载荷。',
       aiBoundary: 'AI 解读是可选、默认关闭的外部模型生成内容，可能错误，只提供“行为模式假设 / 值得关注的信号 / 需专业人员核实”，不是诊断、不是用药建议；任何 AI 失败自动降级为本地规则报告。',
-      changesFromV2: ['移除 0–100 七维合成指数与雷达图；改原始指标 + 分母 + 描述带 + 重测趋势。', '扩大试次、SART 与 Go/No-Go 25% 左右 No-Go 并分开三个率。', '工作记忆改自适应 span 3–10；任务切换前 4 试次适应不计分并平衡计分切换 / 重复。', '增加练习门槛、理解检查、中段注意力确认、短休息、任务顺序与状态闸门。', '微行为按约 55Hz 采样并按 pointer type 分开；CSV 导出逐试次原始数据。']
+      changesFromV2: ['移除七维合成指数与雷达图；改原始指标 + 分母 + 描述带 + 重测趋势。', '扩大试次、SART 与 Go/No-Go 25% 左右 No-Go 并分开三个率。', '工作记忆改自适应 span 3–10；任务切换前 4 试次适应不计分并平衡计分切换 / 重复。', '增加练习门槛、理解检查、中段注意力确认、短休息、任务顺序与状态闸门。', '微行为按约 55Hz 采样并按 pointer type 分开；CSV 导出逐试次原始数据。']
     };
   }
 

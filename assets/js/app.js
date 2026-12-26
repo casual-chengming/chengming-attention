@@ -140,10 +140,13 @@
     const mode = settings.lastMode && Data.MODES[settings.lastMode] ? settings.lastMode : 'quick';
     return Object.assign({ name: '', age: '', mode: mode, orderMode: 'fixed', consent: false }, Data.PRESTATE_DEFAULTS);
   }
-  function setupNumField(id, label, hint, value) {
-    const v = isNum(value) ? String(value) : (value === 0 ? '0' : (value || ''));
-    const fk = id.replace(/^v2-/, '');
-    return '<div class="v2-range" data-field="' + fk + '"><div class="v2-range__head"><label for="' + id + '">' + label + '<small>' + hint + '</small></label></div><input id="' + id + '" type="number" inputmode="numeric" min="0" max="10" step="1" placeholder="请填 0–10" value="' + esc(v) + '" data-setup="' + id + '"><div class="v2-range__scale"><span>0 低</span><span>10 高</span></div><p class="field-error" data-error-for="' + fk + '"></p></div>';
+  function setupScaleField(key) {
+    const scale = Data.PRE_STATE_SCALES[key]; const idx = Data.stateScaleIndex(ui.setup[key]);
+    const opts = scale.options.map(function (label, i) {
+      const value = Data.STATE_SCALE_VALUES[i];
+      return '<label class="v3-scale-option"><input type="radio" name="setup-' + key + '" value="' + value + '" data-setup="' + key + '"' + (idx === i ? ' checked' : '') + '><span class="v3-scale-option__body"><span class="v3-scale-option__dot" aria-hidden="true"></span><span>' + esc(label) + '</span></span></label>';
+    }).join('');
+    return '<div class="v2-range v3-scale" data-field="' + key + '"><div class="v2-range__head"><span class="v3-scale-title" id="v2-' + key + '-label">' + esc(scale.label) + ' <em>*</em></span></div><p class="v3-scale-hint">' + esc(scale.hint) + '</p><div class="v3-scale-options" role="radiogroup" aria-labelledby="v2-' + key + '-label">' + opts + '</div><p class="field-error" data-error-for="' + key + '"></p></div>';
   }
   function setupSelect(id, label, options, value, placeholder) {
     return '<div class="field" data-field="' + id + '"><label for="' + id + '">' + label + '</label><select id="' + id + '" data-setup="' + id + '"><option value="">' + placeholder + '</option>' + options.map(function (o) { return '<option value="' + esc(o.value) + '"' + (String(value) === String(o.value) ? ' selected' : '') + '>' + esc(o.label) + '</option>'; }).join('') + '</select><p class="field-error" data-error-for="' + id + '"></p></div>';
@@ -165,13 +168,13 @@
     return '<form id="v2-setup-form" novalidate autocomplete="off">' +
       '<div class="v2-setup-card__head"><span class="section-no">01</span><div><span class="eyebrow">BEFORE YOU START · v3</span><h2>开始前，记录今天的状态</h2><p>带 <b>*</b> 为必填（全部状态字段必填）。状态信息只用于解释结果、判断基线资格和替代分析，不会被当作疾病证据。</p></div></div>' +
       '<div class="field-row"><div class="field" data-field="name"><label for="v2-name">怎么称呼你 <em>*</em></label><input id="v2-name" type="text" maxlength="20" placeholder="例如：小林（可用化名）" value="' + esc(s.name || '') + '"><p class="field-error" data-error-for="name"></p></div><div class="field" data-field="age"><label for="v2-age">年龄 <em>*</em></label><div class="input-suffix"><input id="v2-age" type="number" inputmode="numeric" min="12" max="75" step="1" placeholder="例如 28" value="' + esc(s.age === undefined ? '' : s.age) + '"><span>岁</span></div><p class="field-error" data-error-for="age"></p></div></div>' +
-      '<div class="v2-setup-divider"><span>测试前状态（全部必填）</span><small>睡眠 &lt;5 小时或疲劳 ≥7 → 自动弹出状态闸门（仅探索性记录 / 不建议作为基线）</small></div>' +
+      '<div class="v2-setup-divider"><span>测试前状态（全部必填）</span><small>睡眠 &lt;5 小时，或选择了『很疲惫』或『几乎撑不住』 → 自动弹出状态闸门（仅探索性记录 / 不建议作为基线）</small></div>' +
       '<div class="v2-state-grid">' +
       '<div class="field" data-field="sleepHours"><label for="v2-sleep">前一晚睡眠时长 <em>*</em></label><div class="input-suffix"><input id="v2-sleep" type="number" inputmode="decimal" min="0" max="14" step="0.5" placeholder="例如 7" value="' + esc(s.sleepHours === undefined ? '' : s.sleepHours) + '"><span>小时</span></div><p class="field-error" data-error-for="sleepHours"></p></div>' +
       withErr('caffeine', '<label for="v2-caffeine">咖啡 / 茶 / 能量饮料 <em>*</em></label><select id="v2-caffeine" data-setup="caffeine">' + cOpts + '</select>') +
       withErr('environment', '<label for="v2-environment">作答环境 <em>*</em></label><select id="v2-environment" data-setup="environment">' + envOpts + '</select>') +
       '</div>' +
-      '<div class="v2-range-grid">' + setupNumField('v2-fatigue', '当前疲劳 <em>*</em>', '0 精神充足 → 10 非常疲惫', s.fatigue) + setupNumField('v2-stress', '最近压力 <em>*</em>', '0 很轻松 → 10 压力很大', s.stress) + setupNumField('v2-distraction', '此刻容易分心 <em>*</em>', '0 很安静专注 → 10 很容易被打断', s.distraction) + '</div>' +
+      '<div class="v2-range-grid">' + setupScaleField('fatigue') + setupScaleField('stress') + setupScaleField('distraction') + '</div>' +
       '<div class="v2-state-grid">' +
       withErr('medication', '<label for="v2-medication">是否服药 <em>*</em></label><select id="v2-medication" data-setup="medication">' + medOpts + '</select><small class="field-hint">不要求停药，也不填药名；仅影响解释。</small>') +
       withErr('inputMethod', '<label for="v2-input-method">主要输入方式 <em>*</em></label><select id="v2-input-method" data-setup="inputMethod">' + inOpts + '</select><small class="field-hint">设备与刷新率会自动记录。</small>') +
@@ -180,13 +183,13 @@
       '<div class="v2-setup-divider"><span>选择探索版本</span><small>探索性短版含准备 / 练习约 8–12 分钟 · 标准版约 25–40 分钟（建议桌面端）；任务必须按顺序完成</small></div>' +
       '<div class="v2-mode-grid">' + modeCardHTML('quick') + modeCardHTML('standard') + '</div>' +
       '<div class="v2-setup-extra"><button type="button" class="text-button" data-action="open-demo">' + icon('file', 15) + ' 先看看示例报告</button><button type="button" class="btn btn--primary btn--lg" id="v2-setup-submit" data-action="submit-setup">保存状态，开始探索 ' + icon('arrowRight', 18) + '</button></div>' +
-      '<label class="consent-row v2-consent" data-field="consent"><input id="v2-consent" type="checkbox"' + (s.consent ? ' checked' : '') + '><span class="custom-check">' + icon('check', 14) + '</span><span class="consent-text">我已知悉：<b>这是健康教育与自我观察工具，不是医疗器械，不构成诊断或用药建议。</b>v3 只呈现带分子 / 分母的原始指标、演示性描述带与重测趋势，不再生成七维 0–100 综合分；所有阈值未经临床常模验证，不能替代专业人员面诊。</span></label><p class="field-error" data-error-for="consent"></p>' +
+      '<label class="consent-row v2-consent" data-field="consent"><input id="v2-consent" type="checkbox"' + (s.consent ? ' checked' : '') + '><span class="custom-check">' + icon('check', 14) + '</span><span class="consent-text">我已知悉：<b>这是健康教育与自我观察工具，不是医疗器械，不构成诊断或用药建议。</b>v3 只呈现带分子 / 分母的原始指标、演示性描述带与重测趋势，不再生成七维综合分；所有阈值未经临床常模验证，不能替代专业人员面诊。</span></label><p class="field-error" data-error-for="consent"></p>' +
       '<p class="form-privacy">' + icon('lock', 14) + ' 默认只保存在本机浏览器、默认不上传；仅当你明确同意启用 AI 时，才会将白名单脱敏摘要发送给你选择的模型服务商（脱敏摘要仍可能包含健康相关信息）。AI 默认关闭；v3 不与 v2 档案自动混合。</p>' +
       '</form>';
   }
   function capabilityTiles() {
     const items = [
-      ['pulse', '扩样行为任务', '标准版 9 个任务（短版 4 个）；正式 40–100 次扩样；练习 → 理解检查 → 正式 → 短休息；工作记忆自适应 3–10 个。'],
+      ['pulse', '扩样行为任务', '标准版 9 个任务（短版 4 个）；正式 40 至 100 次扩样；练习 → 理解检查 → 正式 → 短休息；工作记忆自适应 3–10 个。'],
       ['mouse', '任务内操作记录', '约 55Hz 指针 / 触摸轨迹、急停、悬停、点击前微停顿、按压时长、切屏与错误后行为；按鼠标 / 触摸分开统计；不采集摄像头或麦克风。'],
       ['layers', '生态化自评', '5 个自评维度、12 岁前旁证、7 天生态日志、5 个功能场景、优势与保护因素，以及测试后努力 / 动机 / 分心 / 猜题。'],
       ['shield', '有效性优先 · 可选 AI', '先看三档有效性（有效 / 部分有效 / 无效）与唯一分母；只用原始指标 + 描述带 + 趋势，不做七维合成分。AI 默认关闭、失败自动回落。']
@@ -205,7 +208,7 @@
     return { done: tasks.filter(function (k) { return taskResolved(k); }).length, total: tasks.length, srDone: Data.SELF_REPORT_SECTIONS.filter(function (s) { return srSectionDone(s.key); }).length };
   }
   function validityFirstBanner() {
-    return '<section class="container v3-validity-banner"><div class="v3-validity-banner__copy"><span class="eyebrow">MEASUREMENT VALIDITY FIRST · 测量效度优先</span><h2>先别急着给自己下结论。</h2><p>同样的表现，可能受睡眠、设备、练习或环境影响。有效性分为三档：<b>有效 / 部分有效 / 无效</b>。每一项比例都给出唯一分子与分母；无效任务只保留原始记录，不进入任何解释；不再输出七维 0–100 综合分。</p></div><div class="v3-validity-levels"><span class="is-valid"><b>有效</b><small>规则全部通过，可作有限描述</small></span><span class="is-partial"><b>部分有效</b><small>有可用数据，但有限制</small></span><span class="is-invalid"><b>无效</b><small>不解释表现，只保留原始</small></span></div><div class="v3-validity-banner__foot">' + icon('shield', 16) + ' SIMULATION · 非临床诊断 · 状态污染前置拦截（睡眠<5 小时或疲劳≥7 仅作探索记录） · 默认本地、默认不上传；仅在你明确同意启用 AI 时发送白名单脱敏摘要</div></section>';
+    return '<section class="container v3-validity-banner"><div class="v3-validity-banner__copy"><span class="eyebrow">MEASUREMENT VALIDITY FIRST · 测量效度优先</span><h2>先别急着给自己下结论。</h2><p>同样的表现，可能受睡眠、设备、练习或环境影响。有效性分为三档：<b>有效 / 部分有效 / 无效</b>。每一项比例都给出唯一分子与分母；无效任务只保留原始记录，不进入任何解释；不再输出七维综合分。</p></div><div class="v3-validity-levels"><span class="is-valid"><b>有效</b><small>规则全部通过，可作有限描述</small></span><span class="is-partial"><b>部分有效</b><small>有可用数据，但有限制</small></span><span class="is-invalid"><b>无效</b><small>不解释表现，只保留原始</small></span></div><div class="v3-validity-banner__foot">' + icon('shield', 16) + ' SIMULATION · 非临床诊断 · 状态污染前置拦截（睡眠<5 小时，或选择了『很疲惫』或『几乎撑不住』时仅作探索记录） · 默认本地、默认不上传；仅在你明确同意启用 AI 时发送白名单脱敏摘要</div></section>';
   }
   function threeAgreements() {
     return '<section class="container v3-promises"><div class="v3-promises__head"><span class="eyebrow">THREE AGREEMENTS · 开始之前</span><h2>三个约定</h2></div><div class="v3-promises__grid">' +
@@ -238,8 +241,8 @@
       '  </div>',
       '</section>'
     ].join('');
-    const setup = '<section id="setup" class="container section v2-setup-section"><div class="v2-setup-layout"><div class="v2-setup-intro"><span class="eyebrow">BEFORE YOU START · 开始前</span><h2>先记录今天的状态，<br>再按标准流程开始。</h2><p>同样的你，在睡够和没睡够、安静和嘈杂的环境里，表现可能很不一样。测试前状态全部必填；睡眠 &lt;5 小时或疲劳 ≥7 时，系统会在开始时弹出状态闸门：只做自评、改做探索性短版，或继续但标记非基线。</p><div class="v2-setup-note">' + icon('shield', 20) + '<div><b>不必把自己“调整到最好状态”再来。</b><span>我们更想知道真实的今天；状态、服药、输入方式与设备都进入解释。若状态不佳，你可以只做自评或改做短版，也可以按原计划完成后标明非基线；本系统不要求停药。</span></div></div><ul class="v2-setup-points"><li>' + icon('check', 15) + ' 选择版本：探索性短版含准备 / 练习约 8–12 分钟；标准版约 25–40 分钟（建议桌面端，可暂停续做，每任务后短休息）</li><li>' + icon('check', 15) + ' 规则页 → 练习（有门槛）→ 理解检查（1–2 题）→ 正式试次 → 短休息；任务按记录顺序进行，不能跳序或重做</li><li>' + icon('check', 15) + ' 准备鼠标、触摸屏或键盘即可；不需要摄像头 / 麦克风；12–75 岁可用，未成年人请在监护人陪同下完成</li></ul><button type="button" class="btn btn--ghost btn--lg v2-setup-demo" data-action="open-demo">' + icon('file', 17) + ' 一键查看完整示例报告</button></div>' + '<div class="v2-setup-card">' + setupFormHTML() + '</div></div></section>';
-    const tasks = '<section class="container section v2-task-section"><div class="section-heading"><span class="eyebrow">WHAT YOU WILL DO · 评估内容</span><div class="section-heading__row"><h2>少一点“花哨指数”，<br>多一点可复核的原始证据。</h2><p>每个任务输出带唯一分子 / 分母的原始指标、Wilson 95% 区间（探索性）、RT 均值 / 中位 / SD / CV、慢反应尾、分窗趋势与错误后行为。<br>描述带只在任务有效时生成；没有常模，所以不把 0–100 合成分数伪装成临床分数。所有任务都是简化行为范式，不是诊断工具。</p></div></div>' + taskPreviewHTML() + '</section>';
+    const setup = '<section id="setup" class="container section v2-setup-section"><div class="v2-setup-layout"><div class="v2-setup-intro"><span class="eyebrow">BEFORE YOU START · 开始前</span><h2>先记录今天的状态，<br>再按标准流程开始。</h2><p>同样的你，在睡够和没睡够、安静和嘈杂的环境里，表现可能很不一样。测试前状态全部必填；睡眠 &lt;5 小时，或选择了『很疲惫』或『几乎撑不住』时，系统会在开始时弹出状态闸门：只做自评、改做探索性短版，或继续但标记非基线。</p><div class="v2-setup-note">' + icon('shield', 20) + '<div><b>不必把自己“调整到最好状态”再来。</b><span>我们更想知道真实的今天；状态、服药、输入方式与设备都进入解释。若状态不佳，你可以只做自评或改做短版，也可以按原计划完成后标明非基线；本系统不要求停药。</span></div></div><ul class="v2-setup-points"><li>' + icon('check', 15) + ' 选择版本：探索性短版含准备 / 练习约 8–12 分钟；标准版约 25–40 分钟（建议桌面端，可暂停续做，每任务后短休息）</li><li>' + icon('check', 15) + ' 规则页 → 练习（有门槛）→ 理解检查（1–2 题）→ 正式试次 → 短休息；任务按记录顺序进行，不能跳序或重做</li><li>' + icon('check', 15) + ' 准备鼠标、触摸屏或键盘即可；不需要摄像头 / 麦克风；12–75 岁可用，未成年人请在监护人陪同下完成</li></ul><button type="button" class="btn btn--ghost btn--lg v2-setup-demo" data-action="open-demo">' + icon('file', 17) + ' 一键查看完整示例报告</button></div>' + '<div class="v2-setup-card">' + setupFormHTML() + '</div></div></section>';
+    const tasks = '<section class="container section v2-task-section"><div class="section-heading"><span class="eyebrow">WHAT YOU WILL DO · 评估内容</span><div class="section-heading__row"><h2>少一点“花哨指数”，<br>多一点可复核的原始证据。</h2><p>每个任务输出带唯一分子 / 分母的原始指标、Wilson 95% 区间（探索性）、RT 均值 / 中位 / SD / CV、慢反应尾、分窗趋势与错误后行为。<br>描述带只在任务有效时生成；没有常模，所以不把七维合成分数伪装成临床分数。所有任务都是简化行为范式，不是诊断工具。</p></div></div>' + taskPreviewHTML() + '</section>';
     const about = '<section id="about-v2" class="container section about-section"><div class="about-panel"><div class="about-heading"><span class="eyebrow">BEFORE YOU TRUST IT · 先了解边界</span><h2>认真对待结果，<br>也认真对待它的边界。</h2></div><div class="about-grid"><div class="about-item"><span class="about-icon">' + icon('layers', 24) + '</span><h3>它是什么</h3><p>一个不贴标签的注意力与执行功能自我观察工具：用扩样的行为任务、约 55Hz 的指针 / 触摸操作记录、结构化自评、测试前后状态与过去 7 天的生态信息，生成带唯一分母的原始指标、三档有效性、描述带与重测趋势，帮助你自我观察，并在需要时与专业人员沟通。</p></div><div class="about-item"><span class="about-icon">' + icon('heart', 24) + '</span><h3>它不能做什么</h3><p>不做诊断，不是标准化临床测验，也不能替代精神科 / 临床心理科的面诊、发育史采集和鉴别诊断。状态、设备、练习、规则理解和主观努力都会影响结果；不要用它决定用药、入学、就业或保险。</p></div><div class="about-item"><span class="about-icon">' + icon('shield', 24) + '</span><h3>数据与可选 AI</h3><p>不要求注册或账户，不加载在线字体；<b>默认本地、默认不上传</b>。只有你明确勾选同意并配置后，本机运行的本地后端才会把白名单脱敏摘要发给你选择的模型服务商；摘要仍可能包含健康相关信息，请只选择你信任的服务商。姓名、自由文本备注、原始轨迹采样与逐试次数据不会发送；API Key 不落盘。JSON / CSV 原始导出让你可以复核每个指标。</p></div></div><div class="about-disclaimer">' + icon('info', 20) + '<p><strong>重要说明</strong><span>' + esc(Data.LEGAL.short) + '。所有演示性阈值、描述带与 AI 假设都未经临床常模验证。</span></p></div></div></section>';
     return lightPage('home', hero + threeAgreements() + validityFirstBanner() + capabilitySection() + setup + tasks + about);
   }
@@ -253,10 +256,11 @@
   function syncSetupFromForm() {
     const f = document.getElementById('v2-setup-form'); if (!f) return;
     const get = function (id) { const el = f.querySelector('#' + id); return el ? el.value : ''; };
+    const getScale = function (k) { const el = f.querySelector('input[type="radio"][data-setup="' + k + '"]:checked'); return el ? Number(el.value) : ''; };
     const numOrBlank = function (v) { const t = String(v === undefined || v === null ? '' : v).trim(); return t === '' ? '' : Number(t); };
     const mode = f.querySelector('input[name="setup-mode"]:checked');
     ui.setup.name = get('v2-name'); ui.setup.age = get('v2-age'); ui.setup.sleepHours = numOrBlank(get('v2-sleep'));
-    ui.setup.fatigue = numOrBlank(get('v2-fatigue')); ui.setup.stress = numOrBlank(get('v2-stress')); ui.setup.distraction = numOrBlank(get('v2-distraction'));
+    ui.setup.fatigue = getScale('fatigue'); ui.setup.stress = getScale('stress'); ui.setup.distraction = getScale('distraction');
     ui.setup.caffeine = numOrBlank(get('v2-caffeine')); ui.setup.environment = get('v2-environment');
     ui.setup.medication = get('v2-medication'); ui.setup.inputMethod = get('v2-input-method'); ui.setup.orderMode = get('v2-order-mode') || 'fixed';
     ui.setup.mode = mode ? mode.value : 'quick'; ui.setup.consent = !!(f.querySelector('#v2-consent') && f.querySelector('#v2-consent').checked);
@@ -270,7 +274,7 @@
     if (!name) errors.name = '请填写称呼，可以使用化名。'; else if (name.length > 20) errors.name = '称呼请控制在 20 个字以内。';
     if (!/^\d+$/.test(ageStr)) errors.age = ageStr ? '年龄需要填写整数。' : '请填写年龄。'; else if (Number(ageStr) < 12 || Number(ageStr) > 75) errors.age = '本模拟适用于 12–75 岁，请填写范围内的年龄。';
     if (!isNum(s.sleepHours) || s.sleepHours < 0 || s.sleepHours > 14) errors.sleepHours = '请填写 0–14 小时之间的睡眠时长。';
-    ['fatigue', 'stress', 'distraction'].forEach(function (k) { if (!isNum(s[k]) || Math.floor(s[k]) !== s[k] || s[k] < 0 || s[k] > 10) errors[k] = '请填写 0–10 的整数。'; });
+    ['fatigue', 'stress', 'distraction'].forEach(function (k) { if (Data.STATE_SCALE_VALUES.indexOf(s[k]) === -1) errors[k] = '请选择最接近的文字选项。'; });
     if (!isNum(s.caffeine) || s.caffeine < 0 || s.caffeine > 3) errors.caffeine = '请选择咖啡因 / 能量饮料摄入量。';
     if (!Data.ENV_OPTIONS.some(function (o) { return o.value === s.environment; })) errors.environment = '请选择作答环境。';
     if (!Data.MEDICATION_OPTIONS.some(function (o) { return o.value === s.medication; })) errors.medication = '请选择是否服药。';
@@ -282,14 +286,14 @@
   function stateGateReasons(setup) {
     const out = [];
     if (isNum(setup.sleepHours) && setup.sleepHours < 5) out.push('睡眠约 ' + setup.sleepHours + ' 小时（<5 小时）');
-    if (isNum(setup.fatigue) && setup.fatigue >= 7) out.push('疲劳 ' + setup.fatigue + '/10（≥7）');
+    if (isNum(setup.fatigue) && setup.fatigue >= 7) out.push('疲劳：选择了『很疲惫』或『几乎撑不住』');
     return out;
   }
   function openStateGate(setup) {
     const reasons = stateGateReasons(setup); if (!reasons.length) { createSessionFromSetup(setup, 'none'); return; }
     modalPrevFocus = document.activeElement; modalState = { type: 'stateGate', setup: setup, tone: 'primary' };
     const root = document.getElementById('modal-root');
-    root.innerHTML = '<div class="modal-backdrop" data-modal-backdrop><div class="modal-card modal-card--state" role="dialog" aria-modal="true" aria-labelledby="modal-title"><div class="modal-icon modal-icon--primary">' + icon('info', 24) + '</div><h2 id="modal-title">先停一下：本次状态不适合作为基线</h2><p>检测到 <b>' + esc(reasons.join('、')) + '</b>。按本模拟 v3 规则：睡眠 &lt;5 小时或疲劳 ≥7 时，本次仅作探索性记录，不建议作为基线。你仍然可以选择怎么做：</p><div class="state-gate-options"><button type="button" class="btn btn--quiet state-gate-choice" data-modal-choice="selfonly"><b>只做自评</b><span>不做行为任务；没有行为数据，仅记录自评与状态（部分有效，不能作行为基线）。</span></button><button type="button" class="btn btn--quiet state-gate-choice" data-modal-choice="short"><b>改做探索性短版</b><span>切换到探索性短版（含准备 / 练习约 8–12 分钟）；仍标记为探索性记录。</span></button><button type="button" class="btn btn--primary state-gate-choice" data-modal-choice="continue"><b>仍按原计划继续（标记非基线）</b><span>按你选择的版本继续；本次不可作为基线，报告顶部会显示状态提醒。</span></button></div><div class="modal-actions"><button type="button" class="btn btn--ghost" data-modal-choice="cancel">返回修改状态</button></div></div></div>';
+    root.innerHTML = '<div class="modal-backdrop" data-modal-backdrop><div class="modal-card modal-card--state" role="dialog" aria-modal="true" aria-labelledby="modal-title"><div class="modal-icon modal-icon--primary">' + icon('info', 24) + '</div><h2 id="modal-title">先停一下：本次状态不适合作为基线</h2><p>检测到 <b>' + esc(reasons.join('、')) + '</b>。按本模拟 v3 规则：睡眠 &lt;5 小时，或选择了『很疲惫』或『几乎撑不住』时，本次仅作探索性记录，不建议作为基线。你仍然可以选择怎么做：</p><div class="state-gate-options"><button type="button" class="btn btn--quiet state-gate-choice" data-modal-choice="selfonly"><b>只做自评</b><span>不做行为任务；没有行为数据，仅记录自评与状态（部分有效，不能作行为基线）。</span></button><button type="button" class="btn btn--quiet state-gate-choice" data-modal-choice="short"><b>改做探索性短版</b><span>切换到探索性短版（含准备 / 练习约 8–12 分钟）；仍标记为探索性记录。</span></button><button type="button" class="btn btn--primary state-gate-choice" data-modal-choice="continue"><b>仍按原计划继续（标记非基线）</b><span>按你选择的版本继续；本次不可作为基线，报告顶部会显示状态提醒。</span></button></div><div class="modal-actions"><button type="button" class="btn btn--ghost" data-modal-choice="cancel">返回修改状态</button></div></div></div>';
     document.body.classList.add('has-modal');
     const first = root.querySelector('[data-modal-choice="cancel"]'); if (first) first.focus();
   }
@@ -526,14 +530,14 @@
   function overviewChips(pre) {
     const flag = active.setupFlags || {};
     const cs = [
-      ['睡眠', isNum(pre.sleepHours) ? pre.sleepHours + ' 小时' : '—'], ['疲劳', isNum(pre.fatigue) ? pre.fatigue + '/10' : '—'],
-      ['咖啡因', labelFrom(Data.CAFFEINE_LABELS.map(function (l, i) { return { value: i, label: l }; }), pre.caffeine)], ['压力', isNum(pre.stress) ? pre.stress + '/10' : '—'],
-      ['分心', isNum(pre.distraction) ? pre.distraction + '/10' : '—'], ['环境', labelFrom(Data.ENV_OPTIONS, pre.environment)],
+      ['睡眠', isNum(pre.sleepHours) ? pre.sleepHours + ' 小时' : '—'], ['疲劳', Data.stateScaleLabel('pre', 'fatigue', pre.fatigue)],
+      ['咖啡因', labelFrom(Data.CAFFEINE_LABELS.map(function (l, i) { return { value: i, label: l }; }), pre.caffeine)], ['压力', Data.stateScaleLabel('pre', 'stress', pre.stress)],
+      ['分心', Data.stateScaleLabel('pre', 'distraction', pre.distraction)], ['环境', labelFrom(Data.ENV_OPTIONS, pre.environment)],
       ['服药', labelFrom(Data.MEDICATION_OPTIONS, pre.medication)], ['输入', labelFrom(Data.INPUT_METHODS, pre.inputMethod)], ['任务顺序', active.taskOrderMode === 'random' ? '随机（seed ' + active.taskOrderSeed + '）' : '固定顺序']
     ];
     let html = '<div class="v2-prestate-row">' + cs.map(function (c) { return '<span>' + icon('clock', 14) + ' ' + esc(c[0]) + ' ' + esc(c[1]) + '</span>'; }).join('') + '</div>';
     const warns = [];
-    if (flag.stateGateTriggered) warns.push('状态闸门：本次为探索性 / 非基线（' + esc(flag.stateGateReason || '睡眠<5 或疲劳≥7') + '；选择：' + esc(flag.stateGateChoice === 'selfonly' ? '只做自评' : flag.stateGateChoice === 'short' ? '探索性短版' : '继续但标记非基线') + '）');
+    if (flag.stateGateTriggered) warns.push('状态闸门：本次为探索性 / 非基线（' + esc(flag.stateGateReason || '睡眠<5，或选择了『很疲惫』或『几乎撑不住』') + '；选择：' + esc(flag.stateGateChoice === 'selfonly' ? '只做自评' : flag.stateGateChoice === 'short' ? '探索性短版' : '继续但标记非基线') + '）');
     if (active.mode === 'quick') warns.push('探索性短版：不作基线，不与标准版直接比较。');
     if (flag.selfReportOnly) warns.push('仅自评：没有行为任务数据，不能解释任务表现。');
     if (warns.length) html += '<div class="v3-state-warning">' + icon('info', 16) + '<div>' + warns.join('<br>') + '</div></div>';
@@ -619,12 +623,15 @@
     }
     const p = active.postState || {};
     const fields = Data.POST_STATE_FIELDS.map(function (f) {
-      const val = isNum(p[f.key]) ? String(p[f.key]) : '';
-      let opts = '<option value="">请选择 0–10</option>'; for (let i = f.min; i <= f.max; i++) opts += '<option value="' + i + '"' + (val === String(i) ? ' selected' : '') + '>' + i + '</option>';
-      return '<div class="v2-eco-field v3-post-field"><span><b>' + esc(f.label) + '</b><small>' + esc(f.hint) + '（' + esc(f.low) + ' 0 → 10 ' + esc(f.high) + '）</small></span><span class="v2-eco-input"><select data-post-field="' + f.key + '">' + opts + '</select></span></div>';
+      const scale = Data.POST_STATE_SCALES[f.key]; const idx = Data.stateScaleIndex(p[f.key]);
+      const opts = scale.options.map(function (label, i) {
+        const value = Data.STATE_SCALE_VALUES[i];
+        return '<label class="v3-scale-option"><input type="radio" name="post-' + f.key + '" value="' + value + '" data-post-field="' + f.key + '"' + (idx === i ? ' checked' : '') + '><span class="v3-scale-option__body"><span class="v3-scale-option__dot" aria-hidden="true"></span><span>' + esc(label) + '</span></span></label>';
+      }).join('');
+      return '<div class="v2-eco-field v3-post-field v3-post-field--scale"><span class="v3-post-field__title"><b>' + esc(scale.label) + '</b><small>' + esc(scale.hint) + '</small></span><div class="v3-scale-options" role="radiogroup" aria-label="' + esc(scale.label) + '">' + opts + '</div></div>';
     }).join('');
     let guessOpts = '<option value="">请选择…</option>' + Data.GUESSING_OPTIONS.map(function (o) { return '<option value="' + esc(o.value) + '"' + (p.guessing === o.value ? ' selected' : '') + '>' + esc(o.label) + '</option>'; }).join('');
-    return '<div class="v2-sr-card"><div class="v2-sr-card__top"><span class="domain-chip domain-chip--mint">测试后状态 · 必填</span><span class="v2-sr-count">完成后才能生成报告</span></div><h2 class="v2-sr-question">回想刚才完成任务时的实际感受，如实选择。</h2><p class="v2-sr-hint">这里的努力、动机、分心与猜题只用于解释本次数据，不是能力或品格的评价。请按刚才的真实情况选择，而不是“看起来更好”的答案。</p><div class="v3-post-grid">' + fields + '<div class="v2-eco-field v3-post-field"><span><b>是否猜题</b><small>正式试次中有多少时候靠猜而不是按规则作答？</small></span><span class="v2-eco-input"><select data-post-field="guessing">' + guessOpts + '</select></span></div></div><div class="v2-sr-save-row"><button type="button" class="btn btn--primary btn--lg" data-action="sr-save-section" data-section="poststate">保存并完成自评 ' + icon('check', 18) + '</button></div></div>';
+    return '<div class="v2-sr-card"><div class="v2-sr-card__top"><span class="domain-chip domain-chip--mint">测试后状态 · 必填</span><span class="v2-sr-count">完成后才能生成报告</span></div><h2 class="v2-sr-question">回想刚才完成任务时的实际感受，如实选择。</h2><p class="v2-sr-hint">这里的努力、动机、分心与猜题只用于解释本次数据，不是能力或品格的评价。请凭第一感觉选择最接近的，而不是“看起来更好”的答案。</p><div class="v3-post-grid">' + fields + '<div class="v2-eco-field v3-post-field"><span><b>是否猜题</b><small>正式试次中有多少时候靠猜而不是按规则作答？</small></span><span class="v2-eco-input"><select data-post-field="guessing">' + guessOpts + '</select></span></div></div><div class="v2-sr-save-row"><button type="button" class="btn btn--primary btn--lg" data-action="sr-save-section" data-section="poststate">保存并完成自评 ' + icon('check', 18) + '</button></div></div>';
   }
   function renderSelfReport() {
     if (!active) return renderHome();
@@ -664,7 +671,7 @@
     if (section === 'poststate') {
       if (postStateLocked()) { toast('请先完成行为任务，再填写测试后状态', 'warn'); return; }
       const vals = {};
-      for (let k = 0; k < Data.POST_STATE_FIELDS.length; k++) { const f = Data.POST_STATE_FIELDS[k]; const el = document.querySelector('[data-post-field="' + f.key + '"]'); const v = el ? Number(el.value) : NaN; if (el && el.value === '' || !isNum(v) || v < f.min || v > f.max) { toast('请完整选择：' + f.label + '（0–10）', 'warn'); return; } vals[f.key] = v; }
+      for (let k = 0; k < Data.POST_STATE_FIELDS.length; k++) { const f = Data.POST_STATE_FIELDS[k]; const el = document.querySelector('input[type="radio"][data-post-field="' + f.key + '"]:checked'); const v = el ? Number(el.value) : NaN; if (!el || Data.STATE_SCALE_VALUES.indexOf(v) === -1) { toast('请选择最接近的文字选项：' + Data.POST_STATE_SCALES[f.key].label, 'warn'); return; } vals[f.key] = v; }
       const gEl = document.querySelector('[data-post-field="guessing"]'); const g = gEl ? gEl.value : '';
       if (!Data.GUESSING_OPTIONS.some(function (o) { return o.value === g; })) { toast('请选择测试后是否猜题', 'warn'); return; }
       vals.guessing = g; vals.completedAt = new Date().toISOString();
@@ -673,6 +680,22 @@
   }
 
   /* --------------------------------- 报告与 AI ----------------------------- */
+  function reportHasLegacyScaleText(rep) {
+    try {
+      const hay = JSON.stringify([rep.validity && rep.validity.flags, rep.alternativeExplanations, rep.baseline && rep.baseline.reasons, rep.overall, rep.technical, rep.trends]);
+      return /\/10|0–100|疲劳≥7|疲劳 ≥7/.test(hay || '');
+    } catch (e) { return false; }
+  }
+  function refreshLegacyReportLabels(record) {
+    if (!record || !record.report || !reportHasLegacyScaleText(record.report)) return;
+    try {
+      const old = record.report; const generatedAt = old.generatedAt; const ai = old.ai;
+      const fresh = Metrics.buildReport(record, history || []);
+      if (generatedAt) fresh.generatedAt = generatedAt;
+      if (ai) fresh.ai = ai;
+      record.report = fresh;
+    } catch (e) { /* 保留旧报告可读；只在新规则文案可重建时刷新展示 */ }
+  }
   function getPayload(record) { return record.report.deidentifiedPayload || Metrics.buildDeidentifiedPayload(record, record.report); }
   function generateReport() {
     if (!active) return;
@@ -743,6 +766,7 @@
     }
   }
   function renderReportView() {
+    refreshLegacyReportLabels(ui.reportRecord);
     const record = ui.reportRecord; if (!record || !record.report) { ui.view = 'overview'; return renderOverview(); }
     const rep = record.report; const isHistory = ui.reportMode === 'history', isDemo = ui.reportMode === 'demo';
     const backAction = isHistory ? 'go-history' : 'go-home';

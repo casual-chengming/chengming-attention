@@ -12,28 +12,28 @@
         "sha256": "ad8246d34d9190990b0a9a8e2864c03c98b66f8ac9c1569d58c555bd69f44498"
       },
       "assets/js/app.js": {
-        "bytes": 116137,
-        "sha256": "016087e4e8e223da668e8879e3995ad4eddb1c3b28f00cbca76e83d48f2b1c4d"
+        "bytes": 117822,
+        "sha256": "5aaf0defcb182744bb3aa866c4e3ae79ea33b87f3c19d6971d3eaf7986b80ada"
       },
       "assets/js/data.js": {
-        "bytes": 38213,
-        "sha256": "8445a6f8f1c1859e919017e3b10ea51cb72d5ea135259e968dd65509ae456292"
+        "bytes": 40999,
+        "sha256": "950552b95b210d9bf247d87c51c4be0a883ba78fa2612dc2ce5e2a260efe76bd"
       },
       "assets/js/demo.js": {
         "bytes": 23468,
-        "sha256": "ef8389d3baff53a191e72c5d598bc3dbe6fbea9ac8dd4a1ab06bde30a3dbd958"
+        "sha256": "ae987dfccf8e1a7912fb5f9e0bcf98c3791fd6218dc1fd34f3c9505f3d366d79"
       },
       "assets/js/metrics.js": {
-        "bytes": 102239,
-        "sha256": "0fdb865e8ba13935bf0754ea13118a7c12924dfde0df64f824d139f2fa2c3e08"
+        "bytes": 102665,
+        "sha256": "29344f5a2b24696e320759a123334304ba365e69b352054e51d63af5daecc623"
       },
       "assets/js/report.js": {
-        "bytes": 54503,
-        "sha256": "24a881ccc5ea1ee0ca561bb606557649ae6c5a4bdac7cdd55d5056ef9274d9dd"
+        "bytes": 54543,
+        "sha256": "6f407f52a5ed2e1c1103b37436884746b85e0d7c31e6c78f49da9da3e3e9b920"
       },
       "assets/js/tasks.js": {
-        "bytes": 69408,
-        "sha256": "5f97788c020557bf150115b588452d55d4600ed606b0fdca6bb09e80a27d7470"
+        "bytes": 69484,
+        "sha256": "fa09e041ce5b1bbac14cd025aa441afd02532cf9152e0e61d3c79d64f2a1e3e7"
       },
       "assets/js/telemetry.js": {
         "bytes": 44546,
@@ -44,8 +44,8 @@
         "sha256": "5585fbfda5edf657a94e048ab531c0de7f91214109f4897371f669ce28b0c977"
       },
       "assets/v2.css": {
-        "bytes": 101671,
-        "sha256": "44ceb0d43e44184d44153997294d80fd0d344e7ac811659fcb63b94a136b95f7"
+        "bytes": 104184,
+        "sha256": "771d56a47c06c417892c577ce97174d94794db514fb9ac5e49fafc817ff60a5c"
       },
       "index.html": {
         "bytes": 1741,
@@ -53,7 +53,7 @@
       }
     },
     "count": 12,
-    "bytes": 674618
+    "bytes": 682144
   },
   "pages": {
     "path": "site",
@@ -71,28 +71,28 @@
         "sha256": "ad8246d34d9190990b0a9a8e2864c03c98b66f8ac9c1569d58c555bd69f44498"
       },
       "assets/js/app.js": {
-        "bytes": 127610,
-        "sha256": "7a2b07140f56f9dbdf0398c127bcb9e02d3102b0f629c8baf986003d174bddc6"
+        "bytes": 129319,
+        "sha256": "98b0d4cd2e028c19d7730ac5436bd6998b33c8709add0b67e6b9411bff8c980b"
       },
       "assets/js/data.js": {
-        "bytes": 38780,
-        "sha256": "6301ad239ce9593ea1c13856d31f652f29f3fefb4e640fb4ea501c5393a8a228"
+        "bytes": 41612,
+        "sha256": "051af9de427eb0386000e78a85c3aea31a1c7565895bc6667f9cde802aebf112"
       },
       "assets/js/demo.js": {
         "bytes": 23468,
-        "sha256": "ef8389d3baff53a191e72c5d598bc3dbe6fbea9ac8dd4a1ab06bde30a3dbd958"
+        "sha256": "ae987dfccf8e1a7912fb5f9e0bcf98c3791fd6218dc1fd34f3c9505f3d366d79"
       },
       "assets/js/metrics.js": {
-        "bytes": 102239,
-        "sha256": "0fdb865e8ba13935bf0754ea13118a7c12924dfde0df64f824d139f2fa2c3e08"
+        "bytes": 102665,
+        "sha256": "29344f5a2b24696e320759a123334304ba365e69b352054e51d63af5daecc623"
       },
       "assets/js/report.js": {
-        "bytes": 57756,
-        "sha256": "b1678c1bc110dda59715806957865d65adee20440d8ef3d4a67409025bdb87a3"
+        "bytes": 57796,
+        "sha256": "b541025049e0287f20fae683445a5d9d877a4df968aa2f842d14ab798c8e29c1"
       },
       "assets/js/tasks.js": {
-        "bytes": 69408,
-        "sha256": "5f97788c020557bf150115b588452d55d4600ed606b0fdca6bb09e80a27d7470"
+        "bytes": 69484,
+        "sha256": "fa09e041ce5b1bbac14cd025aa441afd02532cf9152e0e61d3c79d64f2a1e3e7"
       },
       "assets/js/telemetry.js": {
         "bytes": 44546,
@@ -103,8 +103,8 @@
         "sha256": "5585fbfda5edf657a94e048ab531c0de7f91214109f4897371f669ce28b0c977"
       },
       "assets/v2.css": {
-        "bytes": 101671,
-        "sha256": "44ceb0d43e44184d44153997294d80fd0d344e7ac811659fcb63b94a136b95f7"
+        "bytes": 104184,
+        "sha256": "771d56a47c06c417892c577ce97174d94794db514fb9ac5e49fafc817ff60a5c"
       },
       "index.html": {
         "bytes": 1751,
@@ -112,7 +112,7 @@
       }
     },
     "count": 13,
-    "bytes": 689921
+    "bytes": 697517
   },
   "notes": "Toy build has AI code physically removed and no external links. Pages build has a static-only AI notice and no AI backend requests."
 }

@@ -31,6 +31,15 @@
 
 v3.0.0 保留完整的测量内核：任务试次与规则、分母、有效性判定、输出 JSON Schema 和版本号（`3.0.0`）均未在本次开源整理中改动。**没有新增任务、维度、合成分、概率、排行榜、AI 聊天、付费、广告或追踪。**
 
+## 状态自评：五档文字，不显示数字（测试前后）
+
+- **测试前自由选择三组文字卡片**（提示：凭第一感觉选最接近的，不用精确打分）：
+  - 现在有多累？ → 精神充足 / 有点累 / 明显疲劳 / 很疲惫 / 几乎撑不住
+  - 最近一周压力有多大？ → 很轻松 / 有一点压力 / 压力不小 / 压力很大 / 快扛不住了
+  - 开始前此刻有多容易分心？ → 很容易专注 / 偶尔走神 / 有些分心 / 经常分心 / 几乎没法专注
+- **测试后状态**：努力程度 → 几乎没有投入 / 投入较少 / 一般 / 比较投入 / 非常投入；动机 → 完全没动力 / 动力较少 / 一般 / 比较有动力 / 非常有动力；分心 → 同测试前五档文字。
+- 界面不显示数字、也不使用 0–10 下拉；五个文字档位的内部值固定为 **0 / 2 / 5 / 8 / 10**，原有字段、JSON Schema 与阈值不变。旧 localStorage 的任意 0–10 数值会按最接近的文字档位显示，不修改历史数据。
+
 ## 三个约定
 
 1. **不诊断，不贴标签：** 不说你“是”或“不是”ADHD，只描述这一次、这个环境下的表现。
@@ -76,7 +85,7 @@ python server.py --no-browser --port 8765
 
 ## 测试
 
-首发冻结前（2026-12-25）已运行：v3 单元、schema / AI 策略、真实 Edge headless 端到端，以及新增的发布安全 / Toy 检查。**本地含 `legacy/` 归档时**结果：**18 unit · 16 schema · 185 E2E· 145 release · 84 Toy** 全部通过；**干净公开树不含 `legacy/` 时 E2E 为 183 项**（两项 v1/v2 归档访问检查打印 `SKIP`，其余检查相同并全部通过）。完整日志与 JSON 在 `tests/` 与 `docs/release/`，逐项对照见 [`docs/release/ACCEPTANCE_v3.0.0.md`](docs/release/ACCEPTANCE_v3.0.0.md)。
+最终回归（2026-12-26 第二轮返工后）已运行：v3 单元、schema / AI 策略、真实 Edge headless 端到端（含标准版随机顺序 / 硬刷新 / 工作记忆 / 旧 localStorage 映射）、发布安全与 Toy 检查。**本地含 `legacy/` 归档时**结果：**19 unit · 16 schema · 345 E2E · 145 release · 96 Toy** 全部通过；**干净公开树不含 `legacy/` 时 E2E 为 343 项**（两项 v1/v2 归档访问检查打印 `SKIP`，其余检查相同并全部通过）。完整日志与 JSON 在 `tests/` 与 `docs/release/`，逐项对照见 [`docs/release/ACCEPTANCE_v3.0.0.md`](docs/release/ACCEPTANCE_v3.0.0.md)。
 
 ```powershell
 $env:ELECTRON_RUN_AS_NODE='1'
@@ -90,6 +99,7 @@ python -X utf8 tests/v3_toy_check.py
 
 - **干净 clone 先构建静态产物**：`build/toy/` 与 `site/` 被 `.gitignore` 排除、不会随 Git 下载，必须先运行 `python scripts/build_static.py`（内部会生成 Toy 与 Pages 两个静态目录），再运行 `v3_toy_check.py`；否则 `v3_toy_check.py` 找不到静态包会失败。`v3_toy_check.py` 同时验证 Pages 静态站。
 - 原基线仍须全部通过：**17 unit / 16 schema / 142 E2E**；新增测试覆盖隐私 / 首页 / 报告《先对你说几句》 / AI 正反例 / 静态构建与 Toy 无外链限制，不删除旧断言。
+- **2026-12-26 第二轮**新增：标准版工作记忆练习 → 理解检查 → 18 正式试次（中段注意力确认）→ 短休息；标准版随机顺序在硬刷新后从工作记忆继续到报告；并补跑 `go_nogo`、`task_switching`、`delay_wait`、`simple_rt` 等标准版浏览器 smoke；另测旧 localStorage 任意数值按近似文字档位显示、不改历史数据。以上均在 Edge 真实浏览器中执行。
 - E2E 使用真实 Edge headless + 本地 mock OpenAI-compatible 上游；浏览流程覆盖探索性短版（4 任务）。标准版 9 任务（含自适应工作记忆、任务切换、延迟等待）由确定性 demo 与单元 / schema 校验覆盖，未做标准版浏览器整流程点击。E2E 的自动指针事件与 mock AI 不代表真实用户或真实模型。
 - 测试产物：`tests/v3-unit-result.json`、`docs/v3/v3-e2e-result.json`、`docs/v3/v3-schema-result.json`、`docs/release/` 下发布检查结果、`docs/v3/screenshots/`。演示数据由 `tests/v3_make_demo.cjs` 生成；完整测试依赖见 `tests/requirements.txt`。
 

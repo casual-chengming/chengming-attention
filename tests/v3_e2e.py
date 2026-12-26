@@ -187,6 +187,14 @@ class V3E2E:
             % (json.dumps(selector), json.dumps(selector), json.dumps(value))
         )
 
+    def click_radio(self, selector: str):
+        return self.cdp.eval(
+            "(()=>{const el=document.querySelector(%s); if(!el) throw new Error('找不到单选项: '+%s); "
+            "if(!el.checked) el.click(); if(!el.checked) throw new Error('单选未选中: '+%s); "
+            "el.dispatchEvent(new Event('change',{bubbles:true})); return el.value;})()"
+            % (json.dumps(selector), json.dumps(selector), json.dumps(selector))
+        )
+
     def state(self):
         return self.cdp.eval("window.__V3_E2E__ ? window.__V3_E2E__.getState() : null")
 
@@ -398,6 +406,7 @@ class V3E2E:
         self.click('[data-overlay-action="main"]')
         r = self.auto_task(key, "main")
         self.check(r["done"] == "view", "%s 正式阶段自动完成" % key)
+        self.check(self.cdp.eval("document.body.dataset.view") == "rest", "%s 完成后进入短休息" % key)
         self.finish_rest()
         st = self.state(); rec = st["active"]["tasks"][key]
         self.check(rec.get("status") == "done" and len(rec.get("trials", [])) == expected, "%s 正式试次数=%d 且 status=done" % (key, expected))
@@ -410,19 +419,24 @@ class V3E2E:
         return rec
 
     # -------- 表单/自评 --------
-    def fill_setup(self, name: str, age: int, mode: str = "quick", sleep: str = "7", fatigue: str = "3", gate_choice: str | None = None, state_gate_expected: bool = False):
+    def fill_setup(self, name: str, age: int, mode: str = "quick", sleep: str = "7", fatigue: str = "2", gate_choice: str | None = None, state_gate_expected: bool = False, order_mode: str = "fixed", stress: str = "2", distraction: str = "2"):
         self.cdp.eval("window.scrollTo(0,0); true")
         self.set_input("#v2-name", name); self.set_input("#v2-age", str(age))
-        self.set_input("#v2-sleep", sleep); self.set_input("#v2-fatigue", fatigue); self.set_input("#v2-stress", "3"); self.set_input("#v2-distraction", "3")
+        self.set_input("#v2-sleep", sleep)
+        for key, value in (("fatigue", fatigue), ("stress", stress), ("distraction", distraction)):
+            self.click_radio('input[type="radio"][data-setup="%s"][value="%s"]' % (key, value))
         self.set_select("#v2-caffeine", "1"); self.set_select("#v2-environment", "quiet"); self.set_select("#v2-medication", "none")
-        self.set_select("#v2-input-method", "mouse"); self.set_select("#v2-order-mode", "fixed")
+        self.set_select("#v2-input-method", "mouse"); self.set_select("#v2-order-mode", order_mode)
         self.cdp.eval("(()=>{const el=document.querySelector('input[name=\"setup-mode\"][value=\"%s\"]'); if(el) el.click(); return true;})()" % mode)
         if not self.cdp.eval("document.querySelector('#v2-consent').checked"):
             self.cdp.eval("document.querySelector('#v2-consent').click(); true")
         self.click("#v2-setup-submit")
         if state_gate_expected:
             self.wait_for("!!document.querySelector('[data-modal-choice]')", 5, "状态闸门弹出")
-            self.check("睡眠" in self.cdp.eval("document.querySelector('#modal-root').innerText"), "状态闸门说明触发了睡眠/疲劳条件")
+            gate_text = self.cdp.eval("document.querySelector('#modal-root').innerText")
+            self.check("睡眠" in gate_text, "状态闸门说明触发了睡眠/疲劳条件")
+            self.check("选择了『很疲惫』或『几乎撑不住』" in gate_text, "状态闸门用文字档位说明高疲劳条件")
+            self.check("≥7" not in gate_text, "状态闸门弹窗不再显示“疲劳≥7”")
             self.screenshot("02-state-gate.png", wait_ms=100)
             self.click('[data-modal-choice="%s"]' % (gate_choice or "cancel"))
             if gate_choice == "cancel" or gate_choice is None:
@@ -461,12 +475,15 @@ class V3E2E:
         # 任务完成后应该解锁 poststate
         self.wait_for("(()=>{const e=document.querySelector('[data-sr-section]');return !!e&&e.getAttribute('data-sr-section')==='poststate';})()", 6, "进入测试后状态")
         self.check("测试后状态" in self.cdp.eval("document.querySelector('[data-sr-section=\"poststate\"]').innerText"), "测试后状态部分已渲染")
-        self.set_select('[data-post-field="effort"]', "7"); self.set_select('[data-post-field="motivation"]', "7"); self.set_select('[data-post-field="distraction"]', "4"); self.set_select('[data-post-field="guessing"]', "none")
+        self.click_radio('input[type="radio"][data-post-field="effort"][value="8"]')
+        self.click_radio('input[type="radio"][data-post-field="motivation"][value="8"]')
+        self.click_radio('input[type="radio"][data-post-field="distraction"][value="5"]')
+        self.set_select('[data-post-field="guessing"]', "none")
         self.click('[data-action="sr-save-section"][data-section="poststate"]')
         self.wait_view("overview")
         st = self.state()
         self.check(all(st["active"]["selfReport"]["sectionDone"].get(x) is True for x in ("symptoms", "growth", "ecology", "strengths", "impact", "poststate")), "自评 5 维度 + 测试后状态共 6 部分全部完成")
-        self.check(st["active"].get("postState", {}).get("effort") == 7, "postState 已保存（effort=7）")
+        self.check(st["active"].get("postState", {}).get("effort") == 8 and st["active"].get("postState", {}).get("motivation") == 8 and st["active"].get("postState", {}).get("distraction") == 5, "postState 以五档内部值保存（effort=8 / motivation=8 / distraction=5）")
 
     def wait_download(self, suffix: str, timeout: float = 15.0):
         deadline = time.monotonic() + timeout
@@ -482,6 +499,108 @@ class V3E2E:
         for f in self.download_dir.glob("*"):
             try: f.unlink()
             except OSError: pass
+
+    def run_standard_flow(self):
+        """标准版随机顺序：硬刷新后从工作记忆继续到报告，并覆盖 9 个标准任务的浏览器烟测。"""
+        cdp = self.cdp
+        print("\n[6] 标准版随机顺序：硬刷新 → 工作记忆继续 → 其余标准任务 → 报告")
+        self.click('[data-action="go-home"]'); self.wait_view("home")
+        self.fill_setup("标准版随机", 32, "standard", sleep="7", fatigue="5", stress="5", distraction="5", order_mode="random")
+        st = self.state(); a = st["active"]; order = a.get("taskOrder", [])
+        expected_counts = {"simple_rt": 40, "go_nogo": 100, "sart": 80, "flanker": 48, "visual_search": 24, "time_estimation": 15, "working_memory": 18, "task_switching": 52, "delay_wait": 4}
+        self.check(a.get("mode") == "standard" and a.get("taskOrderMode") == "random" and isinstance(a.get("taskOrderSeed"), int), "标准版随机顺序已记录 mode / taskOrderMode / seed")
+        self.check(len(order) == 9 and sorted(order) == sorted(expected_counts), "标准版随机顺序包含 9 个任务（含可选延迟等待）")
+        seeded_order_ok = cdp.eval("(()=>{const s=window.__V3_E2E__.getState().active; const a=window.ADHDV2.Data.activeTaskKeys(s.mode).slice(); const b=window.ADHDV2.Data.shuffle(a, window.ADHDV2.Data.mulberry32(s.taskOrderSeed)); return JSON.stringify(b)===JSON.stringify(s.taskOrder);})()")
+        self.check(bool(seeded_order_ok), "记录的任务顺序可由 taskOrderSeed 复算，不是写死的固定顺序")
+        wm_pos = order.index("working_memory")
+        self.check(wm_pos >= 0, "标准版随机顺序中定位到工作记忆")
+        for key in order[:wm_pos]:
+            rec = self.run_task(key, expected_counts[key])
+            self.check(rec.get("status") == "done" and len(rec.get("trials", [])) == expected_counts[key], "标准版 smoke：%s 完成 %d 个正式试次" % (key, expected_counts[key]))
+            self.check(not cdp.eval("!!window.__V3_TASK_ERROR__"), "标准版 smoke：%s 无 window.__V3_TASK_ERROR__" % key)
+        next_task = cdp.eval("(()=>{const b=document.querySelector('[data-action=\"start-task\"]');return b?b.getAttribute('data-task'):null;})()")
+        self.check(next_task == "working_memory", "完成前置任务后下一项为工作记忆")
+        self.screenshot("12-standard-before-reload.png", wait_ms=100)
+        before_id = self.state()["active"]["id"]
+        # 硬刷新：清缓存重载；从持久化状态恢复，计划从工作记忆继续。
+        cdp.send("Page.reload", {"ignoreCache": True})
+        revived = None; deadline = time.time() + 20
+        while time.time() < deadline:
+            try:
+                revived = cdp.eval("window.__V3_E2E__ ? window.__V3_E2E__.getState() : null")
+                if revived and revived.get("active") and revived["active"].get("id") == before_id and cdp.eval("document.body && document.body.dataset.view === 'overview'"):
+                    break
+            except Exception:
+                revived = None
+            time.sleep(0.15)
+        if not revived:
+            raise TimeoutError("硬刷新后没有恢复概览")
+        self.wait_for("document.readyState === 'complete'", 8, "硬刷新后文档就绪")
+        self.check(cdp.eval("window.performance.getEntriesByType('navigation')[0].type") == "reload", "已执行硬刷新（Page.reload ignoreCache）")
+        self.check(revived["active"].get("taskOrder") == order, "硬刷新后保留同一随机任务顺序")
+        next_task = cdp.eval("(()=>{const b=document.querySelector('[data-action=\"start-task\"]');return b?b.getAttribute('data-task'):null;})()")
+        self.check(next_task == "working_memory", "硬刷新后下一项仍是工作记忆")
+        self.check(not cdp.eval("!!window.__V3_TASK_ERROR__"), "硬刷新后 window.__V3_TASK_ERROR__ 未出现")
+        # 从工作记忆继续；工作记忆的具体断言（18 试次、中段注意力确认、短休息、无异常）都在这里。
+        wm = self.run_task("working_memory", 18)
+        self.check(wm.get("status") == "done" and len(wm.get("trials", [])) == 18, "标准版工作记忆完成 18 个正式试次且 status=done")
+        self.check(len(wm.get("attentionChecks", [])) == 1 and wm["attentionChecks"][0].get("afterTrial") == 9 and wm["attentionChecks"][0].get("passed") is True, "标准版工作记忆含中段注意力确认（afterTrial=9，已通过）")
+        self.check(not cdp.eval("!!window.__V3_TASK_ERROR__"), "标准版工作记忆完成后无 window.__V3_TASK_ERROR__")
+        self.screenshot("13-standard-wm-rest-done.png", wait_ms=50) if False else None
+        remaining = order[wm_pos + 1:]
+        for key in remaining:
+            rec = self.run_task(key, expected_counts[key])
+            self.check(rec.get("status") == "done" and len(rec.get("trials", [])) == expected_counts[key], "标准版 smoke：%s 完成 %d 个正式试次" % (key, expected_counts[key]))
+            self.check(not cdp.eval("!!window.__V3_TASK_ERROR__"), "标准版 smoke：%s 无 window.__V3_TASK_ERROR__" % key)
+        st = self.state()
+        self.check(all(st["active"]["tasks"].get(k, {}).get("status") == "done" for k in expected_counts), "标准版 9 个任务（含工作记忆、go_nogo、task_switching、delay_wait、simple_rt）全部 status=done")
+        cdp.eval("(()=>{const b=document.querySelector('[data-self-card] [data-action]'); if(!b) throw new Error('找不到标准版自评按钮'); b.click(); return true;})()")
+        self.answer_selfreport()
+        self.check(bool(cdp.eval("!!document.querySelector('[data-action=\"generate-report\"]')")), "标准版全部任务与自评完成后出现生成报告按钮")
+        self.click('[data-action="generate-report"]'); self.wait_view("report"); self.wait_for("!!document.querySelector('#report-paper')", 10, "标准版报告渲染")
+        st = self.state(); rep = st["active"]["report"]
+        self.check(rep.get("version") == "3.0.0" and rep["tasks"]["working_memory"]["total"] == 18, "标准版报告包含工作记忆 18 个正式试次")
+        self.check(rep["validity"]["status"] in ("valid", "partial"), "标准版随机顺序报告有效性为有效或部分有效")
+        report_text = cdp.eval("document.querySelector('#report-paper').innerText")
+        for forbidden in ("0–10", "/10", "疲劳≥7"):
+            self.check(forbidden not in report_text, "标准版报告可见文字不出现旧数值量表「%s」" % forbidden)
+        for label in ("明显疲劳", "压力不小", "有些分心", "比较投入", "比较有动力"):
+            self.check(label in report_text, "标准版报告状态面板显示文字档位「%s」" % label)
+        self.check(not cdp.eval("!!window.__V3_TASK_ERROR__"), "标准版随机顺序从工作记忆继续到报告全程无 window.__V3_TASK_ERROR__")
+        self.assert_no_overflow("标准版报告")
+        self.screenshot("14-standard-report.png", wait_ms=150)
+        print("  STANDARD: %s → working_memory（硬刷新后）→ %s → 报告" % (" → ".join(order[:wm_pos]) or "（工作记忆为第一项）", " → ".join(remaining) or "（无剩余）"))
+        print("\n[7] 旧 localStorage 0–10 数值按近似文字档位显示（不改历史数据）")
+        cdp.eval("""(()=>{
+          const d=window.ADHDV2.makeDemoSession(); d.id='CM3-LEGACY-SCALE';
+          d.preState.fatigue=4; d.preState.stress=4; d.preState.distraction=3;
+          d.postState.effort=7; d.postState.motivation=7; d.postState.distraction=4;
+          d.report.alternativeExplanations.find(function(x){return x.key==='fatigue';}).note='测试前疲劳 4/10。旧存档仍保留原值。';
+          d.report.overall.summary += ' 旧版 0–100 说明。';
+          const h=JSON.parse(localStorage.getItem('adhd.v3.history')||'[]'); h.unshift(d);
+          localStorage.setItem('adhd.v3.history', JSON.stringify(h)); localStorage.removeItem('adhd.v3.active'); return true;
+        })()""")
+        cdp.send("Page.reload", {"ignoreCache": True})
+        deadline = time.time() + 20
+        while time.time() < deadline:
+            try:
+                if cdp.eval("window.__V3_E2E__ && document.body.dataset.view === 'home'"):
+                    break
+            except Exception:
+                pass
+            time.sleep(0.15)
+        else:
+            raise TimeoutError("旧存档测试页未恢复首页")
+        self.click('[data-action="go-history"]'); self.wait_view("history")
+        self.check(cdp.eval("!!document.querySelector('[data-action=\"open-record\"][data-id=\"CM3-LEGACY-SCALE\"]')"), "旧数值记录出现在本地历史中")
+        self.click('[data-action="open-record"][data-id="CM3-LEGACY-SCALE"]'); self.wait_view("report"); self.wait_for("!!document.querySelector('#report-paper')", 10, "旧数值记录报告渲染")
+        old_text = cdp.eval("document.querySelector('#report-paper').innerText")
+        for label in ("明显疲劳", "压力不小", "偶尔走神", "比较投入", "比较有动力", "有些分心"):
+            self.check(label in old_text, "旧 0–10 数值报告显示近似文字档位「%s」" % label)
+        for forbidden in ("0–10", "/10", "0–100", "疲劳≥7"):
+            self.check(forbidden not in old_text, "旧存档报告可见文字不出现旧数字「%s」" % forbidden)
+        self.check(cdp.eval("(()=>{const h=JSON.parse(localStorage.getItem('adhd.v3.history')); const x=h.find(r=>r.id==='CM3-LEGACY-SCALE'); return x.preState.fatigue===4 && x.report.alternativeExplanations.find(a=>a.key==='fatigue').note.indexOf('4/10')>=0;})()"), "旧 localStorage 的数值与原报告文本保持未改（界面用新文字读取）")
+        self.screenshot("15-legacy-scale-report.png", wait_ms=100)
 
     def run(self):
         cdp = self.cdp
@@ -500,28 +619,52 @@ class V3E2E:
         for forbidden in ("数据不上传", "不会上传", "纯本地运行", "本地优先"):
             self.check(forbidden not in home_text, "首页不再出现无条件隐私说法「%s」" % forbidden)
         self.check(cdp.eval("performance.getEntriesByType('resource').every(e => { try { return new URL(e.name).origin === location.origin; } catch (x) { return false; } })"), "未启用 AI 时首页资源请求均为同源，无外部请求")
-        for needle in ("有效 / 部分有效 / 无效", "不再输出七维", "非临床诊断", "睡眠<5", "疲劳≥7"):
+        for needle in ("有效 / 部分有效 / 无效", "不再输出七维", "非临床诊断", "睡眠<5", "选择了『很疲惫』或『几乎撑不住』"):
             self.check(needle in home_text, "首页声明包含「%s」" % needle)
+        for forbidden in ("0–10", "/10", "疲劳≥7", "0–100"):
+            self.check(forbidden not in home_text, "首页可见文字不出现旧数值量表「%s」" % forbidden)
+        self.check(home_text.count("凭第一感觉选最接近的，不用精确打分") >= 3, "三组测试前状态都提示凭第一感觉选择、不用精确打分")
+        expected_pre = {
+            "fatigue": ["精神充足", "有点累", "明显疲劳", "很疲惫", "几乎撑不住"],
+            "stress": ["很轻松", "有一点压力", "压力不小", "压力很大", "快扛不住了"],
+            "distraction": ["很容易专注", "偶尔走神", "有些分心", "经常分心", "几乎没法专注"]
+        }
+        for key, labels in expected_pre.items():
+            got = cdp.eval("Array.from(document.querySelectorAll(%s)).map(function(i){return i.closest('label').innerText.trim();})" % json.dumps('input[type=radio][data-setup="%s"]' % key))
+            self.check(got == labels, "首页 %s 为指定五档文字单选卡片" % key)
+        self.check(cdp.eval("document.querySelectorAll('#v2-setup-form .v3-scale-option').length") == 15, "首页测试前状态共 15 张五档文字卡片（3 组 × 5）")
+        self.check(cdp.eval("Array.from(document.querySelectorAll('input[type=radio][data-setup]')).every(function(i){return i.type==='radio' && ['0','2','5','8','10'].indexOf(i.value)>=0;})"), "三组单选的内部值固定为 0 / 2 / 5 / 8 / 10")
         self.screenshot("01-home.png", full=False, wait_ms=200)
         self.screenshot("01-home-full.png", full=True, wait_ms=100)
         self.assert_no_overflow("首页桌面")
+        # 手机视口：五档卡片仍可读、可点（无横向溢出；每个标签至少 44px 高）
+        self.viewport(390, 844, True); time.sleep(0.2)
+        self.check(cdp.eval("document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1"), "手机视口首页无横向溢出")
+        for key in ("fatigue", "stress", "distraction"):
+            self.check(cdp.eval("(()=>{const a=Array.from(document.querySelectorAll(%s));return a.length===5 && a.every(function(i){const r=i.closest('label').getBoundingClientRect();return r.width>=80 && r.height>=44 && r.left>=-1 && r.right<=innerWidth+1;});})()" % json.dumps('input[type=radio][data-setup="%s"]' % key)), "手机视口 %s 五个文字选项全部在屏内且触控高度 >=44px" % key)
+        self.screenshot("01-home-mobile.png", wait_ms=100)
+        self.viewport(1440, 1000, False); time.sleep(0.2)
         # 空提交：必填校验落到字段
         self.click("#v2-setup-submit"); time.sleep(0.2)
         errs = cdp.eval("Array.from(document.querySelectorAll('#v2-setup-form [data-error-for]')).filter(e=>e.textContent.trim()).map(e=>e.getAttribute('data-error-for'))")
         for f in ("name", "age", "sleepHours", "fatigue", "stress", "distraction", "caffeine", "environment", "medication", "inputMethod", "consent"):
             self.check(f in errs, "表单必填校验命中字段：%s" % f)
         self.check(cdp.eval("document.body.dataset.view") == "home", "必填校验不通过时停留在首页")
+        # 点标签本体（不是 input）应能选中单选，证明整张文字卡可点
+        cdp.eval("(()=>{const i=document.querySelector('input[type=radio][data-setup=\"fatigue\"][value=\"10\"]'); i.closest('label').click(); return true;})()")
+        self.check(cdp.eval("document.querySelector('input[type=radio][data-setup=\"fatigue\"][value=\"10\"]').checked"), "桌面点击五档文字卡片标签可选中对应内部值")
         # 触发状态闸门并取消
-        self.fill_setup("测试闸门", 30, "quick", sleep="4", fatigue="7", state_gate_expected=True)
+        self.fill_setup("测试闸门", 30, "quick", sleep="4", fatigue="8", state_gate_expected=True)
         st = self.state(); self.check(st["view"] == "home", "取消状态闸门后返回表单（未建立档案）")
         self.check(st["active"] is None, "取消状态闸门不会创建 active 档案")
         # 恢复良好状态并开始探索性短版
-        self.fill_setup("何清", 31, "quick")
+        self.fill_setup("何清", 31, "quick", fatigue="5", stress="5", distraction="5")
         st = self.state(); a = st["active"]
         self.check(a.get("mode") == "quick" and a.get("taskOrderMode") == "fixed", "已建立探索性短版，记录固定任务顺序")
         self.check(a.get("taskOrder") == ["sart", "flanker", "visual_search", "time_estimation"], "v3 短版任务顺序被记录（4 项，不包含 9 项标准任务）")
         self.check(a.get("setupFlags", {}).get("exploratoryOnly") is True and a.get("setupFlags", {}).get("stateGateTriggered") is False, "短版标记 exploratoryOnly，状态闸门未触发")
         self.check(len(a.get("taskOrder", [])) == 4 and a.get("preState", {}).get("medication") == "none" and a.get("preState", {}).get("inputMethod") == "mouse", "状态字段已进入 active.preState")
+        self.check((a.get("preState", {}).get("fatigue"), a.get("preState", {}).get("stress"), a.get("preState", {}).get("distraction")) == (5, 5, 5), "第 3 档值 5 不触发闸门，并映射为 5 / 5 / 5（明显疲劳 / 压力不小 / 有些分心）")
         self.check(cdp.eval("document.querySelectorAll('[data-action=\"start-task\"]').length") == 1 and cdp.eval("document.querySelector('[data-action=\"start-task\"]').getAttribute('data-task')") == "sart", "概览只允许按顺序开始 sart（不可跳序）")
         self.check(cdp.eval("document.querySelector('[data-action=\"start-task\"]').closest('[data-task-card]').getAttribute('data-task-card')") == "sart", "首张任务卡为 sart")
         self.check("尚未定级" in cdp.eval("document.querySelector('.v3-status-banner').innerText"), "概览顶部显示有效性尚未定级，并列出状态提示")
@@ -582,6 +725,10 @@ class V3E2E:
         text = cdp.eval("document.querySelector('#report-paper').innerText")
         for needle in ("数据有效性等级", "唯一口径表", "Go 漏答率", "No-Go 虚报率", "总误报率（全部试次）", "按输入方式分开", "测试后状态", "重测趋势", "与医生沟通的一页摘要", "技术附录", "SIMULATION"):
             self.check(needle in text, "报告包含「%s」" % needle)
+        for needle in ("明显疲劳", "压力不小", "有些分心", "比较投入", "比较有动力"):
+            self.check(needle in text, "报告状态面板显示文字档位「%s」" % needle)
+        for forbidden in ("0–10", "/10", "疲劳≥7"):
+            self.check(forbidden not in text, "报告可见文字不出现旧数值量表「%s」" % forbidden)
         self.check(cdp.eval("document.querySelectorAll('.rpt-task-card').length") == 4, "报告任务卡数量 = 4")
         self.check(cdp.eval("document.querySelector('.rpt-validity').innerText.includes('有效')"), "报告首屏（封面）展示有效性等级")
         self.check(cdp.eval("document.querySelectorAll('.report-section').length") >= 9, "报告包含至少 9 个独立编号节")
@@ -681,6 +828,7 @@ class V3E2E:
         self.check(rep2.get("baseline", {}).get("eligible") is False, "仅自评档案不可作为基线")
         self.assert_no_overflow("仅自评报告")
         self.screenshot("10-report-self-only.png", wait_ms=200)
+        self.run_standard_flow()
         # E2E 浏览器错误列表
         errs_js = cdp.eval("window.__V3_E2E_ERRORS__ || []")
         self.check(len(errs_js) == 0, "整个浏览器流程无未捕获脚本错误")

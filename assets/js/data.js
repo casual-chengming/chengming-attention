@@ -18,7 +18,7 @@
 
   const LEGAL = {
     short: 'SIMULATION · 健康教育与自我观察工具 · 非医疗器械 · 非临床诊断 · 不卖课卖药',
-    long: '澄明注意力与执行功能自我观察工具（v3）默认在本机浏览器运行、默认不上传，仅在你明确同意启用 AI 时才会发送白名单脱敏摘要。它是健康教育与自我观察工具，不是医疗器械，不是临床心理测验，也不构成医疗诊断、治疗或用药建议。任务、自评条目、描述带、演示性阈值、替代解释和 AI 解读均未经过临床常模、信度、效度或诊断准确性验证。v3 已全面移除 v2 的七维 0–100 合成指数，仅呈现带分子 / 分母的原始指标、演示性描述带与重测趋势；这些内容不能替代精神科医生、临床心理科医生或其他具备资质的专业人员所进行的临床访谈、发育史采集、鉴别诊断与标准化评估。任何结果都不应单独用于诊断、用药、入学、就业、保险、司法或其他重要决策。如你正经历明显困扰，请向专业人员求助；如有自伤或伤人风险，请立即联系当地紧急服务或精神卫生专业机构。'
+    long: '澄明注意力与执行功能自我观察工具（v3）默认在本机浏览器运行、默认不上传，仅在你明确同意启用 AI 时才会发送白名单脱敏摘要。它是健康教育与自我观察工具，不是医疗器械，不是临床心理测验，也不构成医疗诊断、治疗或用药建议。任务、自评条目、描述带、演示性阈值、替代解释和 AI 解读均未经过临床常模、信度、效度或诊断准确性验证。v3 已全面移除 v2 的七维合成指数，仅呈现带分子 / 分母的原始指标、演示性描述带与重测趋势；这些内容不能替代精神科医生、临床心理科医生或其他具备资质的专业人员所进行的临床访谈、发育史采集、鉴别诊断与标准化评估。任何结果都不应单独用于诊断、用药、入学、就业、保险、司法或其他重要决策。如你正经历明显困扰，请向专业人员求助；如有自伤或伤人风险，请立即联系当地紧急服务或精神卫生专业机构。'
   };
 
   const FREQ_OPTIONS = [
@@ -123,6 +123,50 @@
 
   // v3：全部状态字段必须由用户明确填写；空字符串 / null 代表未填。
   const PRESTATE_DEFAULTS = { sleepHours: '', fatigue: '', stress: '', distraction: '', caffeine: '', environment: '', medication: '', inputMethod: '' };
+  // 发布收口：主观状态改为五档文字卡片；内部值固定为 0 / 2 / 5 / 8 / 10，字段与阈值不变。
+  const STATE_SCALE_VALUES = [0, 2, 5, 8, 10];
+  const PRE_STATE_SCALES = {
+    fatigue: {
+      label: '现在有多累？', hint: '凭第一感觉选最接近的，不用精确打分',
+      options: ['精神充足', '有点累', '明显疲劳', '很疲惫', '几乎撑不住']
+    },
+    stress: {
+      label: '最近一周压力有多大？', hint: '凭第一感觉选最接近的，不用精确打分',
+      options: ['很轻松', '有一点压力', '压力不小', '压力很大', '快扛不住了']
+    },
+    distraction: {
+      label: '开始前此刻有多容易分心？', hint: '凭第一感觉选最接近的，不用精确打分',
+      options: ['很容易专注', '偶尔走神', '有些分心', '经常分心', '几乎没法专注']
+    }
+  };
+  const POST_STATE_SCALES = {
+    effort: {
+      label: '努力程度', hint: '你在任务中投入了多少努力？凭第一感觉选最接近的，不用精确打分',
+      options: ['几乎没有投入', '投入较少', '一般', '比较投入', '非常投入']
+    },
+    motivation: {
+      label: '动机 / 想做好程度', hint: '你有多想按要求把任务做好？凭第一感觉选最接近的，不用精确打分',
+      options: ['完全没动力', '动力较少', '一般', '比较有动力', '非常有动力']
+    },
+    distraction: {
+      label: '任务中的分心程度', hint: '任务过程中，你有多容易被杂念或外界打断？凭第一感觉选最接近的，不用精确打分',
+      options: ['很容易专注', '偶尔走神', '有些分心', '经常分心', '几乎没法专注']
+    }
+  };
+  function stateScaleIndex(value) {
+    if (value === null || value === undefined || value === '' || typeof value === 'boolean') return -1;
+    const n = Number(value); if (!Number.isFinite(n)) return -1;
+    let best = 0;
+    for (let i = 1; i < STATE_SCALE_VALUES.length; i++) {
+      if (Math.abs(n - STATE_SCALE_VALUES[i]) <= Math.abs(n - STATE_SCALE_VALUES[best])) best = i;
+    }
+    return best;
+  }
+  function stateScaleLabel(kind, key, value) {
+    if (kind === 'post') { const s = POST_STATE_SCALES[key]; const i = stateScaleIndex(value); return s && i >= 0 ? s.options[i] : '—'; }
+    if (kind === 'pre') { const s = PRE_STATE_SCALES[key]; const i = stateScaleIndex(value); return s && i >= 0 ? s.options[i] : '—'; }
+    return '—';
+  }
   const CAFFEINE_LABELS = ['没有', '1 杯', '2 杯', '3 杯及以上'];
   const ENV_OPTIONS = [
     { value: 'quiet', label: '比较安静', hint: '不容易被外界打断' },
@@ -147,9 +191,9 @@
     { value: 'random', label: '随机顺序（记录 seed）', hint: '任务顺序由本次 seed 随机化并记录，便于控制练习与疲劳效应' }
   ];
   const POST_STATE_FIELDS = [
-    { key: 'effort', label: '努力程度', hint: '你在任务中投入了多少努力？', min: 0, max: 10, low: '没有投入', high: '非常努力' },
-    { key: 'motivation', label: '动机 / 想做好程度', hint: '你有多想按要求把任务做好？', min: 0, max: 10, low: '完全没动力', high: '非常想做好' },
-    { key: 'distraction', label: '任务中的分心程度', hint: '任务过程中，你有多容易被杂念或外界打断？', min: 0, max: 10, low: '完全没分心', high: '一直分心' }
+    { key: 'effort', label: '努力程度', hint: '你在任务中投入了多少努力？凭第一感觉选最接近的，不用精确打分', min: 0, max: 10 },
+    { key: 'motivation', label: '动机 / 想做好程度', hint: '你有多想按要求把任务做好？凭第一感觉选最接近的，不用精确打分', min: 0, max: 10 },
+    { key: 'distraction', label: '任务中的分心程度', hint: '任务过程中，你有多容易被杂念或外界打断？凭第一感觉选最接近的，不用精确打分', min: 0, max: 10 }
   ];
   const GUESSING_OPTIONS = [
     { value: 'none', label: '从未猜题' },
@@ -445,7 +489,7 @@
   const DEID_CONSTRAINTS = [
     '你是行为数据解读助手，不是医生。不得诊断或排除 ADHD/多动症，不得说“你就是 / 不是 / 更像 ADHD”，不得使用“确诊、筛查阳性、患病概率、患者、异常、正常人”等结论性措辞。若提 ADHD，只能写“这份材料不能判断是否 ADHD”。',
     '去污名、去浪漫化：禁止“ADHD 是天赋 / 超能力 / 时尚标签 / 人人都有”等说法；禁止把困难归因为“懒 / 不自律 / 想太多 / 矫情 / 不够努力”；不空泛正能量，不保证疗效。',
-    '用“你”，不用“患者”。先承接体验，再给 1–2 个模式与具体证据；每个模式必须有至少一个替代解释和不确定性，并明确不能据此下诊断。summary 约 3–5 句、180–450 字。confidence 只表示数据一致性，不是诊断概率；部分有效或无效任务不解释方向。',
+    '用“你”，不用“患者”。先承接体验，再给 1–2 个模式与具体证据；每个模式必须有至少一个替代解释和不确定性，并明确不能据此下诊断。summary 约 3–5 句、180–450 字。confidence 只表示数据一致性，不是诊断概率；部分有效或无效任务不解释方向。提到疲劳、压力、分心、努力、动机时，只用文字档位，不要复述内部 0–10 编码。',
     '优势必须有用户选择或数据依据，允许为空，不编造不奉承。只给 1–3 个 5–15 分钟、7 天内可做、可随时停止的小实验；睡眠 / 疲劳差时改为休息或记录，不加任务；给 2–5 个可向医生核实的问题。',
     '只根据给定的脱敏结构化数据推理，不编造数据；证据不足时明确说明“依据有限”。v3 不提供七维 0–100 合计指数，不得构造综合分、概率或诊断分，不把描述带、阈值、有效性标签说成常模或临床切点。',
     '持续困扰影响生活时，建议咨询精神科或临床心理科；自伤 / 伤人 / 紧急危险立即提示 120 / 110 或最近急诊；中国大陆非紧急心理支持可拨打 12356，但不能替代危机干预；12–17 岁建议监护人或可信任成年人陪同。',
@@ -472,6 +516,8 @@
     QUICK_SYMPTOM_IDS: QUICK_SYMPTOM_IDS, IMPACT_SCENARIOS: IMPACT_SCENARIOS,
     ECOLOGY_FIELDS: ECOLOGY_FIELDS, ECOLOGY_MAP: ECOLOGY_MAP, STRENGTH_OPTIONS: STRENGTH_OPTIONS,
     PRESTATE_DEFAULTS: PRESTATE_DEFAULTS, CAFFEINE_LABELS: CAFFEINE_LABELS, ENV_OPTIONS: ENV_OPTIONS,
+    STATE_SCALE_VALUES: STATE_SCALE_VALUES, PRE_STATE_SCALES: PRE_STATE_SCALES, POST_STATE_SCALES: POST_STATE_SCALES,
+    stateScaleIndex: stateScaleIndex, stateScaleLabel: stateScaleLabel,
     MEDICATION_OPTIONS: MEDICATION_OPTIONS, INPUT_METHODS: INPUT_METHODS, ORDER_MODES: ORDER_MODES,
     POST_STATE_FIELDS: POST_STATE_FIELDS, GUESSING_OPTIONS: GUESSING_OPTIONS,
     TASK_META: TASK_META, TASK_MAP: TASK_MAP, MODES: MODES,

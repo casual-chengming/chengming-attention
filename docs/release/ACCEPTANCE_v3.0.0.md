@@ -1,4 +1,4 @@
-# 澄明 v3.0.0 · 开源首发验收记录（2026-12-25 冻结候选）
+# 澄明 v3.0.0 · 开源首发验收记录（2026-12-25 初版，2026-12-26 第二轮返工更新）
 
 > 版本仍为 v3.0.0；协议 `v3-validity-1`、规则 `local-rules-3.0.0`、schemaVersion `3.0.0` 均未改变。
 > 测量内核（任务 / 试次 / 阈值 / 计分 / 分母 / 有效性 / 输出 JSON Schema）未改；本次只整理公开表达、支持页、安全守卫、静态发布准备与测试。
@@ -7,12 +7,12 @@
 
 | 套件 | 结果 | 证据 |
 |---|---:|---|
-| 原基线 unit + 新增支持页测试 | **18 / 18 通过**（原 17 + 新增《先对你说几句》路径测试） | `tests/v3-unit-result.json` · `tests/v3-unit-last.log` |
+| 单元测试（原基线 + 支持页 + 五档状态） | **19 / 19 通过**（原 17 + 新增《先对你说几句》 + 五档文字 / 内部映射） | `tests/v3-unit-result.json` · `tests/v3-unit-last.log` |
 | Schema / server policy check | **16 项 check 通过，0 errors** | `docs/v3/v3-schema-result.json` |
-| 原浏览器 E2E + 新增文案 / 同意 / 支持页断言 | 本地含 `legacy/` 归档：**185 / 185 通过**；干净公开树无归档：**183 / 183 通过**（两项归档访问检查打印 `SKIP`） | `docs/v3/v3-e2e-result.json` · `tests/v3-e2e-last.log`；干净 clone 结果见 2.8 |
+| 浏览器 E2E（原快速流程 + 新增标准版随机顺序 / 硬刷新 / 工作记忆 / 旧 localStorage 映射） | 本地含 `legacy/` 归档：**345 / 345 通过**；干净公开树无归档：**343 / 343 通过**（两项归档访问检查打印 `SKIP`） | `docs/v3/v3-e2e-result.json` · `tests/v3-e2e-last.log`；干净 clone 结果见 2.9 |
 | 发布安全 / 隐私 / AI 守卫 check | **145 通过** | `docs/release/v3-release-check-result.json` |
-| Toy / 静态站 / 手机触摸 / iframe check | **84 通过** | `docs/release/v3-toy-check-result.json` |
-| 静态构建 | `site/` 13 文件 / 689,921 B；`build/toy/` 12 文件 / 674,618 B（2026-12-26 收尾后） | `docs/release/static-manifest.json` |
+| Toy / 静态站 / 手机触摸 / iframe check | **96 通过** | `docs/release/v3-toy-check-result.json` |
+| 静态构建 | `site/` 13 文件 / 697,517 B；`build/toy/` 12 文件 / 682,144 B（2026-12-26 第二轮返工后） | `docs/release/static-manifest.json` |
 
 > 所有旧断言保留；新测试是在原基线上追加。数字以当前 JSON 结果为准。
 
@@ -63,7 +63,7 @@
 
 ### 2.5 Toy 专用静态包
 
-- [x] `build/toy/` 顶层仅 `index.html` + `assets/`（12 文件，674,618 B；入口文件约 2KB，远低于 Toy 1MB 入口 / 50MB 整包）。
+- [x] `build/toy/` 顶层仅 `index.html` + `assets/`（12 文件，682,144 B；入口文件约 2KB，远低于 Toy 1MB 入口 / 50MB 整包）。
 - [x] 全相对路径，部署在 `/build/toy/` 子路径已验证（真实 Edge；同源资源）。
 - [x] Toy 版 AI 控制台 / 同意框 / 密钥输入 / `/api/ai/*` 调用 / `api.openai.com` 占位域名已物理移除；可见文案不含 AI；无 GitHub 链接、无 tel:、无外部链接。静态扫描 + 浏览器 DOM + 资源性能条目共同验证。
 - [x] Toy 默认短版，标准版提示“建议桌面端”。
@@ -76,7 +76,7 @@
 
 - [x] `LICENSE`（AGPL-3.0-only 完整文本）、`PRIVACY.md`、`CONTRIBUTING.md`；README 首屏按要求重写。
 - [x] 本地 git repo、`main`、commit、`v3.0.0` tag：见 `docs/release/GIT_STATE.md`。
-- [x] Pages workflow `.github/workflows/pages.yml` 存在；`site/` 静态构建仅 index.html + assets（13 文件，689,921 B，不含 server.py / tests / legacy）；无 AI 后端提示与无 Key 表单已验证（Toy check 的 Pages 段）。
+- [x] Pages workflow `.github/workflows/pages.yml` 存在；`site/` 静态构建仅 index.html + assets（13 文件，697,517 B，不含 server.py / tests / legacy）；无 AI 后端提示与无 Key 表单已验证（Toy check 的 Pages 段）。
 - [x] 未 push、未创建 GitHub 仓库 / Pages / Release / Toy 提交——见 `docs/release/GITHUB_RELEASE_v3.0.0.md` 与最终回报中的用户待办。
 - [x] `.gitignore` 排除了 `.env`、`legacy/`、`dist/`、`build/`、`site/`、旧 v2 docs 等；commit 内容见 GIT_STATE。
 
@@ -87,7 +87,7 @@
 - [x] 不报名 S2，不使用 S2 标题 / 话题（文中明确禁止）。
 - [x] 置顶评论包含非诊断、免费开源、无广告等 及 120 / 110 / 12356 与不诊断评论者。
 
-### 2.8 2026-12-26 发布收尾（只动发布准备，不动测量内核 / 界面主体 / 文案主体 / AI 规则）
+### 2.8 2026-12-26 第一轮发布收尾（历史；当时数值为 18 unit / 185 E2E 等，最新见 2.9）
 
 - [x] `tests/v3_e2e.py` 的旧版 v1 / v2 归档访问检查现在仅在 `legacy/` 存在时执行；干净公开树会打印两条 `SKIP  legacy/ 不存在…`。本地含归档 **185 / 185**，干净 clone 不含归档 **183 / 183**，其余断言相同且全部通过。
 - [x] README / CONTRIBUTING 的测试命令把 `python -X utf8 scripts/build_static.py` 放到 `v3_toy_check.py` 之前，并写明干净 clone 必须先构建 `build/toy/` 与 `site/`（二者不在 Git 中）。
@@ -99,6 +99,19 @@
 - [x] **发布流程演练（临时 clone，OWNER=demo-owner，Toy 未获批不传 `--toy-url`）**：初始 `--check` 退出 2 并列出占位符 → `finalize_links.py --owner demo-owner` 把 GitHub / Pages / Releases 填好、README Toy 行变为纯文本 `待审批后补` → `--check` 退出 0 并提示「Toy 仍待补」 → `package_release.py` 在无 `build/` 的 clone 中自动重建静态并重新生成两个 zip / manifest，`unresolvedLinkTokens` 为空，zip 内 README 无占位符且 Toy 行是纯文本 → `git commit` + `git tag -f -a v3.0.0`，新的 `HEAD` 与 `rev-list -n1 v3.0.0` 相同、旧 tag commit 已被移动 → 未 push / 未开 Pages / 未创建 Release。
 - [x] 另在临时 clone 验证了 Toy 获批后的 `--toy-url` 补链接分支：README Toy 行恢复为正常 Markdown 链接，`--check` 退出 0 并输出「Toy 链接已填」。演练链接仅写入临时目录，没有写回本仓库。
 - 当前本地 Git 最终 tag `v3.0.0` 仍在本次收尾提交上；真实 GitHub / Pages / Releases / Toy 链接仍未填，需要由用户确认 owner 后按 `GITHUB_RELEASE_v3.0.0.md` 2.1–2.6 执行（填链接后重新 package_release、commit 并 retag 再 push）。
+
+### 2.9 2026-12-26 第二轮返工（用户实测 2 个 P0；测量内核 / 分母 / 有效性 / JSON schema 未改）
+
+- [x] **标准版工作记忆崩溃（P0）**：根因是 `assets/js/tasks.js` 顶部缺少 `isNum`，`WorkingMemoryTask._nextAdaptiveSpan()` 在正式试次结束时（`runTrial`）抛出 `ReferenceError: isNum is not defined`。已按指定定义 `function isNum(v) { return typeof v === 'number' && Number.isFinite(v); }`（与 `round` / `max` 一起在顶部）；`_nextAdaptiveSpan()` 的算法与范围未改。用 Acorn 做了作用域遍历静态扫描：修复后 `tasks.js` 未解析标识符 **0**；临时删掉 helper 能复现 **1 个 `isNum` @ 566**，证明扫描不是空跑。
+- [x] **标准版浏览器 E2E**（`tests/v3_e2e.py` 的 `[6]` 段）：从 UI 以标准版 + 随机顺序建立会话（校验 `taskOrderSeed` 可复算、9 个任务含可选延迟等待）；完成前置任务后在概览用 `Page.reload {ignoreCache:true}` 硬刷新，恢复同一随机顺序并确认下一项为工作记忆；再继续到全部任务、完整自评和报告。最近一次实际随机顺序：`flanker → task_switching → go_nogo → delay_wait → visual_search → time_estimation → working_memory（硬刷新后）→ sart → simple_rt → 报告`（顺序随 seed 随机，每次不同）。
+- [x] **工作记忆断言**：练习门槛通过 → 理解检查通过 → 正式 **18** 个试次 → 中段注意力确认（`afterTrial=9`、`passed=true`）→ 短休息 → `status=done`；全程 `window.__V3_TASK_ERROR__` 不存在。同一次标准版流程还完成了此前未跑的 `simple_rt` 40、`go_nogo` 100、`task_switching` 52、`delay_wait` 4 等 9 个任务；每个任务都检查 `status=done`、试次数、短休息、无 `TASK_ERROR`。这补上了“E2E 只覆盖短版 4 任务”的漏检。
+- [x] **主观状态五档文字卡片**：测试前疲劳 / 压力 / 分心与测试后努力 / 动机 / 分心，全部改为 `input[type=radio]` + 五张文字卡片（不显示数字、不是 0–10 下拉）。标签与选项照单实现：疲劳「现在有多累？」精神充足 / 有点累 / 明显疲劳 / 很疲惫 / 几乎撑不住；压力「最近一周压力有多大？」很轻松 / 有一点压力 / 压力不小 / 压力很大 / 快扛不住了；分心「开始前此刻有多容易分心？」很容易专注 / 偶尔走神 / 有些分心 / 经常分心 / 几乎没法专注；努力 / 动机 / 测试后分心按指定五档。每组都显示「凭第一感觉选最接近的，不用精确打分」。
+- [x] **固定内部映射与阈值**：`Data.STATE_SCALE_VALUES = [0, 2, 5, 8, 10]`，字段名、`schemaVersion 3.0.0` / JSON Schema、阈值均未改。第 3 档（值 5）不触发；第 4 档（值 8）起按原规则触发：fatigue≥7、stress≥8、pre distraction≥8、post distraction≥7、post effort≤3。E2E 验证 `fatigue=5` 直接创建探索短版不弹闸门；`sleep=4, fatigue=8` 弹闸门并显示文字档位；unit 验证值 5 不触发、值 8 触发。
+- [x] **所有展示位置去数字**：首页效度横幅 / 准备说明 / 概览摘要 chips、状态闸门弹窗、报告状态面板、重测趋势状态列、状态提示、替代解释、基线原因都使用 `Data.stateScaleLabel()` 输出文字；弹窗文字中的「疲劳≥7」改为「选择了『很疲惫』或『几乎撑不住』」。界面可见文字已验证搜不到「0–10」「/10」「0–100」「疲劳≥7」；旧的「七维 0–100」可见文案一并改为不带数字的表述（测量内核与阈值未动）。
+- [x] **旧 localStorage**：任意 0–10 数值按最接近档位显示（tie 取较高档；如疲劳 4→明显疲劳、压力 4→压力不小、分心 3→偶尔走神、9→几乎撑不住、测试后努力 7→比较投入），不改写原始字段；读取旧报告时若检测到旧数字量表述，会在内存里用同一原始记录重建展示报告（保留 `generatedAt` / 旧 AI 结果），不写回 localStorage。E2E 注入含 4/4/3 与 effort 7 / motivation 7 / distraction 4 的旧样本文本，验证显示「明显疲劳 / 压力不小 / 偶尔走神 / 比较投入 / 比较有动力 / 有些分心」、无旧数字，且 localStorage 原值 / 原文未改。
+- [x] **AI 提示词**：SYSTEM_PROMPT 新增“不要复述内部 0–10 编码；提到疲劳、压力、分心、努力、动机时使用文字档位”及五组映射；`Data.DEID_CONSTRAINTS` 与服务端 `sanitize_payload` 的 8 条约束逐项同步加入同一规则。输出 JSON schema / 守卫入口 / 长度要求未改。
+- [x] **同步产物**：`assets/js/demo.js` 示例值改为新的五档值（前状态 5 / 5 / 2，后状态 8 / 8 / 5）；demo HTML / PDF / JSON / CSV、E2E 截图（含新 `01-home-mobile.png`、`12-standard-before-reload.png`、`14-standard-report.png`、`15-legacy-scale-report.png`）、Toy / Pages、两个 zip、`RELEASE_MANIFEST.json` / `static-manifest.json` 全部刷新。README、CONTRIBUTING、GITHUB_RELEASE、TOY_SUBMISSION、验收记录同步更新。
+- [x] **最终测试**：unit **19 / 19**、schema **16**、E2E（本地含归档）**345 / 345**、release **145**、Toy **96** 全部通过。干净公开树（临时 clone 仅 Git 跟踪文件，无 `legacy/` / `dist/` / `build/` / `site/`）：unit 19、schema 16、release 145、`build_static.py` 后 Toy 96、E2E **343 / 343**（两条 legacy 检查 SKIP）全部通过，无失败。
 
 ## 3. 未验证 / 需要用户授权的步骤（不是已交付事实）
 

@@ -22,7 +22,8 @@
 - 新增 `PRIVACY.md`、`CONTRIBUTING.md`、`LICENSE`（AGPL-3.0-only）；README 重排为面向普通读者 / 贡献者。
 - GitHub Pages 静态体验（无 Python、无 AI 后端；明确提示「AI 需本地运行 python server.py」）。
 - B 站 Toy 专用静态包：只含 `index.html` + `assets/`，物理移除 AI 代码与面板、无外链 / tel: / 外部请求；手机端快速版全流程可用；iframe 中隐藏导出 / 打印并提示桌面完整版。
-- 测试：原基线继续通过，并新增支持页、隐私 / 文案、AI 守卫正反例、Toy 静态与手机触摸全流程检查（结果见 `docs/release/` 下 JSON）。
+- **2026-12-26 第二轮返工**：修复标准版工作记忆正式试次结束时的 `isNum` 未定义崩溃；测试前疲劳 / 压力 / 分心与测试后努力 / 动机 / 分心改为五档文字单选卡片（界面不显示数字，内部值仍为 0 / 2 / 5 / 8 / 10，阈值 / 字段 / schema 不变；旧 localStorage 数值按近似文字档位显示）；弹窗 / 提示 / 报告状态统一文字档位；AI 提示词要求用文字档位表述状态。新增标准版工作记忆与 9 任务随机顺序 E2E、硬刷新续做和旧 localStorage 映射验证。
+- 测试：原基线继续通过，并新增支持页、隐私 / 文案、AI 守卫正反例、Toy 静态与手机触摸全流程检查（结果见 `docs/release/` 下 JSON）。第二轮最终回归：unit 19 / schema 16 / E2E 345（干净树 343）/ release 145 / Toy 96。
 - 发布物料：`docs/LAUNCH_PLAYBOOK.md`（90 秒主片、2 条切片、小红书、抖音、标题、封面、置顶评论、日程与复盘）。
 
 ## 不包含 / 不做
