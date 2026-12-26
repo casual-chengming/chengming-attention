@@ -1,48 +1,48 @@
 {
   "project": "澄明 · 不贴标签的注意力自我观察",
-  "version": "3.0.0",
-  "tag": "v3.0.0",
+  "version": "3.0.1",
+  "tag": "v3.0.1",
   "releaseDate": "2027-01-01",
-  "generatedAt": "2026-12-26T12:02:20.829852+00:00",
+  "generatedAt": "2026-12-26T16:08:39.007304+00:00",
   "license": "AGPL-3.0-only",
   "measurementCoreFrozen": {
-    "protocolVersion": "v3-validity-1",
-    "rulesVersion": "local-rules-3.0.0",
-    "schemaVersion": "3.0.0"
+    "protocolVersion": "v3-validity-3.0.1",
+    "rulesVersion": "local-rules-3.0.1",
+    "schemaVersion": "3.0.1"
   },
   "tests": {
-    "unit": 19,
+    "unit": 21,
     "schema": 16,
-    "e2e": 345,
+    "e2e": 501,
     "release": 145,
-    "toy": 96
+    "toy": 110
   },
   "assets": {
     "fullReleaseZip": {
-      "path": "dist/澄明注意力评估模拟系统_v3.0.0.zip",
-      "bytes": 14813104,
-      "sha256": "627a7c1706ab5f98867b0ac372db394c2dd6ddec3135ddb39108273292f79592"
+      "path": "dist/澄明注意力评估模拟系统_v3.0.1.zip",
+      "bytes": 15332941,
+      "sha256": "0335f8816e7b7472b3593362eaef9a4b3c597693232251d2418f4dc45f00236c"
     },
     "toyZip": {
-      "path": "dist/澄明_Toy_v3.0.0.zip",
-      "bytes": 178358,
-      "sha256": "de6bba70a091c18dede4ee90c43b7434a3af7f60f25fe3f1d057d9d231166da5"
+      "path": "dist/澄明_Toy_v3.0.1.zip",
+      "bytes": 188784,
+      "sha256": "88f5c32b1485a8275b7e3c272935255a63995bd50dcc02f1babf4aeb68c03147"
     },
     "toyBuild": {
       "path": "build/toy",
-      "bytes": 682144,
+      "bytes": 719359,
       "files": 12
     },
     "pagesBuild": {
       "path": "site",
-      "bytes": 697517
+      "bytes": 734819
     }
   },
   "git": {
     "branch": "main",
-    "tag": "v3.0.0",
+    "tag": "v3.0.1",
     "remotePushed": false,
-    "note": "local repository only; user must push after logging in. See docs/release/GIT_STATE.md and GITHUB_RELEASE_v3.0.0.md."
+    "note": "local repository only; user must push after logging in. See docs/release/GIT_STATE.md and GITHUB_RELEASE_v3.0.1.md."
   },
   "externalActionsNotDone": [
     "git push / create GitHub repo",

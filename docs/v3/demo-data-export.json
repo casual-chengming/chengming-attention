@@ -1,28 +1,26 @@
 {
-  "app": "澄明注意力与执行功能行为评估模拟系统",
-  "schemaVersion": "3.0.0",
-  "appVersion": "3.0.0",
-  "exportedAt": "2026-12-26T11:46:19.470Z",
+  "app": "澄明注意力与执行功能自我观察工具",
+  "schemaVersion": "3.0.1",
+  "appVersion": "3.0.1",
+  "exportedAt": "2026-12-26T15:51:13.904Z",
   "record": {
-    "schemaVersion": "3.0.0",
-    "appVersion": "3.0.0",
-    "id": "CM3-DEMO-0001",
-    "createdAt": "2026-12-26T11:21:43.455Z",
-    "updatedAt": "2026-12-26T11:46:19.455Z",
-    "completedAt": "2026-12-26T11:46:19.455Z",
+    "schemaVersion": "3.0.1",
+    "appVersion": "3.0.1",
+    "createdAt": "2026-12-26T15:26:37.890Z",
+    "updatedAt": "2026-12-26T15:51:13.890Z",
+    "completedAt": "2026-12-26T15:51:13.890Z",
     "status": "completed",
     "isDemo": true,
     "profile": {
-      "name": "林知夏",
+      "name": "探索者",
       "age": 27
     },
-    "profileKey": "林知夏|27",
     "mode": "standard",
     "consent": true,
     "protocol": {
-      "id": "v3-validity-1",
-      "rulesVersion": "local-rules-3.0.0",
-      "appVersion": "3.0.0",
+      "id": "v3-validity-3.0.1",
+      "rulesVersion": "local-rules-3.0.1",
+      "appVersion": "3.0.1",
       "taskOrderMode": "fixed",
       "taskOrderNote": "固定标准任务顺序（v3）"
     },
@@ -80,7 +78,7 @@
       "motivation": 8,
       "distraction": 5,
       "guessing": "none",
-      "completedAt": "2026-12-26T11:46:19.455Z"
+      "completedAt": "2026-12-26T15:51:13.890Z"
     },
     "environment": {
       "userAgent": "Demo Agent (synthetic, not a real user)",
@@ -94,7 +92,7 @@
       "refreshHz": 60,
       "refreshSamples": 15,
       "inputMethod": "mouse",
-      "capturedAt": "2026-12-26T11:21:43.455Z",
+      "capturedAt": "2026-12-26T15:26:37.890Z",
       "device": {
         "primaryPointer": "mouse",
         "touchCapable": false,
@@ -106,10 +104,10 @@
         "key": "simple_rt",
         "seed": 31001,
         "status": "done",
-        "startedAt": "2026-12-26T11:21:43.455Z",
-        "completedAt": "2026-12-26T11:21:43.455Z",
+        "startedAt": "2026-12-26T15:26:37.890Z",
+        "completedAt": "2026-12-26T15:26:37.890Z",
         "durationMs": 110000,
-        "protocolVersion": "v3-validity-1",
+        "protocolVersion": "v3-validity-3.0.1",
         "practiceCompleted": true,
         "practiceAttempts": 1,
         "practiceAccuracy": 1,
@@ -119,7 +117,7 @@
           "attempts": 2,
           "failures": 0,
           "questionCount": 2,
-          "passedAt": "2026-12-26T11:21:43.455Z"
+          "passedAt": "2026-12-26T15:26:37.890Z"
         },
         "attentionChecks": [
           {
@@ -2198,6 +2196,9 @@
           "tabSwitches": 0,
           "windowBlurs": 0,
           "awayMs": 0,
+          "activeMs": 90200,
+          "spanMs": 110000,
+          "pausedMs": 19800,
           "afterSwitchTrials": []
         }
       },
@@ -2205,10 +2206,10 @@
         "key": "go_nogo",
         "seed": 31002,
         "status": "done",
-        "startedAt": "2026-12-26T11:23:35.455Z",
-        "completedAt": "2026-12-26T11:23:35.455Z",
+        "startedAt": "2026-12-26T15:28:29.890Z",
+        "completedAt": "2026-12-26T15:28:29.890Z",
         "durationMs": 246000,
-        "protocolVersion": "v3-validity-1",
+        "protocolVersion": "v3-validity-3.0.1",
         "practiceCompleted": true,
         "practiceAttempts": 1,
         "practiceAccuracy": 0.8999999999999999,
@@ -2218,7 +2219,7 @@
           "attempts": 2,
           "failures": 0,
           "questionCount": 2,
-          "passedAt": "2026-12-26T11:23:35.455Z"
+          "passedAt": "2026-12-26T15:28:29.890Z"
         },
         "attentionChecks": [
           {
@@ -6766,6 +6767,9 @@
           "tabSwitches": 0,
           "windowBlurs": 0,
           "awayMs": 0,
+          "activeMs": 201720,
+          "spanMs": 246000,
+          "pausedMs": 44280,
           "afterSwitchTrials": []
         }
       },
@@ -6773,10 +6777,10 @@
         "key": "sart",
         "seed": 31003,
         "status": "done",
-        "startedAt": "2026-12-26T11:27:43.455Z",
-        "completedAt": "2026-12-26T11:27:43.455Z",
+        "startedAt": "2026-12-26T15:32:37.890Z",
+        "completedAt": "2026-12-26T15:32:37.890Z",
         "durationMs": 106000,
-        "protocolVersion": "v3-validity-1",
+        "protocolVersion": "v3-validity-3.0.1",
         "practiceCompleted": true,
         "practiceAttempts": 1,
         "practiceAccuracy": 0.8,
@@ -6786,7 +6790,7 @@
           "attempts": 2,
           "failures": 0,
           "questionCount": 2,
-          "passedAt": "2026-12-26T11:27:43.455Z"
+          "passedAt": "2026-12-26T15:32:37.890Z"
         },
         "attentionChecks": [
           {
@@ -10534,6 +10538,9 @@
           "tabSwitches": 0,
           "windowBlurs": 0,
           "awayMs": 0,
+          "activeMs": 86920,
+          "spanMs": 106000,
+          "pausedMs": 19080,
           "afterSwitchTrials": []
         }
       },
@@ -10541,10 +10548,10 @@
         "key": "flanker",
         "seed": 31004,
         "status": "done",
-        "startedAt": "2026-12-26T11:29:31.455Z",
-        "completedAt": "2026-12-26T11:29:31.455Z",
+        "startedAt": "2026-12-26T15:34:25.890Z",
+        "completedAt": "2026-12-26T15:34:25.890Z",
         "durationMs": 103000,
-        "protocolVersion": "v3-validity-1",
+        "protocolVersion": "v3-validity-3.0.1",
         "practiceCompleted": true,
         "practiceAttempts": 1,
         "practiceAccuracy": 0.8500000000000001,
@@ -10554,7 +10561,7 @@
           "attempts": 2,
           "failures": 0,
           "questionCount": 2,
-          "passedAt": "2026-12-26T11:29:31.455Z"
+          "passedAt": "2026-12-26T15:34:25.890Z"
         },
         "attentionChecks": [
           {
@@ -12910,6 +12917,9 @@
           "tabSwitches": 0,
           "windowBlurs": 0,
           "awayMs": 0,
+          "activeMs": 84460,
+          "spanMs": 103000,
+          "pausedMs": 18540,
           "afterSwitchTrials": []
         }
       },
@@ -12917,10 +12927,10 @@
         "key": "visual_search",
         "seed": 31005,
         "status": "done",
-        "startedAt": "2026-12-26T11:31:16.455Z",
-        "completedAt": "2026-12-26T11:31:16.455Z",
+        "startedAt": "2026-12-26T15:36:10.890Z",
+        "completedAt": "2026-12-26T15:36:10.890Z",
         "durationMs": 145000,
-        "protocolVersion": "v3-validity-1",
+        "protocolVersion": "v3-validity-3.0.1",
         "practiceCompleted": true,
         "practiceAttempts": 1,
         "practiceAccuracy": 0.7,
@@ -12930,7 +12940,7 @@
           "attempts": 2,
           "failures": 0,
           "questionCount": 2,
-          "passedAt": "2026-12-26T11:31:16.455Z"
+          "passedAt": "2026-12-26T15:36:10.890Z"
         },
         "attentionChecks": [
           {
@@ -14206,6 +14216,9 @@
           "tabSwitches": 0,
           "windowBlurs": 0,
           "awayMs": 0,
+          "activeMs": 118900,
+          "spanMs": 145000,
+          "pausedMs": 26100,
           "afterSwitchTrials": []
         }
       },
@@ -14213,10 +14226,10 @@
         "key": "time_estimation",
         "seed": 31006,
         "status": "done",
-        "startedAt": "2026-12-26T11:33:43.455Z",
-        "completedAt": "2026-12-26T11:33:43.455Z",
+        "startedAt": "2026-12-26T15:38:37.890Z",
+        "completedAt": "2026-12-26T15:38:37.890Z",
         "durationMs": 142000,
-        "protocolVersion": "v3-validity-1",
+        "protocolVersion": "v3-validity-3.0.1",
         "practiceCompleted": true,
         "practiceAttempts": 1,
         "practiceAccuracy": 0.7,
@@ -14226,7 +14239,7 @@
           "attempts": 2,
           "failures": 0,
           "questionCount": 2,
-          "passedAt": "2026-12-26T11:33:43.455Z"
+          "passedAt": "2026-12-26T15:38:37.890Z"
         },
         "attentionChecks": [
           {
@@ -15124,6 +15137,9 @@
           "tabSwitches": 0,
           "windowBlurs": 0,
           "awayMs": 0,
+          "activeMs": 116440,
+          "spanMs": 142000,
+          "pausedMs": 25560,
           "afterSwitchTrials": []
         }
       },
@@ -15131,10 +15147,10 @@
         "key": "working_memory",
         "seed": 31007,
         "status": "done",
-        "startedAt": "2026-12-26T11:36:07.455Z",
-        "completedAt": "2026-12-26T11:36:07.455Z",
+        "startedAt": "2026-12-26T15:41:01.890Z",
+        "completedAt": "2026-12-26T15:41:01.890Z",
         "durationMs": 206000,
-        "protocolVersion": "v3-validity-1",
+        "protocolVersion": "v3-validity-3.0.1",
         "practiceCompleted": true,
         "practiceAttempts": 1,
         "practiceAccuracy": 0.7,
@@ -15144,7 +15160,7 @@
           "attempts": 2,
           "failures": 0,
           "questionCount": 2,
-          "passedAt": "2026-12-26T11:36:07.455Z"
+          "passedAt": "2026-12-26T15:41:01.890Z"
         },
         "attentionChecks": [
           {
@@ -16517,6 +16533,9 @@
           "tabSwitches": 0,
           "windowBlurs": 0,
           "awayMs": 0,
+          "activeMs": 168920,
+          "spanMs": 206000,
+          "pausedMs": 37080,
           "afterSwitchTrials": []
         }
       },
@@ -16524,10 +16543,10 @@
         "key": "task_switching",
         "seed": 31008,
         "status": "done",
-        "startedAt": "2026-12-26T11:39:35.455Z",
-        "completedAt": "2026-12-26T11:39:35.455Z",
+        "startedAt": "2026-12-26T15:44:29.890Z",
+        "completedAt": "2026-12-26T15:44:29.890Z",
         "durationMs": 99000,
-        "protocolVersion": "v3-validity-1",
+        "protocolVersion": "v3-validity-3.0.1",
         "practiceCompleted": true,
         "practiceAttempts": 1,
         "practiceAccuracy": 0.8,
@@ -16537,7 +16556,7 @@
           "attempts": 2,
           "failures": 0,
           "questionCount": 2,
-          "passedAt": "2026-12-26T11:39:35.455Z"
+          "passedAt": "2026-12-26T15:44:29.890Z"
         },
         "attentionChecks": [
           {
@@ -19337,6 +19356,9 @@
           "tabSwitches": 0,
           "windowBlurs": 0,
           "awayMs": 0,
+          "activeMs": 81180,
+          "spanMs": 99000,
+          "pausedMs": 17820,
           "afterSwitchTrials": []
         }
       },
@@ -19344,10 +19366,10 @@
         "key": "delay_wait",
         "seed": 31009,
         "status": "done",
-        "startedAt": "2026-12-26T11:41:16.455Z",
-        "completedAt": "2026-12-26T11:41:16.455Z",
+        "startedAt": "2026-12-26T15:46:10.890Z",
+        "completedAt": "2026-12-26T15:46:10.890Z",
         "durationMs": 40000,
-        "protocolVersion": "v3-validity-1",
+        "protocolVersion": "v3-validity-3.0.1",
         "practiceCompleted": true,
         "practiceAttempts": 1,
         "practiceAccuracy": 0.6000000000000001,
@@ -19357,7 +19379,7 @@
           "attempts": 2,
           "failures": 0,
           "questionCount": 2,
-          "passedAt": "2026-12-26T11:41:16.455Z"
+          "passedAt": "2026-12-26T15:46:10.890Z"
         },
         "attentionChecks": [],
         "trials": [
@@ -19689,6 +19711,9 @@
           "tabSwitches": 0,
           "windowBlurs": 0,
           "awayMs": 0,
+          "activeMs": 32800,
+          "spanMs": 40000,
+          "pausedMs": 7200,
           "afterSwitchTrials": []
         }
       }
@@ -19775,13 +19800,100 @@
         "impact": true,
         "poststate": true
       },
-      "completedAt": "2026-12-26T11:46:19.455Z"
+      "completedAt": "2026-12-26T15:51:13.890Z"
     },
     "report": {
-      "generatedAt": "2026-12-26T11:46:19.455Z",
-      "version": "3.0.0",
-      "rulesVersion": "local-rules-3.0.0",
-      "protocolVersion": "v3-validity-1",
+      "generatedAt": "2026-12-26T15:51:13.890Z",
+      "version": "3.0.1",
+      "rulesVersion": "local-rules-3.0.1",
+      "protocolVersion": "v3-validity-3.0.1",
+      "timing": {
+        "provided": true,
+        "activeMs": 981540,
+        "awayMs": 0,
+        "spanMs": 1476000,
+        "pausedMs": 494460,
+        "inconsistent": false,
+        "limitExceeded": false,
+        "limits": {
+          "taskActiveMs": 900000,
+          "sessionActiveMs": 7200000
+        },
+        "perTask": {
+          "simple_rt": {
+            "provided": true,
+            "activeMs": 90200,
+            "awayMs": 0,
+            "spanMs": 110000,
+            "pausedMs": 19800,
+            "inconsistent": false
+          },
+          "go_nogo": {
+            "provided": true,
+            "activeMs": 201720,
+            "awayMs": 0,
+            "spanMs": 246000,
+            "pausedMs": 44280,
+            "inconsistent": false
+          },
+          "sart": {
+            "provided": true,
+            "activeMs": 86920,
+            "awayMs": 0,
+            "spanMs": 106000,
+            "pausedMs": 19080,
+            "inconsistent": false
+          },
+          "flanker": {
+            "provided": true,
+            "activeMs": 84460,
+            "awayMs": 0,
+            "spanMs": 103000,
+            "pausedMs": 18540,
+            "inconsistent": false
+          },
+          "visual_search": {
+            "provided": true,
+            "activeMs": 118900,
+            "awayMs": 0,
+            "spanMs": 145000,
+            "pausedMs": 26100,
+            "inconsistent": false
+          },
+          "time_estimation": {
+            "provided": true,
+            "activeMs": 116440,
+            "awayMs": 0,
+            "spanMs": 142000,
+            "pausedMs": 25560,
+            "inconsistent": false
+          },
+          "working_memory": {
+            "provided": true,
+            "activeMs": 168920,
+            "awayMs": 0,
+            "spanMs": 206000,
+            "pausedMs": 37080,
+            "inconsistent": false
+          },
+          "task_switching": {
+            "provided": true,
+            "activeMs": 81180,
+            "awayMs": 0,
+            "spanMs": 99000,
+            "pausedMs": 17820,
+            "inconsistent": false
+          },
+          "delay_wait": {
+            "provided": true,
+            "activeMs": 32800,
+            "awayMs": 0,
+            "spanMs": 40000,
+            "pausedMs": 7200,
+            "inconsistent": false
+          }
+        }
+      },
       "validity": {
         "status": "valid",
         "label": "有效",
@@ -19994,9 +20106,9 @@
           "bands": [
             {
               "key": "rtMedian",
-              "label": "正确 RT 中位数",
+              "label": "正确 RT 中位数（仅描述）",
               "value": 378,
-              "band": "中等",
+              "band": "中等（仅描述）",
               "basis": "演示性描述带：仅据本模拟内部预设阈值与本次样本，不是常模、百分位或临床切点。"
             },
             {
@@ -20287,7 +20399,7 @@
               "attempts": 2,
               "failures": 0,
               "questionCount": 2,
-              "passedAt": "2026-12-26T11:21:43.455Z"
+              "passedAt": "2026-12-26T15:26:37.890Z"
             },
             "attentionChecks": [
               {
@@ -20300,6 +20412,16 @@
             "rawTotal": 40,
             "warmupExcluded": 0
           },
+          "timing": {
+            "provided": true,
+            "activeMs": 90200,
+            "awayMs": 0,
+            "spanMs": 110000,
+            "pausedMs": 19800,
+            "inconsistent": false
+          },
+          "earlyStop": null,
+          "sampleCaution": "",
           "validity": {
             "status": "valid",
             "label": "有效",
@@ -20728,7 +20850,7 @@
               "attempts": 2,
               "failures": 0,
               "questionCount": 2,
-              "passedAt": "2026-12-26T11:23:35.455Z"
+              "passedAt": "2026-12-26T15:28:29.890Z"
             },
             "attentionChecks": [
               {
@@ -20741,6 +20863,16 @@
             "rawTotal": 100,
             "warmupExcluded": 0
           },
+          "timing": {
+            "provided": true,
+            "activeMs": 201720,
+            "awayMs": 0,
+            "spanMs": 246000,
+            "pausedMs": 44280,
+            "inconsistent": false
+          },
+          "earlyStop": null,
+          "sampleCaution": "",
           "validity": {
             "status": "valid",
             "label": "有效",
@@ -21158,7 +21290,7 @@
               "attempts": 2,
               "failures": 0,
               "questionCount": 2,
-              "passedAt": "2026-12-26T11:27:43.455Z"
+              "passedAt": "2026-12-26T15:32:37.890Z"
             },
             "attentionChecks": [
               {
@@ -21171,6 +21303,16 @@
             "rawTotal": 80,
             "warmupExcluded": 0
           },
+          "timing": {
+            "provided": true,
+            "activeMs": 86920,
+            "awayMs": 0,
+            "spanMs": 106000,
+            "pausedMs": 19080,
+            "inconsistent": false
+          },
+          "earlyStop": null,
+          "sampleCaution": "",
           "validity": {
             "status": "valid",
             "label": "有效",
@@ -21541,7 +21683,7 @@
               "attempts": 2,
               "failures": 0,
               "questionCount": 2,
-              "passedAt": "2026-12-26T11:29:31.455Z"
+              "passedAt": "2026-12-26T15:34:25.890Z"
             },
             "attentionChecks": [
               {
@@ -21554,6 +21696,16 @@
             "rawTotal": 48,
             "warmupExcluded": 0
           },
+          "timing": {
+            "provided": true,
+            "activeMs": 84460,
+            "awayMs": 0,
+            "spanMs": 103000,
+            "pausedMs": 18540,
+            "inconsistent": false
+          },
+          "earlyStop": null,
+          "sampleCaution": "",
           "validity": {
             "status": "valid",
             "label": "有效",
@@ -21953,7 +22105,7 @@
               "attempts": 2,
               "failures": 0,
               "questionCount": 2,
-              "passedAt": "2026-12-26T11:31:16.455Z"
+              "passedAt": "2026-12-26T15:36:10.890Z"
             },
             "attentionChecks": [
               {
@@ -21966,6 +22118,16 @@
             "rawTotal": 24,
             "warmupExcluded": 0
           },
+          "timing": {
+            "provided": true,
+            "activeMs": 118900,
+            "awayMs": 0,
+            "spanMs": 145000,
+            "pausedMs": 26100,
+            "inconsistent": false
+          },
+          "earlyStop": null,
+          "sampleCaution": "",
           "validity": {
             "status": "valid",
             "label": "有效",
@@ -22059,14 +22221,15 @@
             "preClickPauseDeltaMs": -73
           },
           "fatigue": {
-            "rtSlopeMsPerTrial": -48.61,
-            "accuracyChange": -0.125,
+            "rtSlopeMsPerTrial": null,
+            "accuracyChange": null,
             "firstRtMean": 7062,
             "lastRtMean": 5930.7,
             "firstAccuracy": 1,
             "lastAccuracy": 0.875,
             "windowCount": 2,
-            "slopeN": 14
+            "slopeN": 14,
+            "smallSampleOnly": true
           },
           "micro": {
             "trialsWithMicro": 15,
@@ -22344,7 +22507,7 @@
               "attempts": 2,
               "failures": 0,
               "questionCount": 2,
-              "passedAt": "2026-12-26T11:33:43.455Z"
+              "passedAt": "2026-12-26T15:38:37.890Z"
             },
             "attentionChecks": [
               {
@@ -22357,6 +22520,16 @@
             "rawTotal": 15,
             "warmupExcluded": 0
           },
+          "timing": {
+            "provided": true,
+            "activeMs": 116440,
+            "awayMs": 0,
+            "spanMs": 142000,
+            "pausedMs": 25560,
+            "inconsistent": false
+          },
+          "earlyStop": null,
+          "sampleCaution": "样本小，仅作描述，不用于稳定趋势",
           "validity": {
             "status": "valid",
             "label": "有效",
@@ -22711,7 +22884,7 @@
               "attempts": 2,
               "failures": 0,
               "questionCount": 2,
-              "passedAt": "2026-12-26T11:36:07.455Z"
+              "passedAt": "2026-12-26T15:41:01.890Z"
             },
             "attentionChecks": [
               {
@@ -22724,6 +22897,16 @@
             "rawTotal": 18,
             "warmupExcluded": 0
           },
+          "timing": {
+            "provided": true,
+            "activeMs": 168920,
+            "awayMs": 0,
+            "spanMs": 206000,
+            "pausedMs": 37080,
+            "inconsistent": false
+          },
+          "earlyStop": null,
+          "sampleCaution": "",
           "validity": {
             "status": "valid",
             "label": "有效",
@@ -23094,7 +23277,7 @@
               "attempts": 2,
               "failures": 0,
               "questionCount": 2,
-              "passedAt": "2026-12-26T11:39:35.455Z"
+              "passedAt": "2026-12-26T15:44:29.890Z"
             },
             "attentionChecks": [
               {
@@ -23107,6 +23290,16 @@
             "rawTotal": 52,
             "warmupExcluded": 4
           },
+          "timing": {
+            "provided": true,
+            "activeMs": 81180,
+            "awayMs": 0,
+            "spanMs": 99000,
+            "pausedMs": 17820,
+            "inconsistent": false
+          },
+          "earlyStop": null,
+          "sampleCaution": "",
           "validity": {
             "status": "valid",
             "label": "有效",
@@ -23201,13 +23394,14 @@
           },
           "fatigue": {
             "rtSlopeMsPerTrial": null,
-            "accuracyChange": -0.5,
+            "accuracyChange": null,
             "firstRtMean": 376,
             "lastRtMean": 381,
             "firstAccuracy": 1,
             "lastAccuracy": 0.5,
             "windowCount": 2,
-            "slopeN": 3
+            "slopeN": 3,
+            "smallSampleOnly": true
           },
           "micro": {
             "trialsWithMicro": 4,
@@ -23435,12 +23629,22 @@
               "attempts": 2,
               "failures": 0,
               "questionCount": 2,
-              "passedAt": "2026-12-26T11:41:16.455Z"
+              "passedAt": "2026-12-26T15:46:10.890Z"
             },
             "attentionChecks": [],
             "rawTotal": 4,
             "warmupExcluded": 0
           },
+          "timing": {
+            "provided": true,
+            "activeMs": 32800,
+            "awayMs": 0,
+            "spanMs": 40000,
+            "pausedMs": 7200,
+            "inconsistent": false
+          },
+          "earlyStop": null,
+          "sampleCaution": "样本小，仅作描述，不用于稳定趋势",
           "validity": {
             "status": "valid",
             "label": "有效",
@@ -23526,10 +23730,10 @@
         },
         "styleTags": [
           {
-            "label": "前后段波动",
-            "description": "任务后段的正确率或速度较前段有下降，可能和疲劳、注意起伏或练习效应有关；不表示“能力下降”。",
+            "label": "未达到描述性标签阈值",
+            "description": "人的操作方式会随任务、设备和状态变化；这不是稳定的人格分类或诊断。",
             "evidence": [
-              "延迟等待（可选）：后段相对前段准确率变化 -50%，RT 斜率 —"
+              "未达到上述描述性标签阈值"
             ]
           }
         ]
@@ -23664,7 +23868,7 @@
         "motivation": 8,
         "distraction": 5,
         "guessing": "none",
-        "completedAt": "2026-12-26T11:46:19.455Z"
+        "completedAt": "2026-12-26T15:51:13.890Z"
       },
       "strengths": [
         {
@@ -23776,10 +23980,10 @@
         }
       ],
       "technical": {
-        "version": "3.0.0",
-        "rulesVersion": "local-rules-3.0.0",
-        "protocolVersion": "v3-validity-1",
-        "appVersion": "3.0.0",
+        "version": "3.0.1",
+        "rulesVersion": "local-rules-3.0.1",
+        "protocolVersion": "v3-validity-3.0.1",
+        "appVersion": "3.0.1",
         "simulation": true,
         "notValidated": "所有描述带、阈值、分母口径、有效性规则与自评规则均为演示性本地设计，未经过临床常模、重测信度、结构效度或诊断准确性验证。v3 不提供七维综合分数。",
         "taskCriteria": [
@@ -23823,7 +24027,7 @@
           "描述带是内部演示性阈值（见任务配置），不是正常 / 异常界线或临床切分；仅有效任务可显示。",
           "自定义窗口 / 指标脚本、原始 JSON 与 CSV 可复核上述所有值；版本与规则版本、协议版本随报告保存。"
         ],
-        "aiDeidentification": "发送给可选 AI 的仅为脱敏汇总 JSON：schemaVersion、模式、年龄段、有效性状态 / 标志代码、任务有效性 / 原始汇总 / 分母行 / 描述带 / 任务特定数值、微行为汇总（按输入方式）、自评数值域、生态数值、用户选择的优势标签、分档状态与约束。不发送姓名、档案编号、精确日期、自由文本备注 / 例子 / 病例文字、原始逐试次数据、轨迹采样或 API Key。本地后端会按白名单再次重建载荷。",
+        "aiDeidentification": "发送给可选 AI 的仅为脱敏汇总 JSON：schemaVersion、模式、年龄段、有效性状态 / 标志代码、任务有效性 / 原始汇总 / 分母行 / 描述带 / 任务特定数值、微行为汇总（按输入方式）、自评数值域、生态数值、用户选择的优势标签、分档状态与约束。不发送姓名、内部编号、精确日期、自由文本备注 / 例子 / 病例文字、原始逐试次数据、轨迹采样或 API Key。本地后端会按白名单再次重建载荷。",
         "aiBoundary": "AI 解读是可选、默认关闭的外部模型生成内容，可能错误，只提供“行为模式假设 / 值得关注的信号 / 需专业人员核实”，不是诊断、不是用药建议；任何 AI 失败自动降级为本地规则报告。",
         "changesFromV2": [
           "移除七维合成指数与雷达图；改原始指标 + 分母 + 描述带 + 重测趋势。",
@@ -23853,13 +24057,12 @@
         "criteriaVersion": "v3-baseline-1"
       },
       "trends": {
-        "profileKeyLabel": "林知夏 · 27 岁",
+        "profileKeyLabel": "探索者 · 27 岁",
         "previousCount": 0,
         "attempts": [
           {
-            "id": "CM3-DEMO-0001",
-            "completedAt": "2026-12-26T11:46:19.455Z",
-            "createdAt": "2026-12-26T11:21:43.455Z",
+            "completedAt": "2026-12-26T15:51:13.890Z",
+            "createdAt": "2026-12-26T15:26:37.890Z",
             "mode": "standard",
             "isCurrent": true,
             "validity": "valid",
@@ -23898,7 +24101,7 @@
         "changesNote": "每个数值请结合有效性、基线资格、状态与描述带阅读；缺测显示为 —，不填补。"
       },
       "deidentifiedPayload": {
-        "schemaVersion": "3.0.0",
+        "schemaVersion": "3.0.1",
         "mode": "standard",
         "ageBand": "25-34",
         "validity": {
@@ -23958,9 +24161,9 @@
             "bands": [
               {
                 "key": "rtMedian",
-                "label": "正确 RT 中位数",
+                "label": "正确 RT 中位数（仅描述）",
                 "value": 378,
-                "band": "中等"
+                "band": "中等（仅描述）"
               },
               {
                 "key": "rtCv",
@@ -24685,8 +24888,8 @@
               }
             ],
             "fatigue": {
-              "rtSlopeMsPerTrial": -48.61,
-              "accuracyChange": -0.125
+              "rtSlopeMsPerTrial": null,
+              "accuracyChange": null
             },
             "errors": {
               "count": 1,
@@ -25079,7 +25282,7 @@
             ],
             "fatigue": {
               "rtSlopeMsPerTrial": null,
-              "accuracyChange": -0.5
+              "accuracyChange": null
             },
             "errors": {
               "count": 1,
@@ -25186,7 +25389,7 @@
             "deltaRtMs": null
           },
           "styleTags": [
-            "前后段波动"
+            "未达到描述性标签阈值"
           ]
         },
         "selfReport": {
@@ -25270,6 +25473,12 @@
           "危机后调整",
           "社交组织"
         ],
+        "timing": {
+          "activeMs": 981540,
+          "awayMs": 0,
+          "spanMs": 1476000,
+          "pausedMs": 494460
+        },
         "preState": {
           "ageBand": "25-34",
           "sleepBand": "7_8h",
@@ -25291,6 +25500,93 @@
           "不得给出药物、剂量、购买、加量、减量、换药、停药或自行用药建议；小实验是低风险观察，不是治疗方案。",
           "只返回一个符合给定 schema 的 JSON 对象，不要 Markdown 代码块、不要额外文字。"
         ]
+      }
+    },
+    "timing": {
+      "provided": true,
+      "activeMs": 981540,
+      "awayMs": 0,
+      "spanMs": 1476000,
+      "pausedMs": 494460,
+      "inconsistent": false,
+      "limitExceeded": false,
+      "limits": {
+        "taskActiveMs": 900000,
+        "sessionActiveMs": 7200000
+      },
+      "perTask": {
+        "simple_rt": {
+          "provided": true,
+          "activeMs": 90200,
+          "awayMs": 0,
+          "spanMs": 110000,
+          "pausedMs": 19800,
+          "inconsistent": false
+        },
+        "go_nogo": {
+          "provided": true,
+          "activeMs": 201720,
+          "awayMs": 0,
+          "spanMs": 246000,
+          "pausedMs": 44280,
+          "inconsistent": false
+        },
+        "sart": {
+          "provided": true,
+          "activeMs": 86920,
+          "awayMs": 0,
+          "spanMs": 106000,
+          "pausedMs": 19080,
+          "inconsistent": false
+        },
+        "flanker": {
+          "provided": true,
+          "activeMs": 84460,
+          "awayMs": 0,
+          "spanMs": 103000,
+          "pausedMs": 18540,
+          "inconsistent": false
+        },
+        "visual_search": {
+          "provided": true,
+          "activeMs": 118900,
+          "awayMs": 0,
+          "spanMs": 145000,
+          "pausedMs": 26100,
+          "inconsistent": false
+        },
+        "time_estimation": {
+          "provided": true,
+          "activeMs": 116440,
+          "awayMs": 0,
+          "spanMs": 142000,
+          "pausedMs": 25560,
+          "inconsistent": false
+        },
+        "working_memory": {
+          "provided": true,
+          "activeMs": 168920,
+          "awayMs": 0,
+          "spanMs": 206000,
+          "pausedMs": 37080,
+          "inconsistent": false
+        },
+        "task_switching": {
+          "provided": true,
+          "activeMs": 81180,
+          "awayMs": 0,
+          "spanMs": 99000,
+          "pausedMs": 17820,
+          "inconsistent": false
+        },
+        "delay_wait": {
+          "provided": true,
+          "activeMs": 32800,
+          "awayMs": 0,
+          "spanMs": 40000,
+          "pausedMs": 7200,
+          "inconsistent": false
+        }
       }
     }
   }

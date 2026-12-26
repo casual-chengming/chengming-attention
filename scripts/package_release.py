@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Build the v3.0.0 GitHub Release full zip + Toy zip and the local release manifest.
+"""Build the v3.0.1 GitHub Release full zip + Toy zip and the local release manifest.
 Run after final tests / artifact regeneration. Never pushes; never includes .env, legacy, dist, build, site.
 """
 from __future__ import annotations
@@ -16,8 +16,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 DIST = ROOT / "dist"
 REL = ROOT / "docs" / "release"
-FULL_NAME = "澄明注意力评估模拟系统_v3.0.0.zip"
-TOY_NAME = "澄明_Toy_v3.0.0.zip"
+FULL_NAME = "澄明注意力评估模拟系统_v3.0.1.zip"
+TOY_NAME = "澄明_Toy_v3.0.1.zip"
 
 TOP_FILES = ["index.html", "server.py", "启动测评.bat", "README.md", "LICENSE", "PRIVACY.md", "CONTRIBUTING.md", ".env.example", ".gitignore"]
 EXTRA_FILES = ["docs/UPGRADE_PLAN_v3.md", "docs/schema_v3.json", "docs/LAUNCH_PLAYBOOK.md"]
@@ -126,7 +126,7 @@ def main():
     }
     # detect unresolved README link tokens (intentional before owner known)
     unresolved = []
-    for rel in ["README.md", "docs/LAUNCH_PLAYBOOK.md", "docs/release/GITHUB_RELEASE_v3.0.0.md", "docs/release/RELEASE_NOTES_v3.0.0.md", "docs/release/TOY_SUBMISSION_v3.0.0.md"]:
+    for rel in ["README.md", "docs/LAUNCH_PLAYBOOK.md", "docs/release/GITHUB_RELEASE_v3.0.1.md", "docs/release/RELEASE_NOTES_v3.0.1.md", "docs/release/TOY_SUBMISSION_v3.0.1.md"]:
         try:
             s = (ROOT / rel).read_text(encoding="utf-8")
             import re as _re
@@ -135,10 +135,10 @@ def main():
             pass
     manifest = {
         "project": "澄明 · 不贴标签的注意力自我观察",
-        "version": "3.0.0", "tag": "v3.0.0", "releaseDate": "2027-01-01",
+        "version": "3.0.1", "tag": "v3.0.1", "releaseDate": "2027-01-01",
         "generatedAt": datetime.now(timezone.utc).isoformat(),
         "license": "AGPL-3.0-only",
-        "measurementCoreFrozen": {"protocolVersion": "v3-validity-1", "rulesVersion": "local-rules-3.0.0", "schemaVersion": "3.0.0"},
+        "measurementCoreFrozen": {"protocolVersion": "v3-validity-3.0.1", "rulesVersion": "local-rules-3.0.1", "schemaVersion": "3.0.1"},
         "tests": counts,
         "assets": {
             "fullReleaseZip": {"path": "dist/" + FULL_NAME, "bytes": full_zip.stat().st_size, "sha256": sha(full_zip)},
@@ -146,7 +146,7 @@ def main():
             "toyBuild": {"path": "build/toy", "bytes": sum(p.stat().st_size for p in toy_files), "files": len(toy_files)},
             "pagesBuild": {"path": "site", "bytes": sum(p.stat().st_size for p in (ROOT / "site").rglob("*") if p.is_file()) if (ROOT / "site").exists() else None},
         },
-        "git": {"branch": "main", "tag": "v3.0.0", "remotePushed": False, "note": "local repository only; user must push after logging in. See docs/release/GIT_STATE.md and GITHUB_RELEASE_v3.0.0.md."},
+        "git": {"branch": "main", "tag": "v3.0.1", "remotePushed": False, "note": "local repository only; user must push after logging in. See docs/release/GIT_STATE.md and GITHUB_RELEASE_v3.0.1.md."},
         "externalActionsNotDone": ["git push / create GitHub repo", "enable GitHub Pages", "create GitHub Release and upload assets", "Bilibili Toy submit / review / publish", "fill real links in README / playbook", "record actual release date & URLs"],
         "credentialsIncluded": False,
         "unresolvedLinkTokens": sorted(set(unresolved)),

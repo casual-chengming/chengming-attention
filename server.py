@@ -29,7 +29,7 @@ ROOT = Path(__file__).resolve().parent
 HOST = "127.0.0.1"
 DEFAULT_PORT = 8765
 APP_MARKER = "澄明注意力"
-VERSION = "3.0.0"
+VERSION = "3.0.1"
 
 
 def load_dotenv() -> None:
@@ -125,7 +125,7 @@ def sanitize_payload(payload):
     forbidden = sorted(set(_walk_payload_keys(payload)))
     if forbidden:
         return None, "payload 包含未脱敏字段：" + ", ".join(forbidden)
-    allowed = ["schemaVersion", "mode", "ageBand", "validity", "tasks", "microSummary", "selfReport", "ecology", "strengths", "preState"]
+    allowed = ["schemaVersion", "mode", "ageBand", "validity", "tasks", "microSummary", "selfReport", "ecology", "strengths", "preState", "timing"]
     missing = [k for k in allowed if k not in payload]
     if missing:
         return None, "payload 缺少字段：" + ", ".join(missing)
@@ -311,7 +311,7 @@ def call_upstream(base_url: str, model: str, api_key: str, payload: dict, timeou
     user_content = "以下是脱敏的结构化评估汇总。请严格按 system 中的 JSON schema 返回，不要输出任何额外文字。\n" + json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
     body_base = {"model": model, "messages": [{"role": "system", "content": SYSTEM_PROMPT}, {"role": "user", "content": user_content}], "temperature": 0.2, "max_tokens": 2400, "stream": False}
     # Outbound HTTP header values must stay ASCII; use the romanized product name.
-    headers = {"Content-Type": "application/json", "Accept": "application/json", "User-Agent": "Chengming v3 Attention Self-Observation/3.0.0 (local)"}
+    headers = {"Content-Type": "application/json", "Accept": "application/json", "User-Agent": "Chengming v3 Attention Self-Observation/3.0.1 (local)"}
     if api_key:
         headers["Authorization"] = "Bearer " + api_key
     started = time.time()

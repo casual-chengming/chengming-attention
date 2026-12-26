@@ -71,7 +71,7 @@ def main() -> int:
     # 明确反七维 / 反 v2 字段
     assert "dimensions" not in session and "dimensions" not in session["report"] and "dimensions" not in payload
     assert "radar" not in json.dumps(session, ensure_ascii=False).lower()
-    assert session["report"]["version"] == "3.0.0" and session["report"]["validity"]["status"] == "valid"
+    assert session["report"]["version"] == "3.0.1" and session["report"]["validity"]["status"] == "valid"
     assert session["report"]["baseline"]["eligible"] is True
     PASS.append("demo no dimensions/radar; validity valid; baseline eligible")
     # Task summary denominator sanity
@@ -79,7 +79,7 @@ def main() -> int:
     assert rows["totalFalseAlarmRate"]["denominator"] == 80 and rows["nogoFalseAlarmRate"]["denominator"] == 20 and rows["goOmissionRate"]["denominator"] == 60
     PASS.append("demo SART denominators 80/20/60 distinct")
     # 导出样例文件校验
-    assert json.loads((tmp / "demo-data-export.json").read_text(encoding="utf-8"))["appVersion"] == "3.0.0"
+    assert json.loads((tmp / "demo-data-export.json").read_text(encoding="utf-8"))["appVersion"] == "3.0.1"
     PASS.append("temp demo HTML / JSON export generated and validated")
     sys.path.insert(0, str(ROOT))
     import server  # noqa: E402
@@ -113,8 +113,8 @@ def main() -> int:
     except ValueError:
         PASS.append("AI extra field rejected")
     # server version and schemaVersion match
-    assert server.VERSION == "3.0.0" == session["schemaVersion"]
-    PASS.append("server.VERSION == 3.0.0")
+    assert server.VERSION == "3.0.1" == session["schemaVersion"]
+    PASS.append("server.VERSION == 3.0.1")
     (DOCS / "v3-schema-result.json").write_text(json.dumps({"passed": len(PASS), "checks": PASS, "failures": len(errs)}, ensure_ascii=False, indent=2), encoding="utf-8")
     print("\nSchema / 脱敏 / 策略检查完成。checks=%d errors=%d" % (len(PASS), len(errs)))
     return 0 if not errs else 1

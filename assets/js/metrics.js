@@ -13,8 +13,8 @@
   if (typeof module === 'object' && module.exports) module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this, function (Data, root) {
   'use strict';
-  const VERSION = '3.0.0';
-  const RULES_VERSION = 'local-rules-3.0.0';
+const VERSION = '3.0.1';
+const RULES_VERSION = 'local-rules-3.0.1';
   const EPS = 1e-9;
   const VALIDITY_META = {
     valid: { label: '有效', note: '任务级演示性有效规则通过；仅以原始指标、分母与描述带做有限解释。' },
@@ -425,7 +425,7 @@
     return rate <= low ? (lowLabel || '相对较低') : rate <= mid ? (midLabel || '中等') : (highLabel || '相对偏高');
   }
   function accuracyBand(rate) { return rateBand(rate, 0.70, 0.85, '相对偏低', '中等', '相对较高'); }
-  function errorBand(rate) { return rateBand(rate, 0.05, 0.15, '相对较低', '中等', '相对偏高'); }
+  function errorBand(rate) { if (!isNum(rate) || rate < 0 || rate > 1) return null; return rateBand(rate, 0.05, 0.15, '相对较低', '中等', '相对偏高'); }
   function cvBand(cv) { return rateBand(cv, 0.25, 0.40, '较稳定', '波动中等', '波动较大'); }
 
   /** 描述带仅在 validity=valid 的任务中生成；不是临床分数、不是常模。 */
@@ -434,7 +434,7 @@
     const bands = [];
     function add(k, label, value, band) { addBand(bands, k, label, value, band); if (band) markRowBand(rows, k, band); }
     if (key === 'simple_rt') {
-      add('rtMedian', '正确 RT 中位数', rt.median, rt.median === null ? null : rt.median <= 330 ? '相对较快' : rt.median <= 480 ? '中等' : '相对较慢');
+      add('rtMedian', '正确 RT 中位数（仅描述）', rt.median, rt.median === null ? null : rt.median <= 330 ? '较短（仅描述）' : rt.median <= 480 ? '中等（仅描述）' : '较长（仅描述）');
       add('rtCv', '正确 RT 变异系数', rt.cv, cvBand(rt.cv));
       add('omissionRate', '漏答率', summary.omissionRate, errorBand(summary.omissionRate));
     } else if (key === 'go_nogo' || key === 'sart') {
@@ -467,6 +467,34 @@
   /* ------------------------------- 三档有效性 ------------------------------ */
   function addFlag(flags, code, label, detail, severity) { flags.push({ code: code, label: label, detail: detail, severity: severity }); }
 
+  function taskTimingOf(rec) {
+    const c = safeObj(rec && rec.context);
+    const provided = isNum(c.activeMs) || isNum(c.spanMs);
+    if (!provided) return { provided: false, activeMs: null, awayMs: null, spanMs: isNum(rec && rec.durationMs) ? Math.max(0, rec.durationMs) : null, pausedMs: null, inconsistent: false };
+    const rawActive = isNum(c.activeMs) ? Math.max(0, c.activeMs) : null;
+    const rawAway = isNum(c.awayMs) ? Math.max(0, c.awayMs) : null;
+    const rawSpan = isNum(c.spanMs) ? Math.max(0, c.spanMs) : null;
+    const combined = (rawActive || 0) + (rawAway || 0);
+    const span = rawSpan === null ? combined : rawSpan;
+    const inconsistent = rawActive === null || rawAway === null || rawSpan === null || combined > span + 50 || (rawAway || 0) > span + 50 || (rawActive || 0) > span + 50;
+    const safeSpan = Math.max(span, combined);
+    const safeActive = Math.max(0, Math.min(rawActive || 0, safeSpan));
+    const safeAway = Math.max(0, Math.min(rawAway || 0, safeSpan));
+    return { provided: true, activeMs: Math.round(safeActive), awayMs: Math.round(safeAway), spanMs: Math.round(safeSpan), pausedMs: Math.round(Math.max(0, safeSpan - safeActive - safeAway)), inconsistent: inconsistent };
+  }
+  function buildTimingSummary(session) {
+    const tasks = safeObj(session && session.tasks); let active = 0, away = 0, any = false, taskInconsistent = false; const perTask = {};
+    Object.keys(tasks).forEach(function (k) { const t = taskTimingOf(tasks[k]); perTask[k] = t; if (t.provided) { any = true; active += t.activeMs; away += t.awayMs; if (t.inconsistent) taskInconsistent = true; } });
+    const start = Date.parse(session && session.createdAt); const end = Date.parse(session && (session.completedAt || new Date().toISOString()));
+    let rawSpan = Number.isFinite(start) && Number.isFinite(end) ? Math.max(0, end - start) : 0;
+    if (!any) return { provided: false, activeMs: null, awayMs: null, spanMs: Math.round(rawSpan), pausedMs: null, inconsistent: false, limitExceeded: false, perTask: perTask };
+    rawSpan = Math.max(rawSpan, active + away);
+    const inconsistent = taskInconsistent || active + away > rawSpan + 50 || away > rawSpan + 50 || active > rawSpan + 50;
+    const safeSpan = Math.max(rawSpan, active + away);
+    const safeAway = Math.min(away, safeSpan);
+    const lim = Data.TIMING_LIMITS || {};
+    return { provided: true, activeMs: Math.round(active), awayMs: Math.round(safeAway), spanMs: Math.round(safeSpan), pausedMs: Math.round(Math.max(0, safeSpan - active - safeAway)), inconsistent: inconsistent, limitExceeded: isNum(lim.sessionActiveMs) && active > lim.sessionActiveMs, limits: { taskActiveMs: lim.taskActiveMs, sessionActiveMs: lim.sessionActiveMs }, perTask: perTask };
+  }
   function evaluateTaskValidity(key, trials, summary, record) {
     const arr = safeArray(trials); const n = arr.length; const flags = []; const sp = summary.taskSpecific || {}; const rules = rulesOf(key);
     function push(code, label, detail, severity) { addFlag(flags, code, label, detail, severity); }
@@ -506,6 +534,11 @@
       else if (interruptions >= 1 || away > 0) push('interrupted', '任务中有切屏 / 失焦', '记录到 ' + interruptions + ' 次切屏 / 失焦，累计离开约 ' + Math.round(away / 1000) + ' 秒；结果仅作有限参考。', 'partial');
     }
 
+    if (record) {
+      const tt = taskTimingOf(record);
+      if (tt.provided && tt.inconsistent) push('timing_inconsistent', '计时记录不一致（数据无效）', '前台作答、离开失焦与总跨度的记录互相矛盾（或存在异常值）；已标记为需重测，请刷新后在稳定前台环境重新完成。', 'invalid');
+      if (record.earlyStop) { const es = safeObj(record.earlyStop); const code = es.code || 'task_aborted'; const labels = { nogo_rule_misunderstanding: 'SART 早期停止：可能规则记反或未按规则（需重测）', practice_gate_failed: 'SART 练习未达门槛（未进入正式，需重测）', task_time_limit: '任务超时（已中止，需重测）', session_time_limit: '会话时间超限（已中止，需重测）' }; push(code, labels[code] || '任务已中止（需重测）', String(es.reason || '任务已提前中止，请重测。'), 'invalid'); }
+    }
     const respondedRT = arr.filter(function (t) { return isNum(t.rt) && t.responded === true; }).map(function (t) { return t.rt; });
     const ultraMin = MIN_VALID_RT[key];
     if (isNum(ultraMin) && respondedRT.length >= 6) {
@@ -541,7 +574,7 @@
     if (key === 'flanker' && sp.conflictCostStable === false) push('unstable_cost', '代价估计不稳定', sp.conflictCostReason || '样本不足或代价为负。', 'partial');
     if (key === 'task_switching' && sp.switchCostStable === false) push('unstable_cost', '代价估计不稳定', sp.switchCostReason || '样本不足或代价为负。', 'partial');
     // 去重（同一 code 可能被通用/专用分支各加一次）
-    const seen = {}; const uniq = []; flags.forEach(function (f) { if (seen[f.code + '|' + f.label]) return; seen[f.code + '|' + f.label] = 1; uniq.push(f); });
+    const seen = {}; const uniq = []; flags.forEach(function (f) { if (seen[f.code]) return; seen[f.code] = 1; uniq.push(f); });
     const status = uniq.some(function (f) { return f.severity === 'invalid'; }) ? 'invalid' : uniq.some(function (f) { return f.severity === 'partial'; }) ? 'partial' : 'valid';
     return { status: status, label: VALIDITY_META[status].label, note: VALIDITY_META[status].note, flags: uniq };
   }
@@ -559,8 +592,9 @@
       rt: base.rt, windows: windows, bins: binsOf(scored, 20), slowTail: slowTailOf(scored), errors: errorsOf(scored), fatigue: fatigueOf(scored, windows),
       micro: aggregateMicro(scored), taskSpecific: sp, denominators: denominatorsOf(key, scored, sp), bands: [],
       trajectories: safeArray(rec.trajectories).slice(0, 4), durationMs: isNum(rec.durationMs) ? rec.durationMs : null,
-      protocol: { practiceCompleted: rec.practiceCompleted === true, practiceAttempts: rec.practiceAttempts || 0, practiceAccuracy: isNum(rec.practiceAccuracy) ? rec.practiceAccuracy : null, practiceGatePassed: rec.practiceGatePassed === true, ruleCheck: safeObj(rec.ruleCheck), attentionChecks: safeArray(rec.attentionChecks), rawTotal: raw.length, warmupExcluded: raw.length - scored.length }
-    };
+      protocol: { practiceCompleted: rec.practiceCompleted === true, practiceAttempts: rec.practiceAttempts || 0, practiceAccuracy: isNum(rec.practiceAccuracy) ? rec.practiceAccuracy : null, practiceGatePassed: rec.practiceGatePassed === true, ruleCheck: safeObj(rec.ruleCheck), attentionChecks: safeArray(rec.attentionChecks), rawTotal: raw.length, warmupExcluded: raw.length - scored.length },
+      timing: taskTimingOf(rec), earlyStop: rec.earlyStop || null, sampleCaution: (key === 'time_estimation' || key === 'delay_wait') ? '样本小，仅作描述，不用于稳定趋势' : '' };
+    if (summary.sampleCaution) summary.fatigue = Object.assign({}, summary.fatigue, { rtSlopeMsPerTrial: null, accuracyChange: null, smallSampleOnly: true });
     summary.validity = evaluateTaskValidity(key, scored, summary, rec);
     if (summary.validity.status === 'valid') summary.bands = makeBands(key, summary); else summary.bands = [];
     return summary;
@@ -741,7 +775,7 @@
 
   function buildTechnical() {
     return {
-      version: VERSION, rulesVersion: RULES_VERSION, protocolVersion: Data.PROTOCOL_VERSION || 'v3-validity-1', appVersion: VERSION, simulation: true,
+      version: VERSION, rulesVersion: RULES_VERSION, protocolVersion: Data.PROTOCOL_VERSION || 'v3-validity-3.0.1', appVersion: VERSION, simulation: true,
       notValidated: '所有描述带、阈值、分母口径、有效性规则与自评规则均为演示性本地设计，未经过临床常模、重测信度、结构效度或诊断准确性验证。v3 不提供七维综合分数。',
       taskCriteria: [
         '简单反应时：正式 40 次（练习 5 门槛 80%）；标准建议正式 ≥30、正确 RT ≥20。',
@@ -784,7 +818,7 @@
         '描述带是内部演示性阈值（见任务配置），不是正常 / 异常界线或临床切分；仅有效任务可显示。',
         '自定义窗口 / 指标脚本、原始 JSON 与 CSV 可复核上述所有值；版本与规则版本、协议版本随报告保存。'
       ],
-      aiDeidentification: '发送给可选 AI 的仅为脱敏汇总 JSON：schemaVersion、模式、年龄段、有效性状态 / 标志代码、任务有效性 / 原始汇总 / 分母行 / 描述带 / 任务特定数值、微行为汇总（按输入方式）、自评数值域、生态数值、用户选择的优势标签、分档状态与约束。不发送姓名、档案编号、精确日期、自由文本备注 / 例子 / 病例文字、原始逐试次数据、轨迹采样或 API Key。本地后端会按白名单再次重建载荷。',
+      aiDeidentification: '发送给可选 AI 的仅为脱敏汇总 JSON：schemaVersion、模式、年龄段、有效性状态 / 标志代码、任务有效性 / 原始汇总 / 分母行 / 描述带 / 任务特定数值、微行为汇总（按输入方式）、自评数值域、生态数值、用户选择的优势标签、分档状态与约束。不发送姓名、内部编号、精确日期、自由文本备注 / 例子 / 病例文字、原始逐试次数据、轨迹采样或 API Key。本地后端会按白名单再次重建载荷。',
       aiBoundary: 'AI 解读是可选、默认关闭的外部模型生成内容，可能错误，只提供“行为模式假设 / 值得关注的信号 / 需专业人员核实”，不是诊断、不是用药建议；任何 AI 失败自动降级为本地规则报告。',
       changesFromV2: ['移除七维合成指数与雷达图；改原始指标 + 分母 + 描述带 + 重测趋势。', '扩大试次、SART 与 Go/No-Go 25% 左右 No-Go 并分开三个率。', '工作记忆改自适应 span 3–10；任务切换前 4 试次适应不计分并平衡计分切换 / 重复。', '增加练习门槛、理解检查、中段注意力确认、短休息、任务顺序与状态闸门。', '微行为按约 55Hz 采样并按 pointer type 分开；CSV 导出逐试次原始数据。']
     };
@@ -897,8 +931,8 @@
     const avgAcc = mean(rtTasks.map(function (t) { return t.accuracy; }).filter(isNum));
     if (isNum(medOfMeds) && medOfMeds < 380 && isNum(avgErr) && avgErr >= 0.10) tags.push({ label: '快速作答伴较多错误', description: '反应启动较快，同时出现较多误答 / 抢答。需结合准确性一起看，并不代表“更冲动”，更可能提示速度—准确权衡或规则理解问题。', evidence: ['RT 中位的任务中位约 ' + Math.round(medOfMeds) + ' ms', '有效任务平均 commissionRate ' + pct(avgErr) + '（各任务口径见分母表）'] });
     if (isNum(medOfMeds) && medOfMeds > 600 && isNum(avgAcc) && avgAcc >= 0.85 && rtTasks.every(function (t) { return !isNum(t.rt.cv) || t.rt.cv <= 0.30; })) tags.push({ label: '相对较慢但稳定', description: '花更多时间检查后作答，且本次有效任务正确率较高、RT 波动较小。', evidence: ['RT 中位的任务中位约 ' + Math.round(medOfMeds) + ' ms', '有效任务平均正确率 ' + pct(avgAcc)] });
-    const declineTask = valid.find(function (t) { return (isNum(t.fatigue.accuracyChange) && t.fatigue.accuracyChange <= -0.15) || (t.fatigue.rtSlopeMsPerTrial > 0 && isNum(t.rt.mean) && t.rt.mean > 0 && t.fatigue.rtSlopeMsPerTrial * (t.total / 3) / t.rt.mean > 0.12); });
-    if (declineTask) tags.push({ label: '前后段波动', description: '任务后段的正确率或速度较前段有下降，可能和疲劳、注意起伏或练习效应有关；不表示“能力下降”。', evidence: [declineTask.label + '：后段相对前段准确率变化 ' + (declineTask.fatigue.accuracyChange === null ? '—' : Math.round(declineTask.fatigue.accuracyChange * 100) + '%') + '，RT 斜率 ' + (declineTask.fatigue.rtSlopeMsPerTrial === null ? '—' : declineTask.fatigue.rtSlopeMsPerTrial + ' ms/试次')] });
+    const declineTask = valid.find(function (t) { return t.key !== 'time_estimation' && t.key !== 'delay_wait' && ((isNum(t.fatigue.accuracyChange) && t.fatigue.accuracyChange <= -0.15) || (t.fatigue.rtSlopeMsPerTrial > 0 && isNum(t.rt.mean) && t.rt.mean > 0 && t.fatigue.rtSlopeMsPerTrial * (t.total / 3) / t.rt.mean > 0.12)); });
+    if (declineTask) tags.push({ label: '前后段波动', description: '任务后段的正确率或速度较前段有下降，可能来自练习效应、策略变化（速度—准确率权衡）或疲劳，本次无法区分；不表示“能力下降”。', evidence: [declineTask.label + '：后段相对前段准确率变化 ' + (declineTask.fatigue.accuracyChange === null ? '—' : Math.round(declineTask.fatigue.accuracyChange * 100) + '%') + '，RT 斜率 ' + (declineTask.fatigue.rtSlopeMsPerTrial === null ? '—' : declineTask.fatigue.rtSlopeMsPerTrial + ' ms/试次')] });
     if (isNum(switchReport.deltaAccuracy) && switchReport.deltaAccuracy <= -0.15 || isNum(switchReport.deltaRtMs) && switchReport.deltaRtMs >= 100) tags.push({ label: '切回后恢复偏慢', description: '切回页面后的前 3 个正式试次表现较其他试次更慢或更易出错；样本有限，仅作观察。', evidence: ['切回后准确率 ' + pct(switchReport.afterSwitchAccuracy) + ' vs 其他 ' + pct(switchReport.otherAccuracy), '切回后 RT 中位 ' + fmtMs(switchReport.afterSwitchRtMedian) + ' vs 其他 ' + fmtMs(switchReport.otherRtMedian)] });
     if (isNum(agg.preClickPauseMsMean) && agg.preClickPauseMsMean >= 250 || isNum(agg.pressMsMean) && agg.pressMsMean >= 140) tags.push({ label: '点击前停顿较长', description: '点击前停顿或按压保持时间相对较长，可能反映更谨慎的操作风格。样本有限。', evidence: ['点击前微停顿均值 ' + (isNum(agg.preClickPauseMsMean) ? Math.round(agg.preClickPauseMsMean) + ' ms' : '—'), '按压时长均值 ' + (isNum(agg.pressMsMean) ? Math.round(agg.pressMsMean) + ' ms' : '—')] });
     if (isNum(agg.pathRatioMean) && agg.pathRatioMean <= 1.15 && isNum(agg.meanSpeedMean) && agg.meanSpeedMean >= 0.5 && (!isNum(agg.preClickPauseMsMean) || agg.preClickPauseMsMean < 200)) tags.push({ label: '指针移动较直接', description: '指针路径较直接、速度较快，停留犹豫较少。', evidence: ['路径长度比均值 ' + agg.pathRatioMean, '平均移动速度 ' + agg.meanSpeedMean + ' px/ms'] });
@@ -936,6 +970,7 @@
       selfReport: { domains: domains, impactTotal: report.selfReport.impactTotal, impactConcern: report.selfReport.impactConcern, selfConcern: report.selfReport.selfConcern, coreElevated: report.selfReport.coreElevated, relatedElevated: report.selfReport.relatedElevated, onset: report.selfReport.onset, postState: postStateValid(post) ? { effort: post.effort, motivation: post.motivation, distraction: post.distraction, guessing: post.guessing } : null },
       ecology: safeObj(report.selfReport.ecology),
       strengths: report.strengths.filter(function (s) { return s.source === 'user'; }).map(function (s) { return s.label; }),
+      timing: report.timing ? { activeMs: report.timing.activeMs, awayMs: report.timing.awayMs, spanMs: report.timing.spanMs, pausedMs: report.timing.pausedMs } : null,
       preState: {
         ageBand: Data.ageBand(session.profile.age), sleepBand: !isNum(pre.sleepHours) ? 'unknown' : pre.sleepHours < 5 ? 'under_5h' : pre.sleepHours < 6 ? '5_6h' : pre.sleepHours < 7 ? '6_7h' : pre.sleepHours < 8 ? '7_8h' : '8h_plus',
         fatigue: stateBand(pre.fatigue, [3, 6, 10]), stress: stateBand(pre.stress, [3, 6, 10]), distraction: stateBand(pre.distraction, [3, 6, 10]),
@@ -952,10 +987,15 @@
     const tasks = {};
     activeKeys.forEach(function (key) { const rec = session.tasks && session.tasks[key]; if (rec && rec.status === 'done') tasks[key] = summarizeTask(key, rec, session.mode); });
     const validity = buildValidity(session, tasks, activeKeys);
+    const timing = buildTimingSummary(session);
+    if (timing.provided && (timing.inconsistent || timing.limitExceeded)) {
+      validity.flags.push({ code: timing.inconsistent ? 'timing_inconsistent' : 'session_time_limit', scope: 'session', label: timing.inconsistent ? '计时记录不一致（数据无效）' : '会话有效作答时间超限（数据无效）', detail: timing.inconsistent ? '有效作答、离开失焦与总跨度的记录互相矛盾或异常，本次不解释表现，请稳定前台重测。' : '本次会话的有效作答时间超过上限，已标记为需重测；请改天在稳定状态重新开始。', severity: 'invalid' });
+      validity.status = 'invalid'; validity.label = VALIDITY_META.invalid.label; validity.note = VALIDITY_META.invalid.note;
+    }
     const selfReport = summarizeSelfReport(session.selfReport || {}, session.mode); selfReport.ecology = safeObj(session.selfReport && session.selfReport.ecology);
     const postState = postStateValid(session.postState) ? { effort: session.postState.effort, motivation: session.postState.motivation, distraction: session.postState.distraction, guessing: session.postState.guessing, completedAt: session.postState.completedAt || null } : null;
     const report = {
-      generatedAt: new Date().toISOString(), version: VERSION, rulesVersion: RULES_VERSION, protocolVersion: session.protocol && session.protocol.id || Data.PROTOCOL_VERSION || 'v3-validity-1',
+      generatedAt: new Date().toISOString(), version: VERSION, rulesVersion: RULES_VERSION, protocolVersion: session.protocol && session.protocol.id || Data.PROTOCOL_VERSION || 'v3-validity-3.0.1', timing: timing,
       validity: validity, tasks: tasks, micro: buildMicroReport(tasks, session), selfReport: selfReport, postState: postState,
       strengths: [], alternativeExplanations: [], clinicianQuestions: [], practicalExperiments: [], technical: buildTechnical()
     };
@@ -966,7 +1006,7 @@
     report.clinicianQuestions = buildQuestions(report);
     report.practicalExperiments = buildExperiments(report);
     // 趋势中当前 session 的指标需要从刚构建的报告读取；buildReport 调用后 app 也会把 report 挂回 active.report。
-    session.report = report;
+    session.report = report; session.timing = timing;
     report.trends = buildTrends(session, history || [], report);
     report.deidentifiedPayload = buildDeidentifiedPayload(session, report);
     return report;
@@ -980,6 +1020,6 @@
     evaluateTaskValidity: evaluateTaskValidity, summarizeTask: summarizeTask, summarizeSelfReport: summarizeSelfReport, postStateValid: postStateValid,
     stateFlagList: stateFlagList, buildValidity: buildValidity, buildBaseline: buildBaseline, buildOverall: buildOverall,
     buildAlternativeExplanations: buildAlternativeExplanations, buildStrengths: buildStrengths, buildQuestions: buildQuestions, buildExperiments: buildExperiments,
-    buildTechnical: buildTechnical, buildTrends: buildTrends, buildMicroReport: buildMicroReport, buildDeidentifiedPayload: buildDeidentifiedPayload, buildReport: buildReport
+    buildTechnical: buildTechnical, buildTrends: buildTrends, buildMicroReport: buildMicroReport, buildDeidentifiedPayload: buildDeidentifiedPayload, buildReport: buildReport, taskTimingOf: taskTimingOf, buildTimingSummary: buildTimingSummary
   };
 });

@@ -35,18 +35,18 @@
       samples[samples.length - 1] = [Math.round(rt || 500), +(z.x + z.w / 2).toFixed(3), +(z.y + z.h / 2).toFixed(3)];
       return { trialIndex: trialIndex, condition: condition, outcome: outcome, rt: rt || null, aspect: 1.7, targetZone: z, samples: samples };
     }
-    function context() { return { tabSwitches: 0, windowBlurs: 0, awayMs: 0, afterSwitchTrials: [] }; }
+    function context(durationMs) { const span = Math.round(durationMs || 0); const active = Math.round(span * 0.82); return { tabSwitches: 0, windowBlurs: 0, awayMs: 0, activeMs: active, spanMs: span, pausedMs: Math.max(0, span - active), afterSwitchTrials: [] }; }
     const tasks = {};
     let offset = 0;
     function record(key, seed, trials, trajectories, durationMs) {
       const start = new Date(now.getTime() - 24 * 60000 - 36000 + offset * 1000).toISOString(); offset += Math.round(durationMs / 1000) + 2;
       const cfg = Data.taskConfig(key, 'standard'); const main = cfg ? cfg.main : trials.length;
       return {
-        key: key, seed: seed, status: 'done', startedAt: start, completedAt: start, durationMs: durationMs, protocolVersion: Data.PROTOCOL_VERSION || 'v3-validity-1',
+        key: key, seed: seed, status: 'done', startedAt: start, completedAt: start, durationMs: durationMs, protocolVersion: Data.PROTOCOL_VERSION || 'v3-validity-3.0.1',
         practiceCompleted: true, practiceAttempts: 1, practiceAccuracy: Math.max(0.6, Math.min(1, (cfg && cfg.practiceGate || 0.6) + 0.2)), practiceGatePassed: true,
         ruleCheck: { passed: true, attempts: 2, failures: 0, questionCount: 2, passedAt: start },
         attentionChecks: main >= 12 ? [{ afterTrial: Math.floor(main / 2), attempts: 1, failures: 0, passed: true }] : [],
-        trials: trials, trajectories: trajectories || [], context: context()
+        trials: trials, trajectories: trajectories || [], context: context(durationMs)
       };
     }
     function baseTrial(over) {
@@ -212,8 +212,8 @@
 
     const demo = {
       schemaVersion: Data.VERSION, appVersion: Data.VERSION, id: 'CM3-DEMO-0001', createdAt: createdAt, updatedAt: completedAt, completedAt: completedAt, status: 'completed', isDemo: true,
-      profile: { name: '林知夏', age: 27 }, profileKey: '林知夏|27', mode: 'standard', consent: true,
-      protocol: { id: Data.PROTOCOL_VERSION || 'v3-validity-1', rulesVersion: Data.RULES_VERSION, appVersion: Data.VERSION, taskOrderMode: 'fixed', taskOrderNote: '固定标准任务顺序（v3）' },
+      profile: { name: '探索者', age: 27 }, profileKey: '探索者|27', mode: 'standard', consent: true,
+      protocol: { id: Data.PROTOCOL_VERSION || 'v3-validity-3.0.1', rulesVersion: Data.RULES_VERSION, appVersion: Data.VERSION, taskOrderMode: 'fixed', taskOrderNote: '固定标准任务顺序（v3）' },
       seed: 31000, taskOrderMode: 'fixed', taskOrderSeed: null, taskOrder: Data.activeTaskKeys('standard').slice(), actualTaskOrder: Data.activeTaskKeys('standard').slice(),
       setupFlags: { selfReportOnly: false, exploratoryOnly: false, stateNonBaseline: false, stateGateChoice: 'none', stateGateTriggered: false, stateGateReason: '' },
       protocolDeviations: [],

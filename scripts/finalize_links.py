@@ -20,9 +20,9 @@ ROOT = Path(__file__).resolve().parent.parent
 FILES = [
     ROOT / "README.md",
     ROOT / "docs" / "LAUNCH_PLAYBOOK.md",
-    ROOT / "docs" / "release" / "GITHUB_RELEASE_v3.0.0.md",
-    ROOT / "docs" / "release" / "RELEASE_NOTES_v3.0.0.md",
-    ROOT / "docs" / "release" / "TOY_SUBMISSION_v3.0.0.md",
+    ROOT / "docs" / "release" / "GITHUB_RELEASE_v3.0.1.md",
+    ROOT / "docs" / "release" / "RELEASE_NOTES_v3.0.1.md",
+    ROOT / "docs" / "release" / "TOY_SUBMISSION_v3.0.1.md",
 ]
 TOKEN_LABELS = {
     "{{GITHUB_URL}}": "GitHub repo",
@@ -80,7 +80,7 @@ def main() -> int:
     repo = args.repo.strip() or "chengming-attention"
     github = f"https://github.com/{owner}/{repo}"
     pages = args.pages_url or f"https://{owner}.github.io/{repo}/"
-    releases = args.releases_url or f"{github}/releases/tag/v3.0.0"
+    releases = args.releases_url or f"{github}/releases/tag/v3.0.1"
     toy_url = (args.toy_url or "").strip()
     if toy_url and not re.match(r"^https?://", toy_url):
         ap.error("--toy-url 必须是 http(s) 链接；Toy 未获批时请不要传 --toy-url（README 会用纯文本“待审批后补”）")
@@ -110,10 +110,10 @@ def main() -> int:
         print("updated", p.relative_to(ROOT).as_posix(), "changes", n)
 
     if toy_url:
-        print("已填 GitHub / Pages / Releases / Toy 链接；请先 package_release 重新生成两个 zip 与 manifest，再 commit 并把 v3.0.0 tag 移到新 HEAD（不要 push 旧 tag）。")
+        print("已填 GitHub / Pages / Releases / Toy 链接；请先 package_release 重新生成两个 zip 与 manifest，再 commit；新版本使用新的 v3.0.1 tag，绝不移动旧 v3.0.0 tag。")
     else:
         print("GitHub / Pages / Releases 已填；Toy 链接未获批：README 的 Toy 行为纯文本“待审批后补”（不是链接）。未获批不阻塞 1/1 首发。")
-    print("下一步：python scripts/package_release.py → git add / git commit → git tag -f -a v3.0.0 → git push origin main → git push origin v3.0.0。详见 docs/release/GITHUB_RELEASE_v3.0.0.md。")
+    print("下一步：python scripts/package_release.py → git add / git commit → git tag -f -a v3.0.0 → git push origin main → git push origin v3.0.0。详见 docs/release/GITHUB_RELEASE_v3.0.1.md。")
     print("运行 python scripts/finalize_links.py --check 查看 Toy 待补提示。")
     return 0
 

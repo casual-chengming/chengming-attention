@@ -1067,3 +1067,74 @@ button.v2-search-cell:hover { background: rgba(255,255,255,.14); border-color: r
 @media (max-width:1100px) and (min-width:801px){.v3-post-grid{grid-template-columns:1fr;}}
 @media (max-width:800px){.v3-post-field--scale .v3-scale-options{grid-template-columns:repeat(5,minmax(0,1fr));}}
 @media (max-width:640px){.v3-scale-options,.v3-post-field--scale .v3-scale-options{grid-template-columns:repeat(2,minmax(0,1fr));}.v3-scale-option:last-child:nth-child(odd){grid-column:1 / -1;}}
+
+/* v3.0.1 生态日志五档文字卡片 */
+.v3-eco-form{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:15px;}
+.v3-eco-field{padding:12px 13px;border:1px solid var(--line);border-radius:14px;background:#fbfaf5;}
+.v3-eco-field__head b{display:block;font-size:12px;line-height:1.6;color:var(--ink);}
+.v3-eco-field__head small{display:block;margin:3px 0 8px;font-size:9.5px;line-height:1.55;color:var(--muted-2);}
+.v3-eco-field .v3-scale-option__body{min-height:44px;}
+@media (max-width:800px){.v3-eco-form{grid-template-columns:1fr;}}
+
+/* v3.0.1 报告第一页：医生建议 + 一页速览 */
+.rpt-section-lead{margin:0 0 10px;color:#395f56;font-size:11.5px;line-height:1.8;font-weight:600;}
+.rpt-firstlook{padding:20px 23px 17px;margin-bottom:16px;}
+.rpt-firstlook .rpt-support__head{margin-bottom:9px;}
+.rpt-firstlook .rpt-support__head h2{font-size:36px;margin-bottom:5px;}
+.rpt-firstlook .rpt-support__head p{font-size:11px;line-height:1.7;}
+.rpt-advice{margin:0 0 10px;padding:13px 16px 12px;border:1px solid rgba(15,92,84,.22);border-radius:15px;background:rgba(255,255,252,.8);}
+.rpt-advice--A{border-color:rgba(184,118,55,.4);background:#fff5e6;}
+.rpt-advice--B{border-color:rgba(15,92,84,.3);background:#f1f8f4;}
+.rpt-advice--C{border-color:rgba(110,100,84,.3);background:#f7f4ee;}
+.rpt-advice__kicker{display:block;color:#7d8e84;font-size:9px;letter-spacing:.08em;margin-bottom:3px;}
+.rpt-advice h3{margin:0 0 5px;color:#183f3a;font-family:var(--font-serif);font-size:25px;line-height:1.35;}
+.rpt-advice__body{margin:0 0 5px;color:#294f47;font-size:12.5px;line-height:1.75;font-weight:650;}
+.rpt-advice__reason{margin:0;color:#5c6e66;font-size:10px;line-height:1.7;}
+.rpt-support__warm{margin:7px 0 8px;color:#1f4c43;font-family:var(--font-serif);font-size:20px;line-height:1.5;font-weight:700;}
+.rpt-firstlook-grid{display:grid;grid-template-columns:1.05fr .95fr;gap:8px;margin-bottom:8px;}
+.rpt-firstlook-card{padding:9px 12px;border:1px solid rgba(22,59,54,.1);border-radius:12px;background:rgba(255,255,252,.65);}
+.rpt-firstlook-card>b{display:block;color:#1e443d;font-size:11.5px;}
+.rpt-firstlook-card p{margin:3px 0 0;color:#586f67;font-size:10px;line-height:1.65;}
+.rpt-firstlook-state{color:#375e55!important;font-weight:600;}
+.rpt-firstlook-steps{margin:8px 0;padding:10px 13px;border:1px solid rgba(22,59,54,.1);border-radius:12px;background:rgba(255,255,252,.65);}
+.rpt-firstlook-steps h3{margin:0 0 4px;color:#1e443d;font-size:12px;}
+.rpt-firstlook-steps ol{margin:0;padding-left:20px;color:#586f67;font-size:10px;line-height:1.7;}
+.rpt-firstlook-steps li{margin-bottom:5px;}
+.rpt-firstlook-steps li>p{margin:2px 0 0;display:block;}
+.rpt-firstlook .rpt-support__cards{margin:8px 0 6px;}
+.rpt-firstlook .rpt-support-card{padding:8px 10px;}
+.rpt-firstlook .rpt-support-card h3{font-size:12.5px;}
+.rpt-firstlook .rpt-support-card p{font-size:9.5px;line-height:1.65;}
+.rpt-firstlook .rpt-support__rest{margin:5px 0 6px;padding:8px 10px;font-size:10px;}
+.rpt-firstlook .rpt-support__safety{margin-top:6px;padding:8px 11px;}
+.rpt-firstlook .rpt-support__safety p{font-size:9.5px;line-height:1.65;}
+.rpt-firstlook .rpt-support__soft{margin:6px 0 0;font-size:10px;}
+@media (max-width:900px){
+  .rpt-firstlook-grid{grid-template-columns:1fr;}
+  .rpt-advice h3{font-size:22px;}
+  .rpt-support__warm{font-size:18px;}
+}
+@media print{
+  .rpt-firstlook{break-before:page;break-after:page;page-break-before:always;page-break-after:always;margin-top:0!important;padding-top:16px!important;border-top:0!important;zoom:.86;}
+  .rpt-firstlook,.rpt-firstlook .rpt-support__cards,.rpt-firstlook .rpt-support__safety,.rpt-firstlook .rpt-support__rest{print-color-adjust:exact;-webkit-print-color-adjust:exact;}
+}
+
+/* v3.0.1 导出隐私确认 */
+.export-privacy-check{display:flex;align-items:flex-start;gap:8px;margin:12px 0;padding:10px 12px;border:1px solid var(--line);border-radius:11px;background:#fbfaf5;font-size:12px;line-height:1.65;cursor:pointer;}
+.export-privacy-check input{flex:none;margin-top:3px;width:16px;height:16px;accent-color:var(--teal);}
+#modal-root [data-modal-action="confirm"]:disabled{opacity:.42;cursor:not-allowed;}
+
+/* v3.0.1 SART 防呆：规则对照卡 + 专用「点」按钮 */
+.v3-rule-contrast{margin:13px auto 2px;max-width:600px;text-align:left;}
+.v3-rule-contrast__note{margin:0 0 6px;text-align:center;color:#ffcf9e;font-size:10.5px;font-weight:600;letter-spacing:.02em;}
+.v3-rule-contrast__grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.v3-rule-contrast article{padding:9px 10px;border:1px solid rgba(255,255,255,.14);border-radius:11px;background:rgba(255,255,255,.06);}
+.v3-rule-contrast article.is-current{border-color:rgba(240,180,115,.6);background:rgba(240,180,115,.12);}
+.v3-rule-contrast span{display:block;color:rgba(228,241,235,.7);font-size:9px;letter-spacing:.04em;}
+.v3-rule-contrast b{display:block;margin:3px 0;color:#f4efe3;font-size:13px;line-height:1.5;}
+.v3-rule-contrast small{display:block;color:rgba(228,241,235,.74);font-size:9.5px;line-height:1.55;}
+.v2-sart-click{display:inline-flex;align-items:center;justify-content:center;min-width:132px;min-height:46px;margin-top:18px;padding:9px 20px;border:1px solid rgba(245,208,155,.7);border-radius:14px;background:rgba(255,255,255,.1);color:#ffdaa9;font:inherit;font-size:14px;font-weight:650;cursor:pointer;touch-action:manipulation;}
+.v2-sart-click:active{background:rgba(240,180,115,.25);}
+@media (max-width:640px){.v3-rule-contrast__grid{grid-template-columns:1fr;}.v2-sart-click{min-width:120px;min-height:44px;margin-top:12px;}}
+.rpt-sample-caution{margin:8px 0 5px;padding:8px 11px;border:1px solid rgba(184,118,55,.25);border-radius:10px;background:#fbf4e8;color:#7d5a32;font-size:10px;line-height:1.7;}
+.rpt-time-note{margin:8px 0 0;color:#6a7a71;font-size:9.5px;line-height:1.7;}

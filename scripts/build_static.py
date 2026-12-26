@@ -180,7 +180,7 @@ def build() -> dict:
     out = ROOT / "docs" / "release"
     out.mkdir(parents=True, exist_ok=True)
     manifest = {
-        "version": "3.0.0",
+        "version": "3.0.1",
         "toy": {"path": "build/toy", **toy_s},
         "pages": {"path": "site", **site_s},
         "notes": "Toy build has AI code physically removed and no external links. Pages build has a static-only AI notice and no AI backend requests.",

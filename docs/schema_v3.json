@@ -1,282 +1,1596 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://local.chengming.attention/schemas/v3/session.schema.json",
+  "$id": "https://local.chengming.attention/schemas/v3.0.1/session.schema.json",
   "title": "澄明注意力与执行功能模拟评估系统 · v3 测量效度与流程可靠性 Schema",
-  "description": "SIMULATION / 非临床诊断。v3 不再包含 0–100 七维综合指数；以三档有效性、带分子/分母的原始指标、演示性描述带与协议元数据为核心。Draft 2020-12。",
+  "description": "SIMULATION / 非临床诊断。v3 不再包含 0–100 七维综合指数；以三档有效性、带分子/分母的原始指标、演示性描述带与协议元数据为核心。Draft 2020-12。 v3.0.1：统一版本号；新增活动时间 / 离开并集 / 总跨度、早期停止与导出前隐私确认。",
   "type": "object",
-  "required": ["schemaVersion", "appVersion", "id", "createdAt", "updatedAt", "status", "profile", "mode", "consent", "protocol", "taskOrderMode", "taskOrder", "preState", "environment", "tasks", "selfReport"],
+  "required": [
+    "schemaVersion",
+    "appVersion",
+    "id",
+    "createdAt",
+    "updatedAt",
+    "status",
+    "profile",
+    "mode",
+    "consent",
+    "protocol",
+    "taskOrderMode",
+    "taskOrder",
+    "preState",
+    "environment",
+    "tasks",
+    "selfReport"
+  ],
   "additionalProperties": true,
   "properties": {
-    "schemaVersion": { "const": "3.0.0" },
-    "appVersion": { "type": "string", "pattern": "^3\\." },
-    "id": { "type": "string", "pattern": "^CM3-[A-Z0-9-]+$" },
-    "createdAt": { "$ref": "#/$defs/timestamp" },
-    "updatedAt": { "$ref": "#/$defs/timestamp" },
-    "completedAt": { "$ref": "#/$defs/nullableTimestamp" },
-    "status": { "enum": ["in_progress", "completed"] },
-    "isDemo": { "type": "boolean" },
+    "schemaVersion": {
+      "const": "3.0.1"
+    },
+    "appVersion": {
+      "type": "string",
+      "pattern": "^3\\."
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^CM3-[A-Z0-9-]+$"
+    },
+    "createdAt": {
+      "$ref": "#/$defs/timestamp"
+    },
+    "updatedAt": {
+      "$ref": "#/$defs/timestamp"
+    },
+    "completedAt": {
+      "$ref": "#/$defs/nullableTimestamp"
+    },
+    "status": {
+      "enum": [
+        "in_progress",
+        "completed"
+      ]
+    },
+    "isDemo": {
+      "type": "boolean"
+    },
     "protocol": {
       "type": "object",
-      "required": ["id", "rulesVersion"],
+      "required": [
+        "id",
+        "rulesVersion"
+      ],
       "properties": {
-        "id": { "const": "v3-validity-1" },
-        "rulesVersion": { "const": "local-rules-3.0.0" },
-        "appVersion": { "type": "string" },
-        "taskOrderMode": { "enum": ["fixed", "random"] },
-        "taskOrderNote": { "type": "string" }
+        "id": {
+          "const": "v3-validity-3.0.1"
+        },
+        "rulesVersion": {
+          "const": "local-rules-3.0.1"
+        },
+        "appVersion": {
+          "type": "string"
+        },
+        "taskOrderMode": {
+          "enum": [
+            "fixed",
+            "random"
+          ]
+        },
+        "taskOrderNote": {
+          "type": "string"
+        }
       }
     },
-    "seed": { "type": "number" },
-    "taskOrderMode": { "enum": ["fixed", "random"] },
-    "taskOrderSeed": { "type": ["number", "null"] },
-    "taskOrder": { "type": "array", "items": { "type": "string" } },
-    "actualTaskOrder": { "type": "array", "items": { "type": "string" } },
+    "seed": {
+      "type": "number"
+    },
+    "taskOrderMode": {
+      "enum": [
+        "fixed",
+        "random"
+      ]
+    },
+    "taskOrderSeed": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "taskOrder": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "actualTaskOrder": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
     "setupFlags": {
       "type": "object",
       "properties": {
-        "selfReportOnly": { "type": "boolean" },
-        "exploratoryOnly": { "type": "boolean" },
-        "stateNonBaseline": { "type": "boolean" },
-        "stateGateChoice": { "enum": ["none", "selfonly", "short", "continue"] },
-        "stateGateTriggered": { "type": "boolean" },
-        "stateGateReason": { "type": "string" }
+        "selfReportOnly": {
+          "type": "boolean"
+        },
+        "exploratoryOnly": {
+          "type": "boolean"
+        },
+        "stateNonBaseline": {
+          "type": "boolean"
+        },
+        "stateGateChoice": {
+          "enum": [
+            "none",
+            "selfonly",
+            "short",
+            "continue"
+          ]
+        },
+        "stateGateTriggered": {
+          "type": "boolean"
+        },
+        "stateGateReason": {
+          "type": "string"
+        }
       }
     },
-    "protocolDeviations": { "type": "array", "items": { "type": "object", "additionalProperties": true } },
-    "profile": {
-      "type": "object", "required": ["name", "age"],
-      "properties": { "name": { "type": "string", "minLength": 1, "maxLength": 20 }, "age": { "type": "integer", "minimum": 12, "maximum": 75 } }
+    "protocolDeviations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": true
+      }
     },
-    "profileKey": { "type": "string" },
-    "mode": { "enum": ["quick", "standard"] },
-    "consent": { "const": true },
-    "preState": { "$ref": "#/$defs/preState" },
-    "postState": { "$ref": "#/$defs/postState" },
+    "profile": {
+      "type": "object",
+      "required": [
+        "name",
+        "age"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20
+        },
+        "age": {
+          "type": "integer",
+          "minimum": 12,
+          "maximum": 75
+        }
+      }
+    },
+    "profileKey": {
+      "type": "string"
+    },
+    "mode": {
+      "enum": [
+        "quick",
+        "standard"
+      ]
+    },
+    "consent": {
+      "const": true
+    },
+    "preState": {
+      "$ref": "#/$defs/preState"
+    },
+    "postState": {
+      "$ref": "#/$defs/postState"
+    },
     "environment": {
       "type": "object",
       "properties": {
-        "userAgent": { "type": "string" }, "language": { "type": "string" }, "timezone": { "type": "string" },
-        "screen": { "type": "object", "properties": { "width": { "type": "number" }, "height": { "type": "number" }, "dpr": { "type": "number" } } },
-        "refreshHz": { "$ref": "#/$defs/nullableNumber" },
-        "refreshSamples": { "type": "integer", "minimum": 0 },
-        "inputMethod": { "type": "string" },
-        "capturedAt": { "$ref": "#/$defs/timestamp" }
+        "userAgent": {
+          "type": "string"
+        },
+        "language": {
+          "type": "string"
+        },
+        "timezone": {
+          "type": "string"
+        },
+        "screen": {
+          "type": "object",
+          "properties": {
+            "width": {
+              "type": "number"
+            },
+            "height": {
+              "type": "number"
+            },
+            "dpr": {
+              "type": "number"
+            }
+          }
+        },
+        "refreshHz": {
+          "$ref": "#/$defs/nullableNumber"
+        },
+        "refreshSamples": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "inputMethod": {
+          "type": "string"
+        },
+        "capturedAt": {
+          "$ref": "#/$defs/timestamp"
+        }
       }
     },
     "tasks": {
-      "type": "object", "additionalProperties": false,
+      "type": "object",
+      "additionalProperties": false,
       "properties": {
-        "simple_rt": { "$ref": "#/$defs/taskRecord" }, "go_nogo": { "$ref": "#/$defs/taskRecord" }, "sart": { "$ref": "#/$defs/taskRecord" },
-        "flanker": { "$ref": "#/$defs/taskRecord" }, "visual_search": { "$ref": "#/$defs/taskRecord" }, "time_estimation": { "$ref": "#/$defs/taskRecord" },
-        "working_memory": { "$ref": "#/$defs/taskRecord" }, "task_switching": { "$ref": "#/$defs/taskRecord" }, "delay_wait": { "$ref": "#/$defs/taskRecord" }
+        "simple_rt": {
+          "$ref": "#/$defs/taskRecord"
+        },
+        "go_nogo": {
+          "$ref": "#/$defs/taskRecord"
+        },
+        "sart": {
+          "$ref": "#/$defs/taskRecord"
+        },
+        "flanker": {
+          "$ref": "#/$defs/taskRecord"
+        },
+        "visual_search": {
+          "$ref": "#/$defs/taskRecord"
+        },
+        "time_estimation": {
+          "$ref": "#/$defs/taskRecord"
+        },
+        "working_memory": {
+          "$ref": "#/$defs/taskRecord"
+        },
+        "task_switching": {
+          "$ref": "#/$defs/taskRecord"
+        },
+        "delay_wait": {
+          "$ref": "#/$defs/taskRecord"
+        }
       }
     },
     "selfReport": {
       "type": "object",
       "properties": {
-        "symptomAnswers": { "type": "object", "additionalProperties": { "type": "integer", "minimum": 0, "maximum": 4 } },
-        "impact": { "type": "object", "additionalProperties": { "type": "object", "properties": { "severity": { "type": "integer", "minimum": 0, "maximum": 3 }, "example": { "type": "string", "maxLength": 260 } } } },
-        "onset": { "enum": ["early", "later", "unsure", null] },
-        "collateralNote": { "type": "string", "maxLength": 1000 },
-        "ecology": { "type": "object", "additionalProperties": { "type": "number" } },
-        "strengths": { "type": "array", "items": { "type": "string" } },
-        "strengthNotes": { "type": "string", "maxLength": 500 },
-        "sectionDone": { "type": "object", "additionalProperties": { "type": "boolean" } },
-        "completedAt": { "$ref": "#/$defs/nullableTimestamp" }
+        "symptomAnswers": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4
+          }
+        },
+        "impact": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "severity": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 3
+              },
+              "example": {
+                "type": "string",
+                "maxLength": 260
+              }
+            }
+          }
+        },
+        "onset": {
+          "enum": [
+            "early",
+            "later",
+            "unsure",
+            null
+          ]
+        },
+        "collateralNote": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "ecology": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "number"
+          }
+        },
+        "strengths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "strengthNotes": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "sectionDone": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "boolean"
+          }
+        },
+        "completedAt": {
+          "$ref": "#/$defs/nullableTimestamp"
+        }
       }
     },
-    "report": { "$ref": "#/$defs/report" }
+    "report": {
+      "$ref": "#/$defs/report"
+    },
+    "timing": {
+      "$ref": "#/$defs/sessionTiming"
+    }
   },
   "$defs": {
-    "timestamp": { "type": "string", "format": "date-time" },
-    "nullableTimestamp": { "type": ["string", "null"], "format": "date-time" },
-    "nullableNumber": { "type": ["number", "null"] },
+    "timestamp": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "nullableTimestamp": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time"
+    },
+    "nullableNumber": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
     "preState": {
       "type": "object",
-      "required": ["sleepHours", "fatigue", "caffeine", "stress", "distraction", "environment", "medication", "inputMethod"],
+      "required": [
+        "sleepHours",
+        "fatigue",
+        "caffeine",
+        "stress",
+        "distraction",
+        "environment",
+        "medication",
+        "inputMethod"
+      ],
       "properties": {
-        "sleepHours": { "type": "number", "minimum": 0, "maximum": 14 },
-        "fatigue": { "type": "integer", "minimum": 0, "maximum": 10 },
-        "stress": { "type": "integer", "minimum": 0, "maximum": 10 },
-        "distraction": { "type": "integer", "minimum": 0, "maximum": 10 },
-        "caffeine": { "type": "integer", "minimum": 0, "maximum": 3 },
-        "environment": { "enum": ["quiet", "some", "distracting"] },
-        "medication": { "enum": ["none", "stimulant", "other", "unknown"] },
-        "inputMethod": { "enum": ["mouse", "trackpad", "touchscreen", "keyboard", "other"] },
-        "device": { "type": "object", "additionalProperties": true }
+        "sleepHours": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 14
+        },
+        "fatigue": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10
+        },
+        "stress": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10
+        },
+        "distraction": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10
+        },
+        "caffeine": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 3
+        },
+        "environment": {
+          "enum": [
+            "quiet",
+            "some",
+            "distracting"
+          ]
+        },
+        "medication": {
+          "enum": [
+            "none",
+            "stimulant",
+            "other",
+            "unknown"
+          ]
+        },
+        "inputMethod": {
+          "enum": [
+            "mouse",
+            "trackpad",
+            "touchscreen",
+            "keyboard",
+            "other"
+          ]
+        },
+        "device": {
+          "type": "object",
+          "additionalProperties": true
+        }
       }
     },
     "postState": {
       "type": "object",
-      "required": ["effort", "motivation", "distraction", "guessing"],
+      "required": [
+        "effort",
+        "motivation",
+        "distraction",
+        "guessing"
+      ],
       "properties": {
-        "effort": { "type": "integer", "minimum": 0, "maximum": 10 },
-        "motivation": { "type": "integer", "minimum": 0, "maximum": 10 },
-        "distraction": { "type": "integer", "minimum": 0, "maximum": 10 },
-        "guessing": { "enum": ["none", "some", "often", "unsure"] },
-        "completedAt": { "$ref": "#/$defs/timestamp" }
+        "effort": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10
+        },
+        "motivation": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10
+        },
+        "distraction": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10
+        },
+        "guessing": {
+          "enum": [
+            "none",
+            "some",
+            "often",
+            "unsure"
+          ]
+        },
+        "completedAt": {
+          "$ref": "#/$defs/timestamp"
+        }
       }
     },
     "micro": {
       "type": "object",
-      "required": ["pointerType", "pathLength", "straightDistance", "stops", "taps", "extraTaps", "doubleClicks", "keyboardResponded"],
+      "required": [
+        "pointerType",
+        "pathLength",
+        "straightDistance",
+        "stops",
+        "taps",
+        "extraTaps",
+        "doubleClicks",
+        "keyboardResponded"
+      ],
       "properties": {
-        "pointerType": { "enum": ["mouse", "touch", "pen", "mixed", "keyboard", "none"] },
-        "pathLength": { "type": "number", "minimum": 0 }, "straightDistance": { "type": "number", "minimum": 0 },
-        "pathRatio": { "$ref": "#/$defs/nullableNumber" }, "meanSpeed": { "$ref": "#/$defs/nullableNumber" }, "maxSpeed": { "$ref": "#/$defs/nullableNumber" },
-        "stops": { "type": "number", "minimum": 0 }, "targetEntries": { "$ref": "#/$defs/nullableNumber" }, "targetExits": { "$ref": "#/$defs/nullableNumber" },
-        "hoverMs": { "$ref": "#/$defs/nullableNumber" }, "preClickPauseMs": { "$ref": "#/$defs/nullableNumber" }, "pressMs": { "$ref": "#/$defs/nullableNumber" },
-        "taps": { "type": "number", "minimum": 0 }, "extraTaps": { "type": "number", "minimum": 0 }, "doubleClicks": { "type": "number", "minimum": 0 },
-        "keyboardResponded": { "type": "boolean" },
-        "pointerSamples": { "type": "integer", "minimum": 0 },
-        "samplingIntervalMs": { "type": ["number", "null"] }
+        "pointerType": {
+          "enum": [
+            "mouse",
+            "touch",
+            "pen",
+            "mixed",
+            "keyboard",
+            "none"
+          ]
+        },
+        "pathLength": {
+          "type": "number",
+          "minimum": 0
+        },
+        "straightDistance": {
+          "type": "number",
+          "minimum": 0
+        },
+        "pathRatio": {
+          "$ref": "#/$defs/nullableNumber"
+        },
+        "meanSpeed": {
+          "$ref": "#/$defs/nullableNumber"
+        },
+        "maxSpeed": {
+          "$ref": "#/$defs/nullableNumber"
+        },
+        "stops": {
+          "type": "number",
+          "minimum": 0
+        },
+        "targetEntries": {
+          "$ref": "#/$defs/nullableNumber"
+        },
+        "targetExits": {
+          "$ref": "#/$defs/nullableNumber"
+        },
+        "hoverMs": {
+          "$ref": "#/$defs/nullableNumber"
+        },
+        "preClickPauseMs": {
+          "$ref": "#/$defs/nullableNumber"
+        },
+        "pressMs": {
+          "$ref": "#/$defs/nullableNumber"
+        },
+        "taps": {
+          "type": "number",
+          "minimum": 0
+        },
+        "extraTaps": {
+          "type": "number",
+          "minimum": 0
+        },
+        "doubleClicks": {
+          "type": "number",
+          "minimum": 0
+        },
+        "keyboardResponded": {
+          "type": "boolean"
+        },
+        "pointerSamples": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "samplingIntervalMs": {
+          "type": [
+            "number",
+            "null"
+          ]
+        }
       }
     },
     "timing": {
       "type": "object",
       "properties": {
-        "isiPlannedMs": { "$ref": "#/$defs/nullableNumber" }, "isiActualMs": { "$ref": "#/$defs/nullableNumber" },
-        "stimulusDurationMs": { "$ref": "#/$defs/nullableNumber" }, "responseWindowMs": { "$ref": "#/$defs/nullableNumber" },
-        "trialDurationMs": { "$ref": "#/$defs/nullableNumber" }, "stimulusOnsetAt": { "$ref": "#/$defs/nullableNumber" },
-        "responseAt": { "$ref": "#/$defs/nullableNumber" }, "feedbackMs": { "$ref": "#/$defs/nullableNumber" }, "extra": { "type": "object", "additionalProperties": true }
+        "isiPlannedMs": {
+          "$ref": "#/$defs/nullableNumber"
+        },
+        "isiActualMs": {
+          "$ref": "#/$defs/nullableNumber"
+        },
+        "stimulusDurationMs": {
+          "$ref": "#/$defs/nullableNumber"
+        },
+        "responseWindowMs": {
+          "$ref": "#/$defs/nullableNumber"
+        },
+        "trialDurationMs": {
+          "$ref": "#/$defs/nullableNumber"
+        },
+        "stimulusOnsetAt": {
+          "$ref": "#/$defs/nullableNumber"
+        },
+        "responseAt": {
+          "$ref": "#/$defs/nullableNumber"
+        },
+        "feedbackMs": {
+          "$ref": "#/$defs/nullableNumber"
+        },
+        "extra": {
+          "type": "object",
+          "additionalProperties": true
+        }
       }
     },
     "trial": {
       "type": "object",
-      "required": ["index", "condition", "correct", "outcome", "responded", "rt", "omission", "commissions", "micro"],
+      "required": [
+        "index",
+        "condition",
+        "correct",
+        "outcome",
+        "responded",
+        "rt",
+        "omission",
+        "commissions",
+        "micro"
+      ],
       "properties": {
-        "index": { "type": "integer", "minimum": 1 }, "task": { "type": "string" }, "condition": { "type": "string" },
-        "correct": { "type": "boolean" }, "outcome": { "enum": ["hit", "incorrect", "commission", "premature", "omission", "correct_rejection", "abandoned"] },
-        "responded": { "type": "boolean" }, "rt": { "$ref": "#/$defs/nullableNumber" }, "omission": { "type": "boolean" },
-        "commissions": { "type": "integer", "minimum": 0 }, "afterSwitch": { "type": "boolean" },
-        "micro": { "$ref": "#/$defs/micro" }, "timing": { "$ref": "#/$defs/timing" },
-        "extra": { "type": "object", "additionalProperties": true }
+        "index": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "task": {
+          "type": "string"
+        },
+        "condition": {
+          "type": "string"
+        },
+        "correct": {
+          "type": "boolean"
+        },
+        "outcome": {
+          "enum": [
+            "hit",
+            "incorrect",
+            "commission",
+            "premature",
+            "omission",
+            "correct_rejection",
+            "abandoned"
+          ]
+        },
+        "responded": {
+          "type": "boolean"
+        },
+        "rt": {
+          "$ref": "#/$defs/nullableNumber"
+        },
+        "omission": {
+          "type": "boolean"
+        },
+        "commissions": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "afterSwitch": {
+          "type": "boolean"
+        },
+        "micro": {
+          "$ref": "#/$defs/micro"
+        },
+        "timing": {
+          "$ref": "#/$defs/timing"
+        },
+        "extra": {
+          "type": "object",
+          "additionalProperties": true
+        }
       }
     },
     "trajectory": {
-      "type": "object", "required": ["trialIndex", "samples", "aspect"],
+      "type": "object",
+      "required": [
+        "trialIndex",
+        "samples",
+        "aspect"
+      ],
       "properties": {
-        "trialIndex": { "type": "integer", "minimum": 1 }, "condition": { "type": "string" }, "outcome": { "type": "string" },
-        "rt": { "$ref": "#/$defs/nullableNumber" }, "aspect": { "type": "number", "exclusiveMinimum": 0 },
-        "targetZone": { "type": ["object", "null"] }, "samples": { "type": "array", "maxItems": 80, "items": { "type": "array", "minItems": 3, "maxItems": 3, "items": { "type": "number" } } }
+        "trialIndex": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "condition": {
+          "type": "string"
+        },
+        "outcome": {
+          "type": "string"
+        },
+        "rt": {
+          "$ref": "#/$defs/nullableNumber"
+        },
+        "aspect": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "targetZone": {
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "samples": {
+          "type": "array",
+          "maxItems": 80,
+          "items": {
+            "type": "array",
+            "minItems": 3,
+            "maxItems": 3,
+            "items": {
+              "type": "number"
+            }
+          }
+        }
       }
     },
     "ruleCheck": {
       "type": "object",
       "properties": {
-        "passed": { "type": "boolean" }, "attempts": { "type": "integer", "minimum": 0 }, "failures": { "type": "integer", "minimum": 0 },
-        "questionCount": { "type": "integer", "minimum": 0 }, "passedAt": { "$ref": "#/$defs/nullableTimestamp" }
+        "passed": {
+          "type": "boolean"
+        },
+        "attempts": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "failures": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "questionCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "passedAt": {
+          "$ref": "#/$defs/nullableTimestamp"
+        }
       }
     },
     "attentionCheck": {
       "type": "object",
-      "properties": { "afterTrial": { "type": "integer", "minimum": 1 }, "attempts": { "type": "integer", "minimum": 0 }, "failures": { "type": "integer", "minimum": 0 }, "passed": { "type": "boolean" } }
+      "properties": {
+        "afterTrial": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "attempts": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "failures": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "passed": {
+          "type": "boolean"
+        }
+      }
     },
     "taskRecord": {
-      "type": "object", "required": ["status", "startedAt", "trials"],
+      "type": "object",
+      "required": [
+        "status",
+        "startedAt",
+        "trials"
+      ],
       "properties": {
-        "seed": { "type": "number" }, "status": { "enum": ["in_progress", "done", "skipped"] },
-        "startedAt": { "$ref": "#/$defs/timestamp" }, "updatedAt": { "$ref": "#/$defs/timestamp" }, "completedAt": { "$ref": "#/$defs/nullableTimestamp" },
-        "durationMs": { "type": ["number", "null"], "minimum": 0 },
-        "practiceCompleted": { "type": "boolean" }, "practiceAttempts": { "type": "integer", "minimum": 0 },
-        "practiceAccuracy": { "$ref": "#/$defs/nullableNumber" }, "practiceGatePassed": { "type": "boolean" },
-        "ruleCheck": { "$ref": "#/$defs/ruleCheck" }, "attentionChecks": { "type": "array", "items": { "$ref": "#/$defs/attentionCheck" } },
-        "protocolVersion": { "type": "string" }, "taskState": { "type": ["object", "null"] },
-        "plan": { "type": "array", "items": { "type": "object", "additionalProperties": true } },
-        "trials": { "type": "array", "items": { "$ref": "#/$defs/trial" } },
-        "trajectories": { "type": "array", "maxItems": 4, "items": { "$ref": "#/$defs/trajectory" } },
-        "context": { "type": "object", "additionalProperties": true }
+        "seed": {
+          "type": "number"
+        },
+        "status": {
+          "enum": [
+            "in_progress",
+            "done",
+            "skipped"
+          ]
+        },
+        "startedAt": {
+          "$ref": "#/$defs/timestamp"
+        },
+        "updatedAt": {
+          "$ref": "#/$defs/timestamp"
+        },
+        "completedAt": {
+          "$ref": "#/$defs/nullableTimestamp"
+        },
+        "durationMs": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "practiceCompleted": {
+          "type": "boolean"
+        },
+        "practiceAttempts": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "practiceAccuracy": {
+          "$ref": "#/$defs/nullableNumber"
+        },
+        "practiceGatePassed": {
+          "type": "boolean"
+        },
+        "ruleCheck": {
+          "$ref": "#/$defs/ruleCheck"
+        },
+        "attentionChecks": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/attentionCheck"
+          }
+        },
+        "protocolVersion": {
+          "type": "string"
+        },
+        "taskState": {
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "plan": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        },
+        "trials": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/trial"
+          }
+        },
+        "trajectories": {
+          "type": "array",
+          "maxItems": 4,
+          "items": {
+            "$ref": "#/$defs/trajectory"
+          }
+        },
+        "context": {
+          "type": "object",
+          "additionalProperties": true,
+          "properties": {
+            "tabSwitches": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "windowBlurs": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "awayMs": {
+              "type": "number",
+              "minimum": 0
+            },
+            "activeMs": {
+              "type": "number",
+              "minimum": 0
+            },
+            "spanMs": {
+              "type": "number",
+              "minimum": 0
+            },
+            "pausedMs": {
+              "type": "number",
+              "minimum": 0
+            }
+          }
+        },
+        "earlyStop": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "code": {
+              "type": "string"
+            },
+            "reason": {
+              "type": "string"
+            },
+            "atTrial": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "at": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "additionalProperties": true
+        },
+        "practiceGateChecks": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": true
+        }
       }
     },
     "rtStats": {
-      "type": "object", "required": ["n", "mean", "median", "sd", "cv"],
-      "properties": { "n": { "type": "integer", "minimum": 0 }, "mean": { "$ref": "#/$defs/nullableNumber" }, "median": { "$ref": "#/$defs/nullableNumber" }, "sd": { "$ref": "#/$defs/nullableNumber" }, "cv": { "$ref": "#/$defs/nullableNumber" } }
+      "type": "object",
+      "required": [
+        "n",
+        "mean",
+        "median",
+        "sd",
+        "cv"
+      ],
+      "properties": {
+        "n": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "mean": {
+          "$ref": "#/$defs/nullableNumber"
+        },
+        "median": {
+          "$ref": "#/$defs/nullableNumber"
+        },
+        "sd": {
+          "$ref": "#/$defs/nullableNumber"
+        },
+        "cv": {
+          "$ref": "#/$defs/nullableNumber"
+        }
+      }
     },
     "bandRow": {
-      "type": "object", "required": ["key", "label", "band"],
-      "properties": { "key": { "type": "string" }, "label": { "type": "string" }, "value": { "type": ["number", "null"] }, "band": { "type": "string" }, "basis": { "type": "string" } }
+      "type": "object",
+      "required": [
+        "key",
+        "label",
+        "band"
+      ],
+      "properties": {
+        "key": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "value": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "band": {
+          "type": "string"
+        },
+        "basis": {
+          "type": "string"
+        }
+      }
     },
     "denominatorRow": {
-      "type": "object", "required": ["key", "label", "numerator", "denominator", "definition"],
+      "type": "object",
+      "required": [
+        "key",
+        "label",
+        "numerator",
+        "denominator",
+        "definition"
+      ],
       "properties": {
-        "key": { "type": "string" }, "label": { "type": "string" }, "numerator": { "type": "number" }, "denominator": { "type": "number" },
-        "rate": { "$ref": "#/$defs/nullableNumber" }, "ci95": { "type": ["array", "null"], "items": { "type": "number" } },
-        "definition": { "type": "string" }, "band": { "type": ["string", "null"] }, "note": { "type": "string" }
+        "key": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "numerator": {
+          "type": "number"
+        },
+        "denominator": {
+          "type": "number"
+        },
+        "rate": {
+          "$ref": "#/$defs/nullableNumber"
+        },
+        "ci95": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "number"
+          }
+        },
+        "definition": {
+          "type": "string"
+        },
+        "band": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "note": {
+          "type": "string"
+        }
       }
     },
     "taskWindow": {
-      "type": "object", "required": ["key", "label", "from", "to", "total"],
-      "properties": { "key": { "enum": ["early", "middle", "late", "first", "second"] }, "label": { "type": "string" }, "from": { "type": "integer" }, "to": { "type": "integer" }, "total": { "type": "integer" }, "accuracy": { "$ref": "#/$defs/nullableNumber" }, "rtN": { "type": "integer" }, "rtMean": { "$ref": "#/$defs/nullableNumber" } }
+      "type": "object",
+      "required": [
+        "key",
+        "label",
+        "from",
+        "to",
+        "total"
+      ],
+      "properties": {
+        "key": {
+          "enum": [
+            "early",
+            "middle",
+            "late",
+            "first",
+            "second"
+          ]
+        },
+        "label": {
+          "type": "string"
+        },
+        "from": {
+          "type": "integer"
+        },
+        "to": {
+          "type": "integer"
+        },
+        "total": {
+          "type": "integer"
+        },
+        "accuracy": {
+          "$ref": "#/$defs/nullableNumber"
+        },
+        "rtN": {
+          "type": "integer"
+        },
+        "rtMean": {
+          "$ref": "#/$defs/nullableNumber"
+        }
+      }
     },
     "taskSummary": {
       "type": "object",
-      "required": ["key", "label", "total", "validity", "rt", "denominators", "bands"],
+      "required": [
+        "key",
+        "label",
+        "total",
+        "validity",
+        "rt",
+        "denominators",
+        "bands"
+      ],
       "properties": {
-        "key": { "type": "string" }, "label": { "type": "string" }, "total": { "type": "integer", "minimum": 0 }, "scoredTotal": { "type": "integer" }, "warmupExcluded": { "type": "integer" },
-        "accuracy": { "$ref": "#/$defs/nullableNumber" }, "rt": { "$ref": "#/$defs/rtStats" },
-        "windows": { "type": "array", "items": { "$ref": "#/$defs/taskWindow" } }, "bins": { "type": "array", "items": { "type": "object" } },
-        "slowTail": { "type": "object" }, "errors": { "type": "object" }, "fatigue": { "type": "object" },
-        "micro": { "type": "object" }, "taskSpecific": { "type": "object" }, "denominators": { "type": "object", "required": ["rows"] },
-        "bands": { "type": "array", "items": { "$ref": "#/$defs/bandRow" } }, "validity": { "$ref": "#/$defs/validity" },
-        "trajectories": { "type": "array", "items": { "$ref": "#/$defs/trajectory" } }, "durationMs": { "$ref": "#/$defs/nullableNumber" }
+        "key": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "total": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "scoredTotal": {
+          "type": "integer"
+        },
+        "warmupExcluded": {
+          "type": "integer"
+        },
+        "accuracy": {
+          "$ref": "#/$defs/nullableNumber"
+        },
+        "rt": {
+          "$ref": "#/$defs/rtStats"
+        },
+        "windows": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/taskWindow"
+          }
+        },
+        "bins": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "slowTail": {
+          "type": "object"
+        },
+        "errors": {
+          "type": "object"
+        },
+        "fatigue": {
+          "type": "object"
+        },
+        "micro": {
+          "type": "object"
+        },
+        "taskSpecific": {
+          "type": "object"
+        },
+        "denominators": {
+          "type": "object",
+          "required": [
+            "rows"
+          ]
+        },
+        "bands": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/bandRow"
+          }
+        },
+        "validity": {
+          "$ref": "#/$defs/validity"
+        },
+        "trajectories": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/trajectory"
+          }
+        },
+        "durationMs": {
+          "$ref": "#/$defs/nullableNumber"
+        },
+        "timing": {
+          "$ref": "#/$defs/taskTiming"
+        },
+        "earlyStop": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": true
+        },
+        "sampleCaution": {
+          "type": "string"
+        }
       }
     },
     "validityFlag": {
-      "type": "object", "required": ["code", "label", "detail", "severity"],
-      "properties": { "code": { "type": "string" }, "label": { "type": "string" }, "detail": { "type": "string" }, "severity": { "enum": ["invalid", "partial", "info"] }, "scope": { "type": "string" } }
+      "type": "object",
+      "required": [
+        "code",
+        "label",
+        "detail",
+        "severity"
+      ],
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "detail": {
+          "type": "string"
+        },
+        "severity": {
+          "enum": [
+            "invalid",
+            "partial",
+            "info"
+          ]
+        },
+        "scope": {
+          "type": "string"
+        }
+      }
     },
     "validity": {
-      "type": "object", "required": ["status", "label", "note", "flags"],
+      "type": "object",
+      "required": [
+        "status",
+        "label",
+        "note",
+        "flags"
+      ],
       "properties": {
-        "status": { "enum": ["valid", "partial", "invalid"] }, "label": { "type": "string" }, "note": { "type": "string" },
-        "flags": { "type": "array", "items": { "$ref": "#/$defs/validityFlag" } },
-        "counts": { "type": "object" }, "usableTaskKeys": { "type": "array", "items": { "type": "string" } }, "excludedTaskKeys": { "type": "array", "items": { "type": "string" } },
-        "sessionFlags": { "type": "array", "items": { "type": "object" } }
+        "status": {
+          "enum": [
+            "valid",
+            "partial",
+            "invalid"
+          ]
+        },
+        "label": {
+          "type": "string"
+        },
+        "note": {
+          "type": "string"
+        },
+        "flags": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/validityFlag"
+          }
+        },
+        "counts": {
+          "type": "object"
+        },
+        "usableTaskKeys": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "excludedTaskKeys": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "sessionFlags": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        }
       }
     },
     "baseline": {
-      "type": "object", "required": ["eligible", "label", "reasons"],
-      "properties": { "eligible": { "type": "boolean" }, "label": { "type": "string" }, "reasons": { "type": "array", "items": { "type": "string" } }, "criteriaVersion": { "type": "string" } }
+      "type": "object",
+      "required": [
+        "eligible",
+        "label",
+        "reasons"
+      ],
+      "properties": {
+        "eligible": {
+          "type": "boolean"
+        },
+        "label": {
+          "type": "string"
+        },
+        "reasons": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "criteriaVersion": {
+          "type": "string"
+        }
+      }
     },
     "aiAnalysis": {
-      "type": "object", "additionalProperties": false,
-      "required": ["summary", "micro_behavior_patterns", "cross_scenario_hypotheses", "protective_factors", "questions_for_clinician", "practical_experiments", "red_flags_not_medical"],
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "summary",
+        "micro_behavior_patterns",
+        "cross_scenario_hypotheses",
+        "protective_factors",
+        "questions_for_clinician",
+        "practical_experiments",
+        "red_flags_not_medical"
+      ],
       "properties": {
-        "summary": { "type": "string", "minLength": 10, "maxLength": 3000 },
-        "micro_behavior_patterns": { "type": "array", "maxItems": 12, "items": { "type": "object", "additionalProperties": false, "required": ["pattern", "evidence", "confidence", "alternative_explanations"], "properties": { "pattern": { "type": "string" }, "evidence": { "type": "array", "items": { "type": "string" } }, "confidence": { "enum": ["低", "中", "高"] }, "alternative_explanations": { "type": "array", "items": { "type": "string" } } } } },
-        "cross_scenario_hypotheses": { "type": "array", "items": { "type": "string" } }, "protective_factors": { "type": "array", "items": { "type": "string" } }, "questions_for_clinician": { "type": "array", "items": { "type": "string" } },
-        "practical_experiments": { "type": "array", "maxItems": 10, "items": { "type": "object", "additionalProperties": false, "required": ["action", "observe", "duration"], "properties": { "action": { "type": "string" }, "observe": { "type": "string" }, "duration": { "type": "string" } } } },
-        "red_flags_not_medical": { "type": "string", "maxLength": 1500 }
+        "summary": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 3000
+        },
+        "micro_behavior_patterns": {
+          "type": "array",
+          "maxItems": 12,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "pattern",
+              "evidence",
+              "confidence",
+              "alternative_explanations"
+            ],
+            "properties": {
+              "pattern": {
+                "type": "string"
+              },
+              "evidence": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "confidence": {
+                "enum": [
+                  "低",
+                  "中",
+                  "高"
+                ]
+              },
+              "alternative_explanations": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "cross_scenario_hypotheses": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "protective_factors": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "questions_for_clinician": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "practical_experiments": {
+          "type": "array",
+          "maxItems": 10,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "action",
+              "observe",
+              "duration"
+            ],
+            "properties": {
+              "action": {
+                "type": "string"
+              },
+              "observe": {
+                "type": "string"
+              },
+              "duration": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "red_flags_not_medical": {
+          "type": "string",
+          "maxLength": 1500
+        }
       }
     },
     "aiState": {
       "type": "object",
-      "properties": { "status": { "enum": ["none", "ok", "error"] }, "generatedAt": { "$ref": "#/$defs/timestamp" }, "model": { "type": "string" }, "provider": { "type": "string" }, "analysis": { "$ref": "#/$defs/aiAnalysis" }, "fallbackUsed": { "type": "boolean" } }
+      "properties": {
+        "status": {
+          "enum": [
+            "none",
+            "ok",
+            "error"
+          ]
+        },
+        "generatedAt": {
+          "$ref": "#/$defs/timestamp"
+        },
+        "model": {
+          "type": "string"
+        },
+        "provider": {
+          "type": "string"
+        },
+        "analysis": {
+          "$ref": "#/$defs/aiAnalysis"
+        },
+        "fallbackUsed": {
+          "type": "boolean"
+        }
+      }
     },
     "deidentifiedPayload": {
-      "type": "object", "additionalProperties": false,
-      "required": ["schemaVersion", "mode", "ageBand", "validity", "tasks", "microSummary", "selfReport", "ecology", "strengths", "preState", "constraints"],
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schemaVersion",
+        "mode",
+        "ageBand",
+        "validity",
+        "tasks",
+        "microSummary",
+        "selfReport",
+        "ecology",
+        "strengths",
+        "preState",
+        "constraints",
+        "timing"
+      ],
       "properties": {
-        "schemaVersion": { "const": "3.0.0" }, "mode": { "enum": ["quick", "standard"] }, "ageBand": { "enum": ["12-17", "18-24", "25-34", "35-44", "45-54", "55-64", "65-75"] },
-        "validity": { "type": "object", "additionalProperties": true }, "tasks": { "type": "object", "additionalProperties": true }, "microSummary": { "type": "object", "additionalProperties": true },
-        "selfReport": { "type": "object", "additionalProperties": true }, "ecology": { "type": "object", "additionalProperties": true }, "strengths": { "type": "array", "items": { "type": "string" } },
-        "preState": { "type": "object", "additionalProperties": true }, "constraints": { "type": "array", "items": { "type": "string" } }
+        "schemaVersion": {
+          "const": "3.0.1"
+        },
+        "mode": {
+          "enum": [
+            "quick",
+            "standard"
+          ]
+        },
+        "ageBand": {
+          "enum": [
+            "12-17",
+            "18-24",
+            "25-34",
+            "35-44",
+            "45-54",
+            "55-64",
+            "65-75"
+          ]
+        },
+        "validity": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "tasks": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "microSummary": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "selfReport": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "ecology": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "strengths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "preState": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "constraints": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "timing": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": true
+        }
       }
     },
     "report": {
       "type": "object",
-      "required": ["generatedAt", "version", "validity", "overall", "baseline", "tasks", "micro", "selfReport", "postState", "strengths", "alternativeExplanations", "clinicianQuestions", "technical", "trends"],
+      "required": [
+        "generatedAt",
+        "version",
+        "validity",
+        "overall",
+        "baseline",
+        "tasks",
+        "micro",
+        "selfReport",
+        "postState",
+        "strengths",
+        "alternativeExplanations",
+        "clinicianQuestions",
+        "technical",
+        "trends"
+      ],
       "properties": {
-        "generatedAt": { "$ref": "#/$defs/timestamp" }, "version": { "type": "string" }, "rulesVersion": { "type": "string" },
-        "validity": { "$ref": "#/$defs/validity" }, "overall": { "type": "object", "additionalProperties": true }, "baseline": { "$ref": "#/$defs/baseline" },
-        "tasks": { "type": "object", "additionalProperties": { "$ref": "#/$defs/taskSummary" } }, "micro": { "type": "object" },
-        "selfReport": { "type": "object" }, "postState": { "type": ["object", "null"] },
-        "strengths": { "type": "array", "items": { "type": "object", "additionalProperties": true } },
-        "alternativeExplanations": { "type": "array", "items": { "type": "object", "additionalProperties": true } },
-        "clinicianQuestions": { "type": "array", "items": { "type": "string" } }, "practicalExperiments": { "type": "array", "items": { "type": "object", "additionalProperties": true } },
-        "technical": { "type": "object" }, "trends": { "type": ["object", "null"] },
-        "ai": { "$ref": "#/$defs/aiState" }, "deidentifiedPayload": { "$ref": "#/$defs/deidentifiedPayload" }
+        "generatedAt": {
+          "$ref": "#/$defs/timestamp"
+        },
+        "version": {
+          "type": "string"
+        },
+        "rulesVersion": {
+          "type": "string"
+        },
+        "validity": {
+          "$ref": "#/$defs/validity"
+        },
+        "overall": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "baseline": {
+          "$ref": "#/$defs/baseline"
+        },
+        "tasks": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/taskSummary"
+          }
+        },
+        "micro": {
+          "type": "object"
+        },
+        "selfReport": {
+          "type": "object"
+        },
+        "postState": {
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "strengths": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        },
+        "alternativeExplanations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        },
+        "clinicianQuestions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "practicalExperiments": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        },
+        "technical": {
+          "type": "object"
+        },
+        "trends": {
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "ai": {
+          "$ref": "#/$defs/aiState"
+        },
+        "deidentifiedPayload": {
+          "$ref": "#/$defs/deidentifiedPayload"
+        },
+        "timing": {
+          "$ref": "#/$defs/sessionTiming"
+        }
       }
+    },
+    "taskTiming": {
+      "type": "object",
+      "properties": {
+        "activeMs": {
+          "$ref": "#/$defs/nullableNumber"
+        },
+        "awayMs": {
+          "$ref": "#/$defs/nullableNumber"
+        },
+        "pausedMs": {
+          "$ref": "#/$defs/nullableNumber"
+        },
+        "spanMs": {
+          "$ref": "#/$defs/nullableNumber"
+        },
+        "inconsistent": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": true
+    },
+    "sessionTiming": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "provided": {
+          "type": "boolean"
+        },
+        "activeMs": {
+          "$ref": "#/$defs/nullableNumber"
+        },
+        "awayMs": {
+          "$ref": "#/$defs/nullableNumber"
+        },
+        "pausedMs": {
+          "$ref": "#/$defs/nullableNumber"
+        },
+        "spanMs": {
+          "$ref": "#/$defs/nullableNumber"
+        },
+        "inconsistent": {
+          "type": "boolean"
+        },
+        "limitExceeded": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": true
     }
   }
 }

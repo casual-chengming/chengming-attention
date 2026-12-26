@@ -312,6 +312,7 @@ class V3E2E:
    fire('pointerdown'); fire('pointerup',{button:0,buttons:0}); return true;
  }
  function keyGo(){ window.dispatchEvent(new KeyboardEvent('keydown',{key:' ',code:'Space',keyCode:32,which:32,bubbles:true,cancelable:true})); }
+ function keyJ(){ window.dispatchEvent(new KeyboardEvent('keydown',{key:'j',code:'KeyJ',keyCode:74,which:74,bubbles:true,cancelable:true})); }
  const scheduled=[]; const planned=new Set(); let paused=false; const log=[];
  while(performance.now()<deadline){
    const view=document.body?document.body.dataset.view:'';
@@ -347,7 +348,7 @@ class V3E2E:
        planned.add(k); const now=performance.now();
        const sched=function(delay, kind, sel){ scheduled.push({at:now+delay, kind:kind, sel:sel||null, trial:trial, state:state}); };
        if(state==='stimulus'){
-         if(key==='sart'){ if(arena.getAttribute('data-test-kind')==='go') sched(260,'key'); }
+         if(key==='sart'){ if(arena.getAttribute('data-test-kind')==='go' || window.__V3_E2E_SART_ALWAYS_CLICK__) sched(260,'sartact','[data-sart-click]'); }
          else if(key==='flanker'||key==='task_switching'){ const c=arena.getAttribute('data-test-correct'); if(c) sched(260,'tap','[data-choice="'+c+'"]'); }
          else if(key==='visual_search'){ const p=arena.getAttribute('data-test-present'); sched(350,'tap',p==='1'?'[data-kind="target"]':'[data-absent]'); }
          else if(key==='go_nogo'){ if(arena.getAttribute('data-test-kind')==='go') sched(240,'arena'); }
@@ -367,6 +368,7 @@ class V3E2E:
      const arena2=document.querySelector('[data-arena]'); if(!arena2) continue;
      if(arena2.getAttribute('data-test-phase')!==phase || arena2.getAttribute('data-test-trial')!==a.trial || arena2.getAttribute('data-test-state')!==a.state){ log.push('skip:'+a.kind); continue; }
      if(a.kind==='key'){ keyGo(); log.push('key:'+a.trial); }
+     else if(a.kind==='sartact'){ if(Number(a.trial)%2===0){ keyJ(); log.push('J:'+a.trial); } else { const sb=document.querySelector(a.sel); if(sb){ await tap(sb); log.push('button:'+a.trial); } } }
      else if(a.kind==='tap'){ const el=document.querySelector(a.sel); if(el){ await tap(el); log.push('tap:'+a.trial); } else log.push('noel:'+a.sel); }
      else if(a.kind==='arena'){ await tap(arena2); log.push('arena:'+a.trial); }
      else if(a.kind==='wait'){ await tap(document.querySelector('.v2-wait-orb')||arena2); log.push('wait:'+a.trial); }
@@ -400,7 +402,13 @@ class V3E2E:
         self.click('[data-action="start-task"][data-task="%s"]' % key)
         self.wait_view("task"); self.wait_overlay("intro")
         self.click('[data-overlay-action="practice"]')
+        if key == "sart":
+            self.wait_for("!!document.querySelector('[data-arena][data-test-state=\"stimulus\"]')", 4, "SART 练习出现第一个数字")
+            probe = self.cdp.eval('''(()=>{const a=document.querySelector('[data-arena][data-test-state="stimulus"]'); window.dispatchEvent(new KeyboardEvent('keydown',{key:' ',code:'Space',keyCode:32,which:32,bubbles:true,cancelable:true})); const t=window.__V3_E2E__.getTask(); const fb=document.querySelector('[data-feedback]'); return {fb:fb?fb.textContent:'', state:a?a.getAttribute('data-test-state'):'', practiceTrials:t&&t.practiceTrials?t.practiceTrials.length:-1};})()''')
+            self.check("空格" in probe.get("fb", ""), "SART 按空格只显示提示，不算有效反应")
+            self.check(probe.get("state") == "stimulus" and probe.get("practiceTrials") == 0, "SART 按空格后仍停在本试次，没有写入反应")
         r = self.auto_task(key, "practice", wrong_once=wrong_once)
+        practice_log = r.get("log", [])
         self.check(r["done"] == "practice-done", "%s 练习通过门槛并完成理解检查（含重答）" % key)
         self.wait_overlay("practice-done")
         self.click('[data-overlay-action="main"]')
@@ -416,6 +424,10 @@ class V3E2E:
         self.check(core_timing_ok, "%s 正式试次均含 timing（试次时长 / 实际 ISI；首试次 ISI 为 null）" % key)
         if key != "time_estimation":
             self.check(all("stimulusDurationMs" in t["timing"] for t in rec["trials"]), "%s 正式试次记录刺激呈现时长字段" % key)
+        if key == "sart":
+            vias = {t.get("extra", {}).get("inputVia") for t in rec["trials"] if t.get("responded")}
+            self.check("key" in vias and "button" in vias, "SART 正式测试中 J 键与专用「点」按钮都产生有效作答")
+            self.check(any(x.startswith("J:") for x in practice_log) and any(x.startswith("button:") for x in practice_log), "SART 练习同时使用 J 键与专用「点」按钮并到达练习完成")
         return rec
 
     # -------- 表单/自评 --------
@@ -461,10 +473,20 @@ class V3E2E:
         self.click('[data-action="sr-save-section"][data-section="growth"]')
         self.wait_for("(()=>{const e=document.querySelector('[data-sr-section]');return !!e&&e.getAttribute('data-sr-section')==='ecology';})()", 4, "进入生态日志")
         fields = self.cdp.eval("Array.from(document.querySelectorAll('[data-sr-eco]')).map(e=>e.getAttribute('data-sr-eco'))")
+        eco_text = self.cdp.eval("document.querySelector('[data-sr-section=\"ecology\"]').innerText")
+        self.check("想不起来就选最接近的一档，不需要精确，也不是道德评分。" in eco_text, "生态日志显示五档文字提示，不要求精确")
+        self.check(all(name in eco_text for name in ("过去 7 天，有几天比平时晚 1 小时以上才睡？", "大约有多少次本来只想刷一会儿却停不下来？")), "生态日志问题改为可估算的普通话问题")
+        self.check(all(self.cdp.eval("document.querySelectorAll(" + json.dumps('input[type=radio][data-sr-eco="%s"]' % f) + ").length") == 5 for f in fields), "生态日志每项均为五个文字单选档位")
+        self.check(self.cdp.eval("Array.from(document.querySelectorAll('input[type=radio][data-sr-eco]')).every(function(i){const r=i.closest('label').getBoundingClientRect();return r.width>=80 && r.height>=44;})"), "生态日志文字档位可点（高度 >=44px）")
+        eco_targets = {}
         for f in fields:
-            self.set_input('[data-sr-eco="%s"]' % f, "2")
+            val = self.cdp.eval("String(window.ADHDV2.Data.ECOLOGY_SCALES[%s].values[2])" % json.dumps(f))
+            self.click_radio('input[type=radio][data-sr-eco="%s"][value="%s"]' % (f, val))
+            eco_targets[f] = float(val) if '.' in val else int(val)
         self.click('[data-action="sr-save-section"][data-section="ecology"]')
         self.wait_for("(()=>{const e=document.querySelector('[data-sr-section]');return !!e&&e.getAttribute('data-sr-section')==='strengths';})()", 4, "进入优势与保护因素")
+        eco_saved = self.state()["active"]["selfReport"].get("ecology", {})
+        self.check(all(eco_saved.get(k) == v for k, v in eco_targets.items()), "生态日志文字档位保存为对应内部数字（未改 schema）")
         self.cdp.eval("(()=>{const cs=document.querySelectorAll('.v2-strength-chip'); cs[0]&&cs[0].click(); cs[2]&&cs[2].click(); return true;})()")
         self.set_input('[data-sr-text="strengthNotes"]', "遇到喜欢的事可以研究很久。（E2E 备注）")
         self.click('[data-action="sr-save-section"][data-section="strengths"]')
@@ -499,6 +521,27 @@ class V3E2E:
         for f in self.download_dir.glob("*"):
             try: f.unlink()
             except OSError: pass
+
+    def confirm_export_privacy(self, action, suffix=None, timeout=20):
+        self.clear_downloads()
+        before_names = {p.name for p in self.download_dir.glob("*")}
+        action_name = {"print": "print-report", "json": "export-json", "csv": "export-csv", "html": "export-html"}.get(action, action)
+        self.click('[data-action="%s"]' % action_name)
+        self.wait_for("!!document.querySelector('#export-privacy-check')", 5, "打开导出隐私确认")
+        modal_text = self.cdp.eval("document.querySelector('#modal-root').innerText")
+        for needle in ("化名", "年龄", "自评", "自由文本", "原始试次", "操作轨迹", "真实姓名"):
+            self.check(needle in modal_text, "导出隐私确认说明包含「%s」" % needle)
+        self.check(self.cdp.eval("document.querySelector('#export-privacy-check').checked === false"), "导出隐私确认框默认不勾选")
+        self.check(self.cdp.eval("""document.querySelector('#modal-root [data-modal-action="confirm"]').disabled === true"""), "未勾选隐私确认时导出按钮禁用")
+        self.cdp.eval("""document.querySelector('#modal-root [data-modal-action="confirm"]').click(); true""")
+        self.check(self.cdp.eval("!!document.querySelector('#export-privacy-check')"), "未勾选时点击禁用按钮不会开始导出")
+        self.check(all(p.name in before_names for p in self.download_dir.glob("*")), "确认前没有产生新的下载文件")
+        self.cdp.eval("document.querySelector('#export-privacy-check').click(); true")
+        self.wait_for("""!document.querySelector('#modal-root [data-modal-action="confirm"]').disabled""", 3, "勾选后导出按钮可用")
+        self.click('#modal-root [data-modal-action="confirm"]')
+        if suffix:
+            return self.wait_download(suffix, timeout)
+        return None
 
     def run_standard_flow(self):
         """标准版随机顺序：硬刷新后从工作记忆继续到报告，并覆盖 9 个标准任务的浏览器烟测。"""
@@ -559,7 +602,7 @@ class V3E2E:
         self.check(bool(cdp.eval("!!document.querySelector('[data-action=\"generate-report\"]')")), "标准版全部任务与自评完成后出现生成报告按钮")
         self.click('[data-action="generate-report"]'); self.wait_view("report"); self.wait_for("!!document.querySelector('#report-paper')", 10, "标准版报告渲染")
         st = self.state(); rep = st["active"]["report"]
-        self.check(rep.get("version") == "3.0.0" and rep["tasks"]["working_memory"]["total"] == 18, "标准版报告包含工作记忆 18 个正式试次")
+        self.check(rep.get("version") == "3.0.1" and rep["tasks"]["working_memory"]["total"] == 18, "标准版报告包含工作记忆 18 个正式试次")
         self.check(rep["validity"]["status"] in ("valid", "partial"), "标准版随机顺序报告有效性为有效或部分有效")
         report_text = cdp.eval("document.querySelector('#report-paper').innerText")
         for forbidden in ("0–10", "/10", "疲劳≥7"):
@@ -601,6 +644,121 @@ class V3E2E:
             self.check(forbidden not in old_text, "旧存档报告可见文字不出现旧数字「%s」" % forbidden)
         self.check(cdp.eval("(()=>{const h=JSON.parse(localStorage.getItem('adhd.v3.history')); const x=h.find(r=>r.id==='CM3-LEGACY-SCALE'); return x.preState.fatigue===4 && x.report.alternativeExplanations.find(a=>a.key==='fatigue').note.indexOf('4/10')>=0;})()"), "旧 localStorage 的数值与原报告文本保持未改（界面用新文字读取）")
         self.screenshot("15-legacy-scale-report.png", wait_ms=100)
+
+    def reset_home_fresh(self):
+        self.cdp.eval("localStorage.removeItem('adhd.v3.active'); true")
+        self.cdp.send("Page.reload", {"ignoreCache": True})
+        deadline = time.time() + 20
+        while time.time() < deadline:
+            try:
+                if self.cdp.eval("!!window.__V3_E2E__ && document.body && document.body.dataset.view === 'home'"):
+                    break
+            except Exception:
+                pass
+            time.sleep(0.15)
+        else:
+            raise TimeoutError("清除 active 后未回到首页")
+        self.wait_view("home")
+
+    def run_timing_and_sart_faults(self):
+        """v3.0.1 P0-3/P0-4：计时并集、隔夜暂停、挂机重测；SART 规则误用早停与练习门槛。"""
+        cdp = self.cdp
+        print("\n[8] v3.0.1 计时并集 / 隔夜续做 / 超时重测 + SART 早停 / 练习门槛")
+        self.reset_home_fresh()
+        self.fill_setup("计时测试", 31, "quick")
+        self.click('[data-action="start-task"][data-task="sart"]')
+        self.wait_view("task"); self.wait_overlay("intro")
+        before = cdp.eval("window.__V3_E2E__.getTask().getDraft('in_progress').context")
+        cdp.eval("window.__v3T0=performance.now(); window.__v3Hidden=true; Object.defineProperty(document,'hidden',{configurable:true,get:function(){return window.__v3Hidden;}}); document.dispatchEvent(new Event('visibilitychange')); true")
+        time.sleep(0.2)
+        cdp.eval("window.dispatchEvent(new Event('blur')); true")
+        time.sleep(0.8)
+        cdp.eval("window.dispatchEvent(new Event('focus')); window.__v3Hidden=false; document.dispatchEvent(new Event('visibilitychange')); window.__v3T1=performance.now(); true")
+        time.sleep(0.25)
+        after = cdp.eval("window.__V3_E2E__.getTask().getDraft('in_progress').context")
+        elapsed = cdp.eval("window.__v3T1-window.__v3T0")
+        self.check(after.get("tabSwitches", 0) + after.get("windowBlurs", 0) == 1, "同一次 hidden + blur 离开只计一次（不重复计数）")
+        self.check(700 <= after.get("awayMs", 0) <= 1500, "hidden 与 blur 重叠：awayMs 按并集只计一次（%s ms）" % after.get("awayMs"))
+        self.check(0 < after.get("activeMs", 0) - before.get("activeMs", 0) < elapsed, "离开期间前台 activeMs 不增加")
+        self.check(after.get("spanMs", 0) >= elapsed and after.get("activeMs", 0) + after.get("awayMs", 0) <= after.get("spanMs", 0) + 50, "计时并集：awayMs 没有超过总跨度")
+        cdp.eval("window.__v3SavedDraft=window.__V3_E2E__.getTask().getDraft('in_progress'); true")
+        self.click('[data-exit]'); self.wait_view("overview")
+        saved = cdp.eval("window.__v3SavedDraft.context")
+        cdp.eval("(()=>{const a=JSON.parse(localStorage.getItem('adhd.v3.active')); a.tasks.sart=window.__v3SavedDraft; a.tasks.sart.startedAt=new Date(Date.now()-86400000).toISOString(); localStorage.setItem('adhd.v3.active',JSON.stringify(a)); return true;})()")
+        cdp.send("Page.reload", {"ignoreCache": True})
+        deadline = time.time() + 20
+        while time.time() < deadline:
+            try:
+                if cdp.eval("!!window.__V3_E2E__ && document.body && document.body.dataset.view === 'overview'"):
+                    break
+            except Exception:
+                pass
+            time.sleep(0.15)
+        else:
+            raise TimeoutError("隔夜续做重载后没有回到概览")
+        self.click('[data-action="start-task"][data-task="sart"]'); self.wait_view("task")
+        self.wait_for("!!document.querySelector('[data-overlay].is-visible')", 5, "隔夜续做任务浮层出现")
+        resumed = cdp.eval("window.__V3_E2E__.getTask().getDraft('in_progress').context")
+        self.check(resumed.get("spanMs", 0) > 23 * 3600 * 1000, "隔夜暂留后 spanMs 如实记录约 24 小时")
+        self.check(resumed.get("activeMs", 0) < saved.get("activeMs", 0) + 15000, "隔夜暂停后 activeMs 不膨胀（只累计前台作答）")
+        self.check(resumed.get("pausedMs", 0) > 23 * 3600 * 1000 and resumed.get("awayMs", 0) <= resumed.get("spanMs", 0), "隔夜暂停计入 pausedMs / spanMs，而不计入 awayMs 或 activeMs")
+        # 将本任务前台时限临时调到 1.2 秒，验证超时自动中止并 invalid（生产上限仍是 15 分钟）
+        cdp.eval("window.ADHDV2.Data.TIMING_LIMITS.taskActiveMs = 1200; true")
+        self.wait_for("document.body.dataset.view === 'rest'", 12, "任务 active 超时后自动中止并进入休息")
+        st = self.state(); rec = st["active"]["tasks"]["sart"]
+        self.check(rec.get("status") == "done" and rec.get("earlyStop", {}).get("code") == "task_time_limit", "任务级 active 超时 → earlyStop=task_time_limit 并结束")
+        self.check(len(rec.get("trials", [])) == 0, "超时中止保留已跑试次（此处尚未进入正式：0）并停止继续")
+        tval = cdp.eval("(()=>{const r=window.__V3_E2E__.getState().active.tasks.sart; return window.ADHDV2.Metrics.summarizeTask('sart',r,'quick').validity;})()")
+        self.check(tval.get("status") == "invalid" and any(f.get("code") == "task_time_limit" for f in tval.get("flags", [])), "超时任务被标记 invalid，不能解释为持续注意表现")
+        self.finish_rest()
+
+        # SART 正式：一直点击（看到 3 也点）的机器人应尽早停止并被标 invalid / nogo_rule_misunderstanding
+        self.reset_home_fresh(); self.fill_setup("SART早停", 31, "quick")
+        self.click('[data-action="start-task"][data-task="sart"]'); self.wait_view("task"); self.wait_overlay("intro")
+        self.click('[data-overlay-action="practice"]')
+        r = self.auto_task("sart", "practice")
+        self.check(r["done"] == "practice-done", "SART 早停场景：正常练习通过门槛")
+        self.wait_overlay("practice-done"); self.click('[data-overlay-action="main"]')
+        cdp.eval("window.__V3_E2E_SART_ALWAYS_CLICK__ = true; true")
+        r = self.auto_task("sart", "main", timeout=45)
+        self.check(r["done"] == "view", "SART 规则误用机器人在正式阶段被尽早中止")
+        self.wait_for("document.body.dataset.view === 'rest'", 5, "SART 早停后进入休息")
+        st = self.state(); rec = st["active"]["tasks"]["sart"]
+        self.check(0 < len(rec.get("trials", [])) < 60, "SART 早停保留已跑正式试次（%s 个），不伪造完整 60 次" % len(rec.get("trials", [])))
+        self.check(rec.get("earlyStop", {}).get("code") == "nogo_rule_misunderstanding", "SART 连续 No-Go 误点 → earlyStop=nogo_rule_misunderstanding")
+        val = cdp.eval("(()=>{const r=window.__V3_E2E__.getState().active.tasks.sart; return window.ADHDV2.Metrics.summarizeTask('sart',r,'quick');})()")
+        self.check(val["validity"]["status"] == "invalid" and any(f["code"] == "nogo_rule_misunderstanding" for f in val["validity"]["flags"]), "SART 早停任务 validity=invalid，并带 nogo_rule_misunderstanding 标志")
+        self.check(any("规则记反" in f.get("detail", "") and "不是持续注意差的结论" in f.get("detail", "") for f in val["validity"]["flags"]), "SART 早停说明可能是规则记反／未按规则，不是持续注意差的结论")
+        self.check(not cdp.eval("!!window.__V3_TASK_ERROR__"), "SART 早停是预期流程，不产生 window.__V3_TASK_ERROR__")
+        cdp.eval("window.__V3_E2E_SART_ALWAYS_CLICK__ = false; true")
+        self.finish_rest()
+
+        # SART 练习门槛：一直点击 → 4 次都过不了（初始 + 最多重练 3 次），不能进入正式
+        self.reset_home_fresh(); self.fill_setup("SART门槛", 31, "quick")
+        self.click('[data-action="start-task"][data-task="sart"]'); self.wait_view("task"); self.wait_overlay("intro")
+        self.click('[data-overlay-action="practice"]')
+        cdp.eval("window.__V3_E2E_SART_ALWAYS_CLICK__ = true; true")
+        for attempt in range(1, 5):
+            r = self.auto_task("sart", "practice", timeout=45)
+            self.check(r["done"] == "practice-gate", "SART 练习门槛第 %d 次未通过（一直点击数字 3）" % attempt)
+            self.wait_overlay("practice-gate")
+            gate_text = cdp.eval("document.querySelector('[data-overlay]').innerText")
+            self.check("数字 3 是 No-Go" in gate_text and "不按 J" in gate_text, "SART 连续误点 No-Go 给出针对性反馈（第 %d 次）" % attempt)
+            self.check(cdp.eval("!document.querySelector('[data-overlay-action=\"main\"]')"), "SART 门槛未通过时不提供进入正式按钮（第 %d 次）" % attempt)
+            if attempt < 4:
+                self.check("还可以重练" in gate_text and "再练一遍" in gate_text, "SART 未过门槛可重练（第 %d 次）" % attempt)
+                self.click('[data-overlay-action="practice"]')
+            else:
+                self.check("用完 3 次重练机会" in gate_text and "结束本次任务" in gate_text, "SART 用完 3 次重练后只能退出、建议状态平稳时重测")
+                self.click('[data-overlay-action="fail-exit"]')
+                self.wait_for("document.body.dataset.view === 'rest'", 5, "SART 门槛失败退出进入休息")
+        st = self.state(); rec = st["active"]["tasks"]["sart"]
+        self.check(rec.get("practiceAttempts") == 4 and rec.get("practiceGatePassed") is False and len(rec.get("trials", [])) == 0, "SART 4 次练习都未过，正式试次为 0（不能进入正式）")
+        self.check(rec.get("status") == "done" and rec.get("earlyStop", {}).get("code") == "practice_gate_failed", "SART 门槛失败退出标记 earlyStop=practice_gate_failed")
+        pval = cdp.eval("(()=>{const r=window.__V3_E2E__.getState().active.tasks.sart; return window.ADHDV2.Metrics.summarizeTask('sart',r,'quick').validity;})()")
+        self.check(pval["status"] == "invalid" and any(f["code"] == "practice_gate_failed" for f in pval["flags"]), "SART 门槛失败 validity=invalid（不是能力结论）")
+        cdp.eval("window.__V3_E2E_SART_ALWAYS_CLICK__ = false; true")
+        self.finish_rest()
 
     def run(self):
         cdp = self.cdp
@@ -644,7 +802,10 @@ class V3E2E:
             self.check(cdp.eval("(()=>{const a=Array.from(document.querySelectorAll(%s));return a.length===5 && a.every(function(i){const r=i.closest('label').getBoundingClientRect();return r.width>=80 && r.height>=44 && r.left>=-1 && r.right<=innerWidth+1;});})()" % json.dumps('input[type=radio][data-setup="%s"]' % key)), "手机视口 %s 五个文字选项全部在屏内且触控高度 >=44px" % key)
         self.screenshot("01-home-mobile.png", wait_ms=100)
         self.viewport(1440, 1000, False); time.sleep(0.2)
-        # 空提交：必填校验落到字段
+        self.check(cdp.eval("document.querySelector('#v2-name').value") == '探索者', "化名默认预填安全化名「探索者」，可修改")
+        self.check("化名（请不要填真实姓名）" in cdp.eval("document.querySelector('[data-field=\"name\"]').innerText"), "称呼字段已改为化名并提示不要填真实姓名")
+        # 空提交：必填校验落到字段（先清空带默认化名的字段）
+        self.set_input('#v2-name', '')
         self.click("#v2-setup-submit"); time.sleep(0.2)
         errs = cdp.eval("Array.from(document.querySelectorAll('#v2-setup-form [data-error-for]')).filter(e=>e.textContent.trim()).map(e=>e.getAttribute('data-error-for'))")
         for f in ("name", "age", "sleepHours", "fatigue", "stress", "distraction", "caffeine", "environment", "medication", "inputMethod", "consent"):
@@ -717,7 +878,7 @@ class V3E2E:
         self.click('[data-action="generate-report"]')
         self.wait_view("report"); self.wait_for("!!document.querySelector('#report-paper')", 10, "报告渲染")
         st = self.state(); rep = st["active"]["report"]
-        self.check(rep.get("version") == "3.0.0", "报告 version=3.0.0")
+        self.check(rep.get("version") == "3.0.1", "报告 version=3.0.1")
         self.check("dimensions" not in rep and "dimensions" not in st["active"], "报告与 active 不含七维 dimensions 字段")
         self.check(rep.get("validity", {}).get("status") in ("valid", "partial"), "quick 报告有效性为有效或部分有效（非 invalid）")
         self.check(rep.get("baseline", {}).get("eligible") is False, "探索性短版不可作为基线")
@@ -727,18 +888,27 @@ class V3E2E:
             self.check(needle in text, "报告包含「%s」" % needle)
         for needle in ("明显疲劳", "压力不小", "有些分心", "比较投入", "比较有动力"):
             self.check(needle in text, "报告状态面板显示文字档位「%s」" % needle)
-        for forbidden in ("0–10", "/10", "疲劳≥7"):
+        for forbidden in ("0–10", "/10", "0–100", "疲劳≥7"):
             self.check(forbidden not in text, "报告可见文字不出现旧数值量表「%s」" % forbidden)
         self.check(cdp.eval("document.querySelectorAll('.rpt-task-card').length") == 4, "报告任务卡数量 = 4")
         self.check(cdp.eval("document.querySelector('.rpt-validity').innerText.includes('有效')"), "报告首屏（封面）展示有效性等级")
         self.check(cdp.eval("document.querySelectorAll('.report-section').length") >= 9, "报告包含至少 9 个独立编号节")
         self.check(cdp.eval("!!document.querySelector('#rpt-support') && !!document.querySelector('.rpt-overview') && !!(document.querySelector('#rpt-support').compareDocumentPosition(document.querySelector('.rpt-overview')) & Node.DOCUMENT_POSITION_FOLLOWING)"), "《先对你说几句》位于封面之后、01 总览之前")
         support_text = cdp.eval("document.querySelector('#rpt-support').innerText")
-        for needle in ("先对你说几句", "你不是一道需要被评分的题。", "数字不定义你", "困难不妨碍你有力量", "优势不是安慰分，不用来抵消困难", "求助不是认输", "把这份记录变成下一步", "什么时候值得找专业帮助", "你不需要先拿到一个诊断，才配得到帮助", "120 / 110", "12356", "不能替代危机干预", "合上页面"):
-            self.check(needle in support_text, "报告支持页包含「%s」" % needle)
-        self.check("流程有限制" in support_text if rep["validity"]["status"] == "partial" else True, "部分有效时支持页明确说明流程有限制、不能作为定论")
+        for needle in ("我需要去看医生吗？", "先看这一页", "先对你说几句", "你不是一道需要被评分的题。", "数字不定义你", "困难不妨碍你有力量", "优势不是安慰分，不用来抵消困难", "求助不是认输", "把这份记录变成下一步", "数据可信度", "能说 / 不能说", "这次任务和自评能说明什么", "不能判断是否 ADHD", "不能预测能力/人格/未来", "不能替代医生", "试一个 5 分钟的小实验", "带报告与问题去咨询", "不依据任务分数", "即使任务分数高", "120 / 110", "12356", "不能替代危机干预", "合上页面"):
+            self.check(needle in support_text, "报告第一页包含「%s」" % needle)
+        self.check(cdp.eval("document.querySelector('#rpt-support').getAttribute('data-advice-tier')") == "A", "E2E 自评达到关注线 → 首页给出 A 档建议：预约专业评估")
+        self.check("建议：预约一次专业评估。" in support_text and "这个建议主要依据你的自评与生活影响，不是任务分数。" in support_text, "首页 A 档建议文案完整且说明不依据任务分数")
+        for bad in ("不用看医生", "不需要看医生", "你很正常", "0–100"):
+            self.check(bad not in support_text, "报告第一页不出现「%s」" % bad)
         self.check(cdp.eval("document.querySelectorAll('#rpt-support a[href^=\"tel:\"]').length === 0"), "支持页电话是普通文本，不含 tel: 链接")
         self.check(cdp.eval("document.querySelectorAll('.report-section__no').length") == 9, "新增支持页不编号，九节结构不变")
+        self.check(cdp.eval("document.querySelectorAll('.rpt-section-lead').length") == 9, "01–09 每节开头都有平实引导")
+        self.check(all(term not in support_text for term in ("分母", "Wilson", "CV", "描述带")), "第一页速览不含分母 / Wilson / CV / 描述带术语")
+        tm = rep.get("timing") or {}
+        self.check(tm.get("provided") is True and tm.get("activeMs", -1) >= 0 and tm.get("awayMs", -1) >= 0 and tm.get("spanMs", -1) >= 0, "报告包含有效作答 / 离开失焦 / 总跨度计时")
+        self.check(tm["awayMs"] <= tm["spanMs"] and tm["activeMs"] + tm["awayMs"] <= tm["spanMs"] + 50 and tm["pausedMs"] >= 0, "报告计时自洽：awayMs 不超过 spanMs，active + away <= span")
+        self.check("有效作答时长" in text and "离开失焦" in text and "总跨度（含暂停）" in text, "报告显示有效作答时长 / 离开失焦 / 总跨度（含暂停）")
         self.assert_no_overflow("报告桌面")
         self.screenshot("06-report.png", full=False, wait_ms=250)
         self.screenshot("06-report-full.png", full=True, wait_ms=100)
@@ -754,26 +924,49 @@ class V3E2E:
         self.check(all(rep["tasks"][k]["validity"]["status"] != "invalid" for k in rep["tasks"]), "全部 4 个快速任务未判为无效")
         self.screenshot("07-report-mobile.png", full=False, wait_ms=100) if False else None
 
-        print("\n[4] 原始导出 + AI 成功 / 坏 JSON 回退")
-        self.clear_downloads(); self.click('[data-action="export-json"]')
-        jf = self.wait_download(".json"); exported = json.loads(jf.read_text(encoding="utf-8"))
+        print("\n[4] 原始导出（隐私确认）+ AI 成功 / 坏 JSON 回退")
+        jf = self.confirm_export_privacy("json", ".json")
+        json_text = jf.read_text(encoding="utf-8"); exported = json.loads(json_text)
         exrec = exported.get("record", {})
-        self.check(exported.get("schemaVersion") == "3.0.0" and exported.get("appVersion") == "3.0.0" and exrec.get("appVersion") == "3.0.0", "导出 JSON schemaVersion/appVersion = 3.0.0")
+        self.check(exported.get("schemaVersion") == "3.0.1" and exported.get("appVersion") == "3.0.1" and exrec.get("appVersion") == "3.0.1", "导出 JSON schemaVersion/appVersion = 3.0.1")
         self.check("report" in exrec and "trials" in exrec["tasks"]["sart"] and "micro" in exrec["tasks"]["sart"]["trials"][0], "导出 JSON 含报告、原始试次与 micro")
         self.check("dimensions" not in exrec["report"] and "dimensions" not in exrec, "导出 JSON 无七维 dimensions")
         self.check(len(exrec["tasks"]["sart"]["trials"]) == 60, "导出 JSON 保留 sart 全部 60 个正式试次")
-        self.clear_downloads(); self.click('[data-action="export-csv"]')
-        cf = self.wait_download(".csv"); csv_text = cf.read_text(encoding="utf-8-sig"); lines = [l for l in csv_text.splitlines() if l.strip()]
-        header = lines[0].split(",")
+        self.check("id" not in exrec and "profileKey" not in exrec, "导出 JSON 去除内部 ID / profileKey")
+        for bad in ("CM3-", "档案编号", "D:\\", "C:\\", "/Users/", "file://"):
+            self.check(bad not in json_text, "导出 JSON 不含 %s" % bad)
+        self.check("何清" not in jf.name and "探索者" not in jf.name, "JSON 文件名不带化名")
+        cf = self.confirm_export_privacy("csv", ".csv")
+        csv_text = cf.read_text(encoding="utf-8-sig"); lines = [l for l in csv_text.splitlines() if l.strip()]; header = lines[0].split(",")
+        self.check("sessionId" not in header, "CSV 去除可读档案号列（sessionId）")
         for col in ("taskKey", "taskValidity", "pointerType", "pointerSamples", "samplingIntervalMs", "stimulusDurationMs", "isiActualMs", "extraJson"):
             self.check(col in header, "CSV 原始试次包含列 %s" % col)
         self.check(len(lines) == 1 + 60 + 40 + 16 + 12, "CSV 行数 = 1 表头 + 128 个正式试次（逐试次）")
-        self.check("v2" not in cf.name.lower() and "v3" in cf.name, "CSV 文件名带 v3")
-        self.clear_downloads(); self.click('[data-action="export-html"]')
-        hf = self.wait_download(".html", timeout=20)
-        self.check(hf.stat().st_size > 30000 and "SIMULATION" in hf.read_text(encoding="utf-8", errors="ignore"), "离线 HTML 导出含 v3 报告与 SIMULATION 声明")
+        self.check("v2" not in cf.name.lower() and "v3.0.1" in cf.name, "CSV 文件名版本 = v3.0.1")
+        for bad in ("CM3-", "档案编号", "D:\\", "C:\\", "/Users/", "file://"):
+            self.check(bad not in csv_text, "导出 CSV 不含 %s" % bad)
+        self.check("何清" not in cf.name, "CSV 文件名不带化名")
+        hf = self.confirm_export_privacy("html", ".html", timeout=25)
+        html_text = hf.read_text(encoding="utf-8", errors="ignore")
+        self.check(hf.stat().st_size > 30000 and "SIMULATION" in html_text, "离线 HTML 导出含 v3.0.1 报告与 SIMULATION 声明")
+        self.check("我需要去看医生吗？" in html_text and "先看这一页" in html_text, "离线 HTML 包含新的报告第一页")
+        for bad in ("档案编号", "CM3-", "D:\\", "C:\\", "/Users/", "file://"):
+            self.check(bad not in html_text, "离线 HTML 不含 %s" % bad)
+        self.check("何清" not in hf.name, "HTML 文件名不带化名")
         pdf = base64.b64decode(self.cdp.send("Page.printToPDF", {"printBackground": True, "preferCSSPageSize": True}, timeout=90)["data"])
         self.check(pdf[:5] == b"%PDF-" and len(pdf) > 20000, "打印 / PDF 输出有效 PDF 字节（%d bytes）" % len(pdf))
+        # 打印前同样必须经过隐私确认；取消不打印，确认后才调用 window.print
+        self.cdp.eval("window.__printCalls=0; window.print=function(){window.__printCalls=(window.__printCalls||0)+1;}; true")
+        self.click('[data-action="print-report"]')
+        self.wait_for("!!document.querySelector('#export-privacy-check')", 5, "打印前出现隐私确认")
+        self.check("打印" in self.cdp.eval("document.querySelector('#modal-root').innerText"), "打印前隐私确认标题含打印")
+        self.click('#modal-root [data-modal-action="cancel"]')
+        self.wait_for("!document.querySelector('#export-privacy-check')", 3, "取消打印隐私确认")
+        self.check(self.cdp.eval("window.__printCalls || 0") == 0, "取消打印确认不会调用打印")
+        self.confirm_export_privacy("print", None)
+        self.wait_for("(window.__printCalls || 0) === 1", 3, "确认打印后才调用 window.print")
+        self.check(True, "打印 / 保存 PDF 前已弹隐私确认且确认后调用打印")
+        time.sleep(0.6)
         # AI：明确勾选后成功
         self.check(cdp.eval("document.querySelector('#ai-enable').checked === false"), "AI 默认关闭（同意框未预先勾选）")
         self.check(cdp.eval("performance.getEntriesByType('resource').every(e => { try { return new URL(e.name).origin === location.origin; } catch (x) { return false; } })"), "报告页在明确启用 AI 前没有外部模型请求")
@@ -788,7 +981,7 @@ class V3E2E:
         last = MockUpstream.requests_log[-1]["body"]
         prompt = json.dumps(last, ensure_ascii=False)
         self.check("E2E隐私标记文字_v3" not in prompt and "collateralNote" not in prompt and "trials" not in prompt.split("system")[0], "AI 请求不含隐私自由文本/逐试次原始数据")
-        self.check("schemaVersion" in prompt and "3.0.0" in prompt and "dimensions" not in prompt, "AI 请求携带 v3 schemaVersion 3.0.0 且无 dimensions")
+        self.check("schemaVersion" in prompt and "3.0.1" in prompt and "dimensions" not in prompt, "AI 请求携带 v3 schemaVersion 3.0.1 且无 dimensions")
         # 坏 JSON 回退
         ai_before = self.state()["active"]["report"]["ai"].get("generatedAt")
         self.set_input("#ai-model", "mock-badjson")
@@ -829,6 +1022,7 @@ class V3E2E:
         self.assert_no_overflow("仅自评报告")
         self.screenshot("10-report-self-only.png", wait_ms=200)
         self.run_standard_flow()
+        self.run_timing_and_sart_faults()
         # E2E 浏览器错误列表
         errs_js = cdp.eval("window.__V3_E2E_ERRORS__ || []")
         self.check(len(errs_js) == 0, "整个浏览器流程无未捕获脚本错误")

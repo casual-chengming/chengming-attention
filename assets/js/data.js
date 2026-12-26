@@ -9,12 +9,13 @@
   'use strict';
   global.ADHDV2 = global.ADHDV2 || {};
 
-  const VERSION = '3.0.0';
+  const VERSION = '3.0.1';
   const STORAGE = { active: 'adhd.v3.active', history: 'adhd.v3.history', settings: 'adhd.v3.settings' };
   const LEGACY_STORAGE = { active: 'adhd.cm.active.v1', history: 'adhd.cm.history.v1' };
   const V2_STORAGE = { active: 'adhd.v2.active', history: 'adhd.v2.history', settings: 'adhd.v2.settings' };
-  const PROTOCOL_VERSION = 'v3-validity-1';
-  const RULES_VERSION = 'local-rules-3.0.0';
+  const PROTOCOL_VERSION = 'v3-validity-3.0.1';
+  const RULES_VERSION = 'local-rules-3.0.1';
+  const TIMING_LIMITS = { taskActiveMs: 15 * 60 * 1000, sessionActiveMs: 120 * 60 * 1000 };
 
   const LEGAL = {
     short: 'SIMULATION · 健康教育与自我观察工具 · 非医疗器械 · 非临床诊断 · 不卖课卖药',
@@ -97,15 +98,36 @@
   ];
 
   const ECOLOGY_FIELDS = [
-    { key: 'lateNights', label: '熬夜', hint: '比平时晚 1 小时以上才睡', unit: '次 / 7 天', max: 7, step: 1, quick: true },
-    { key: 'doomscroll', label: '刷视频 / 社交媒体失控', hint: '本想只看一会儿，结果停不下来', unit: '次 / 7 天', max: 21, step: 1, quick: true },
-    { key: 'callOverruns', label: '电话 / 聊天超时', hint: '本来只想聊几分钟，结果耽误了后面的安排', unit: '次 / 7 天', max: 21, step: 1, quick: false },
-    { key: 'lostOrForgot', label: '丢东西 / 忘约定', hint: '找不到常用物品、忘记答应的事或截止日期', unit: '次 / 7 天', max: 21, step: 1, quick: true },
-    { key: 'procrastination', label: '任务拖延', hint: '明知要做，却一直拖到比较晚才开始', unit: '次 / 7 天', max: 21, step: 1, quick: true },
-    { key: 'deadlineCrunch', label: '截止日卡点', hint: '直到截止前最后阶段才集中赶工', unit: '次 / 7 天', max: 14, step: 1, quick: false },
-    { key: 'exerciseDays', label: '运动天数', hint: '每次至少 20 分钟、稍微出汗的活动', unit: '天 / 7 天', max: 7, step: 1, quick: false },
-    { key: 'sleepVariabilityHours', label: '睡眠时长波动', hint: '过去 7 天里最长与最短睡眠的差值', unit: '小时', max: 12, step: 0.5, quick: true }
+    { key: 'lateNights', label: '熬夜', question: '过去 7 天，有几天比平时晚 1 小时以上才睡？', hint: '比如平时 23 点睡，次日 0 点半后才睡，算 1 天。', unit: '天 / 7 天', max: 7, step: 1, quick: true },
+    { key: 'doomscroll', label: '刷视频 / 社交媒体失控', question: '过去 7 天，大约有多少次本来只想刷一会儿却停不下来？', hint: '一次打开后不知不觉刷了很久，就算一次；不评判自控力。', unit: '次 / 7 天', max: 21, step: 1, quick: true },
+    { key: 'callOverruns', label: '电话 / 聊天超时', question: '过去 7 天，大约有多少次只想聊几分钟，结果聊超了、耽误了后面的安排？', hint: '朋友、同事或家人的聊天 / 消息都算。', unit: '次 / 7 天', max: 21, step: 1, quick: false },
+    { key: 'lostOrForgot', label: '丢东西 / 忘约定', question: '过去 7 天，大约有多少次找不到常用物品，或忘了答应的事、截止日期？', hint: '钥匙、手机、文件、约会或答应别人的小事都算。', unit: '次 / 7 天', max: 21, step: 1, quick: true },
+    { key: 'procrastination', label: '任务拖延', question: '过去 7 天，大约有多少次明知要做，却一直拖到比较晚才开始？', hint: '工作任务、学习、家务、回消息等都可以算。', unit: '次 / 7 天', max: 21, step: 1, quick: true },
+    { key: 'deadlineCrunch', label: '截止日卡点', question: '过去 7 天，大约有多少次直到截止前最后阶段才集中赶工？', hint: '作业、报告、工作交付或生活账务都算。', unit: '次 / 7 天', max: 14, step: 1, quick: false },
+    { key: 'exerciseDays', label: '运动天数', question: '过去 7 天，有几天做了至少 20 分钟、稍微出汗的运动？', hint: '快走、跑步、骑车、游泳、球类、力量训练等都可以。', unit: '天 / 7 天', max: 7, step: 1, quick: false },
+    { key: 'sleepVariabilityHours', label: '睡眠时长波动', question: '过去 7 天，最长和最短睡眠大概差几小时？', hint: '想不起来就按最接近的估计；例如平时 7 小时、某一晚 4 小时，差约 3 小时。', unit: '小时', max: 12, step: 0.5, quick: true }
   ];
+  const ECOLOGY_SCALES = {
+    lateNights: { values: [0, 1, 3, 5, 7], labels: ['没有', '1–2 天', '3–4 天', '5–6 天', '几乎每天'] },
+    doomscroll: { values: [0, 1, 4, 7, 10], labels: ['没有', '1–2 次', '3–5 次', '6–9 次', '10 次及以上'] },
+    callOverruns: { values: [0, 1, 4, 7, 10], labels: ['没有', '1–2 次', '3–5 次', '6–9 次', '10 次及以上'] },
+    lostOrForgot: { values: [0, 1, 4, 7, 10], labels: ['没有', '1–2 次', '3–5 次', '6–9 次', '10 次及以上'] },
+    procrastination: { values: [0, 1, 4, 7, 10], labels: ['没有', '1–2 次', '3–5 次', '6–9 次', '10 次及以上'] },
+    deadlineCrunch: { values: [0, 1, 4, 7, 10], labels: ['没有', '1–2 次', '3–5 次', '6–9 次', '10 次及以上'] },
+    exerciseDays: { values: [0, 1, 3, 5, 7], labels: ['0 天', '1–2 天', '3–4 天', '5–6 天', '7 天'] },
+    sleepVariabilityHours: { values: [0.5, 1.5, 2.5, 3.5, 5], labels: ['基本稳定（不到 1 小时）', '1–2 小时', '2–3 小时', '3–4 小时', '超过 4 小时'] }
+  };
+  function ecologyScaleIndex(key, value) {
+    const scale = ECOLOGY_SCALES[key]; if (!scale || value === null || value === undefined || value === '' || typeof value === 'boolean') return -1;
+    const n = Number(value); if (!Number.isFinite(n)) return -1;
+    if (key === 'sleepVariabilityHours') return n < 1 ? 0 : n < 2 ? 1 : n < 3 ? 2 : n < 4 ? 3 : 4;
+    if (key === 'lateNights' || key === 'exerciseDays') return n <= 0 ? 0 : n <= 2 ? 1 : n <= 4 ? 2 : n <= 6 ? 3 : 4;
+    return n <= 0 ? 0 : n <= 2 ? 1 : n <= 5 ? 2 : n <= 9 ? 3 : 4;
+  }
+  function ecologyLabel(key, value) {
+    const scale = ECOLOGY_SCALES[key]; const i = ecologyScaleIndex(key, value);
+    return scale && i >= 0 ? scale.labels[i] : '—';
+  }
   const ECOLOGY_MAP = {};
   ECOLOGY_FIELDS.forEach(function (f) { ECOLOGY_MAP[f.key] = f; });
 
@@ -294,8 +316,8 @@
       { question: '看到方形，应该？', options: ['点击或按空格', '停住不点'], answer: 1, explain: '方形是 No-Go：需要抑制点击，停住不点。' }
     ],
     sart: [
-      { question: '哪个数字出现时应该停住不点击？', options: ['数字 3', '数字 8', '所有数字'], answer: 0, explain: '只有数字 3 是 No-Go；看到 3 时停住不点。' },
-      { question: '除 3 以外的其他数字，应该？', options: ['点击或按空格', '停住不点'], answer: 0, explain: '其他数字都是 Go；看到后尽快点击或按空格。' }
+      { question: '看到数字 3 时，应该做什么？', options: ['完全停住：不按 J，也不点「点」按钮', '按 J 或点「点」按钮', '按空格键'], answer: 0, explain: '数字 3 是 No-Go：请完全停住，不按 J，也不点「点」；按空格也不是有效作答。' },
+      { question: '看到其他数字（如 2、7、8）时，应该怎么做？', options: ['按 J 或点下方「点」按钮', '按空格键', '完全停住'], answer: 0, explain: '其他数字都是 Go：按 J 或点专用「点」按钮。SART 不用空格；点击舞台也不算作答。' }
     ],
     flanker: [
       { question: '你应该判断哪个箭头？', options: ['正中间的箭头', '最左边的箭头', '两边箭头的多数方向'], answer: 0, explain: '只判断正中间那个箭头的方向，两侧箭头是干扰。' },
@@ -514,7 +536,8 @@
     FREQ_OPTIONS: FREQ_OPTIONS, IMPACT_OPTIONS: IMPACT_OPTIONS, ONSET_OPTIONS: ONSET_OPTIONS,
     DOMAINS: DOMAINS, DOMAIN_MAP: DOMAIN_MAP, QUESTIONS: QUESTIONS, QUESTION_MAP: QUESTION_MAP,
     QUICK_SYMPTOM_IDS: QUICK_SYMPTOM_IDS, IMPACT_SCENARIOS: IMPACT_SCENARIOS,
-    ECOLOGY_FIELDS: ECOLOGY_FIELDS, ECOLOGY_MAP: ECOLOGY_MAP, STRENGTH_OPTIONS: STRENGTH_OPTIONS,
+    ECOLOGY_FIELDS: ECOLOGY_FIELDS, ECOLOGY_MAP: ECOLOGY_MAP, ECOLOGY_SCALES: ECOLOGY_SCALES,
+    ecologyScaleIndex: ecologyScaleIndex, ecologyLabel: ecologyLabel, TIMING_LIMITS: TIMING_LIMITS, STRENGTH_OPTIONS: STRENGTH_OPTIONS,
     PRESTATE_DEFAULTS: PRESTATE_DEFAULTS, CAFFEINE_LABELS: CAFFEINE_LABELS, ENV_OPTIONS: ENV_OPTIONS,
     STATE_SCALE_VALUES: STATE_SCALE_VALUES, PRE_STATE_SCALES: PRE_STATE_SCALES, POST_STATE_SCALES: POST_STATE_SCALES,
     stateScaleIndex: stateScaleIndex, stateScaleLabel: stateScaleLabel,

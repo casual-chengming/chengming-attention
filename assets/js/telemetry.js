@@ -229,8 +229,8 @@
       this.pauseRequested = false; this.pauseReason = 'pause';
       this.timers = new Set(); this._responder = null; this._responderResolve = null;
       this._keyboard = false;
-      this.afterSwitchLeft = 0; this._hiddenAt = null; this._blurredAt = null; this._blurTimer = null;
-      this.context = { tabSwitches: 0, windowBlurs: 0, awayMs: 0, afterSwitchTrials: [] };
+      this.afterSwitchLeft = 0; this._hiddenFlag = !!document.hidden; this._blurFlag = false; this._awayActive = !!document.hidden; this._awayStart = document.hidden ? nowMs() : null; this._activePerfStart = document.hidden ? null : nowMs(); this._blurTimer = null; this._limitTimer = null;
+      this.context = { tabSwitches: 0, windowBlurs: 0, awayMs: 0, activeMs: 0, afterSwitchTrials: [] };
       this.trials = []; this.practiceTrials = []; this.trajectories = []; this.practiceCompleted = false;
       this.practiceAttempts = 0; this.practiceAccuracy = null; this.practiceGatePassed = false;
       this.ruleCheck = { passed: false, attempts: 0, failures: 0, questionCount: 0, passedAt: null };
@@ -250,13 +250,16 @@
         this.practiceGatePassed = resume.practiceGatePassed === true;
         this.ruleCheck = Object.assign({ passed: false, attempts: 0, failures: 0, questionCount: 0, passedAt: null }, resume.ruleCheck || {});
         this.attentionChecks = toArray(resume.attentionChecks).slice();
-        this.context = Object.assign({ tabSwitches: 0, windowBlurs: 0, awayMs: 0, afterSwitchTrials: [] }, resume.context || {});
+        this.context = Object.assign({ tabSwitches: 0, windowBlurs: 0, awayMs: 0, activeMs: 0, afterSwitchTrials: [] }, resume.context || {});
         this.startedAtMs = Date.parse(this.startedAt) || Date.now();
       } else {
         this.seed = this.opts.seed || Math.floor(Math.random() * 1000000000);
         this.plan = [];
       }
       if (!this.plan.length) this.plan = Data.makePlan(this.key, this.mode, this.seed);
+      this.context.activeMs = isNum(this.context.activeMs) ? Math.max(0, this.context.activeMs) : 0;
+      this.context.awayMs = isNum(this.context.awayMs) ? Math.max(0, this.context.awayMs) : 0;
+      this.earlyStop = null;
       this._renderShell();
       this.telemetry = new Telemetry(this.root);
       this._boundPointer = this._onPointerDown.bind(this);
@@ -271,6 +274,8 @@
       document.addEventListener('visibilitychange', this._boundVis);
       window.addEventListener('blur', this._boundBlur);
       window.addEventListener('focus', this._boundFocus);
+      const self = this;
+      this._limitTimer = setInterval(function () { try { self._enforceTimingLimit(); } catch (e) { /* abort controlled */ } }, 1000);
       this.onMount && this.onMount();
       this.start().catch(this._handleAsyncError.bind(this));
     }
@@ -313,6 +318,7 @@
       this.destroyed = true;
       this._rejectAllTimers();
       if (this._blurTimer) { clearTimeout(this._blurTimer); this._blurTimer = null; }
+      if (this._limitTimer) { clearInterval(this._limitTimer); this._limitTimer = null; }
       this.root.removeEventListener('pointerdown', this._boundPointer);
       this.root.removeEventListener('click', this._boundClick);
       window.removeEventListener('keydown', this._boundKey);
@@ -326,19 +332,43 @@
       this.leaving = true; this._cleanup();
     }
 
-    /* ---------- 注意力切换事件 ---------- */
+    /* ---------- 计时（单调时钟）与注意力切换（away 取并集） ---------- */
+    _timingActiveNow(now) { now = now === undefined ? nowMs() : now; return Math.max(0, this.context.activeMs || 0) + (this._activePerfStart !== null ? Math.max(0, now - this._activePerfStart) : 0); }
+    _timingAwayNow(now) { now = now === undefined ? nowMs() : now; return Math.max(0, this.context.awayMs || 0) + (this._awayActive && this._awayStart !== null ? Math.max(0, now - this._awayStart) : 0); }
+    _flushActive(now) { if (this._activePerfStart !== null) { this.context.activeMs = this._timingActiveNow(now); this._activePerfStart = null; } }
+    _setAwayState(desired) {
+      if (this.destroyed || this.leaving) return;
+      desired = !!desired; const now = nowMs();
+      if (desired && !this._awayActive) {
+        this._flushActive(now); this._awayActive = true; this._awayStart = now;
+      } else if (!desired && this._awayActive) {
+        this.context.awayMs = this._timingAwayNow(now); this._awayActive = false; this._awayStart = null;
+        this.afterSwitchLeft = 3;
+        if (this.phase === 'main' || this.phase === 'practice') this._persistDraft();
+        this._activePerfStart = now;
+      }
+    }
+    _enforceTimingLimit() {
+      if (this.destroyed || this.leaving) return;
+      const now = nowMs(); const active = this._timingActiveNow(now); const lim = Data.TIMING_LIMITS || {};
+      let code = null, reason = '';
+      if (isNum(lim.taskActiveMs) && active > lim.taskActiveMs) {
+        code = 'task_time_limit'; reason = '本任务有效作答时间已超过 ' + Math.round(lim.taskActiveMs / 60000) + ' 分钟，系统已中止并标记为需重测。请休息后再开始；不要长时间把任务页面挂在后台。';
+      } else if (isNum(lim.sessionActiveMs) && (isNum(this.opts.sessionActiveBefore) ? this.opts.sessionActiveBefore : 0) + active > lim.sessionActiveMs) {
+        code = 'session_time_limit'; reason = '本次会话的有效作答时间已超过 ' + Math.round(lim.sessionActiveMs / 60000) + ' 分钟，系统已中止当前任务并标记为需重测。请改天在状态较稳定时重新开始。';
+      }
+      if (!code) return;
+      this.earlyStop = { code: code, reason: reason, atTrial: this.trials.length, at: new Date().toISOString() };
+      this.phase = 'done'; this._complete(); throw abortError();
+    }
     _onVisibility() {
       if (this.destroyed || this.phase === 'done') return;
       if (document.hidden) {
         if (this._blurTimer) { clearTimeout(this._blurTimer); this._blurTimer = null; }
-        if (this._hiddenAt === null) this._hiddenAt = nowMs();
-      } else if (this._hiddenAt !== null) {
-        const away = Math.max(0, nowMs() - this._hiddenAt);
-        this._hiddenAt = null;
-        this.context.tabSwitches += 1;
-        this.context.awayMs += away;
-        this.afterSwitchLeft = 3;
-        if (this.phase === 'main' || this.phase === 'practice') this._persistDraft();
+        this._hiddenFlag = true; this._setAwayState(true);
+      } else if (this._hiddenFlag) {
+        this._hiddenFlag = false; this.context.tabSwitches += 1;
+        this._setAwayState(this._blurFlag);
       }
     }
     _onBlur() {
@@ -346,20 +376,14 @@
       if (this._blurTimer) clearTimeout(this._blurTimer);
       this._blurTimer = setTimeout(() => {
         this._blurTimer = null;
-        if (this.destroyed || document.hidden) return;
-        this._blurredAt = nowMs();
-        this.context.windowBlurs += 1;
+        if (this.destroyed || document.hidden || this._blurFlag) return;
+        this._blurFlag = true; this.context.windowBlurs += 1; this._setAwayState(true);
       }, 90);
     }
     _onFocus() {
       if (this.destroyed || this.phase === 'done') return;
       if (this._blurTimer) { clearTimeout(this._blurTimer); this._blurTimer = null; }
-      if (this._blurredAt !== null) {
-        this.context.awayMs += Math.max(0, nowMs() - this._blurredAt);
-        this._blurredAt = null;
-        this.afterSwitchLeft = 3;
-        if (this.phase === 'main' || this.phase === 'practice') this._persistDraft();
-      }
+      if (this._blurFlag) { this._blurFlag = false; this._setAwayState(this._hiddenFlag); }
     }
 
     /* ---------- 渲染壳层 ---------- */
@@ -493,9 +517,13 @@
         updatedAt: new Date().toISOString(), practiceCompleted: this.practiceCompleted,
         practiceAttempts: this.practiceAttempts, practiceAccuracy: this.practiceAccuracy, practiceGatePassed: this.practiceGatePassed,
         ruleCheck: Object.assign({}, this.ruleCheck), attentionChecks: this.attentionChecks.map(function (x) { return Object.assign({}, x); }),
-        protocolVersion: Data.PROTOCOL_VERSION || 'v3-validity-1',
+        protocolVersion: Data.PROTOCOL_VERSION || 'v3-validity-3.0.1',
         trials: this.trials.slice(), trajectories: this.trajectories.slice(0, 3),
-        context: Object.assign({}, this.context, { afterSwitchTrials: this.trials.map(function (t, i) { return t.afterSwitch ? i + 1 : null; }).filter(function (v) { return v !== null; }) }),
+        context: Object.assign({}, this.context, {
+          activeMs: Math.round(this._timingActiveNow()), awayMs: Math.round(this._timingAwayNow()), spanMs: Math.round(Math.max(0, Date.now() - this.startedAtMs)), pausedMs: Math.round(Math.max(0, Math.max(0, Date.now() - this.startedAtMs) - this._timingActiveNow() - this._timingAwayNow())),
+          afterSwitchTrials: this.trials.map(function (t, i) { return t.afterSwitch ? i + 1 : null; }).filter(function (v) { return v !== null; })
+        }),
+        earlyStop: this.earlyStop ? Object.assign({}, this.earlyStop) : null,
         durationMs: Math.max(0, Date.now() - this.startedAtMs)
       };
     }
@@ -533,6 +561,10 @@
       this.handleKey && this.handleKey(e);
     }
     async onOverlayAction(action) {
+      if (action === 'fail-exit') {
+        this.earlyStop = { code: 'practice_gate_failed', reason: 'SART 练习连续 4 轮未达到进入正式的门槛（至少 8/10 正确、2 个 No-Go 至少正确抑制 1 次、连续 4 次正确且含正确抑制）。没有进入正式测试；本次任务标记为无效 / 需重测。', atTrial: this.trials.length, at: new Date().toISOString() };
+        this.phase = 'done'; this._complete(); return;
+      }
       if (action === 'leave') { this._leave('exit'); return; }
       if (action === 'practice') { await this.runPractice(); return; }
       if (action === 'main') {
@@ -697,7 +729,10 @@
         if (this.phase === 'done' || this.trials.length >= this.plan.length) { this._complete(); return; }
         if (this.pauseRequested) { this._leave(this.pauseReason); return; }
         this._complete();
-      } catch (err) { if (!isAbort(err)) throw err; }
+      } catch (err) {
+        if (!isAbort(err)) throw err;
+        if (this.earlyStop) { this.phase = 'done'; this._complete(); }
+      }
     }
     async _runLoop(plan, isPractice) {
       let start = isPractice ? 0 : this.trials.length;
@@ -742,6 +777,10 @@
           }
           this._persistDraft();
           this.updateProgress('正式测试', this.trials.length, plan.length, this.progressNote ? this.progressNote() : '已完成 ' + this.trials.length + ' / ' + plan.length + ' 个正式试次。');
+        }
+        if (!isPractice && typeof this.checkEarlyStop === 'function') {
+          const early = this.checkEarlyStop();
+          if (early) { this.earlyStop = early; this._persistDraft(); throw abortError(); }
         }
         if (this.pauseRequested && !(!isPractice && i === plan.length - 1)) { this._leave(this.pauseReason); throw abortError(); }
         if (i < plan.length - 1) {

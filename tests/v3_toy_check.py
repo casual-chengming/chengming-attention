@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""v3.0.0 静态构建 / Toy 验收（真实 Edge + CDP，手机视口，触摸 PointerEvent）。
+"""v3.0.1 静态构建 / Toy 验收（真实 Edge + CDP，手机视口，触摸 PointerEvent）。
 - build/toy：只含 index.html + assets；位于子路径；默认短版、无 AI、无外链 / 外部请求；
   手机视口完成快速版全流程（实际触摸型 PointerEvent），localStorage、报告、JSON/CSV、PDF、返回首页；
   另在同源 iframe + sandbox 中验证：隐藏导出/打印按钮并显示“完整导出请使用桌面完整版”。
@@ -149,6 +149,17 @@ class ToyHarness:
     def screenshot(self, name, full=False, wait_ms=100):
         return self.h.screenshot(name, full=full, wait_ms=wait_ms)
 
+    def export_confirm(self, action, suffix):
+        self.clear_downloads()
+        self.h.click('[data-action="%s"]' % action)
+        self.wait_for("!!document.querySelector('#export-privacy-check')", 5, "Toy 导出隐私确认")
+        self.check(self.cdp_eval("document.querySelector('#export-privacy-check').checked === false"), "Toy 导出隐私确认默认未勾选")
+        self.check(self.cdp_eval('document.querySelector(\'#modal-root [data-modal-action="confirm"]\').disabled === true'), "Toy 未勾选隐私确认时不能导出")
+        self.cdp_eval("document.querySelector('#export-privacy-check').click(); true")
+        self.wait_for('!document.querySelector(\'#modal-root [data-modal-action="confirm"]\').disabled', 2, "Toy 勾选后导出按钮可用")
+        self.h.click('#modal-root [data-modal-action="confirm"]')
+        return self.wait_download(suffix)
+
     def run(self):
         cdp = self.cdp; h = self.h
         print("\n[Toy 1] 手机端首页 / 默认短版 / 无 AI / 无外链")
@@ -200,12 +211,11 @@ class ToyHarness:
         self.check(cdp.eval("performance.getEntriesByType('resource').every(e => {try{return new URL(e.name).origin===location.origin}catch(x){return false;}})"), "Toy 完整流程后资源仍全部同源，无外部请求")
 
         print("\n[Toy 3] Toy 手机端导出 / 打印 / 返回")
-        self.clear_downloads(); h.click('[data-action="export-json"]')
-        jf = self.wait_download(".json"); ej = json.loads(jf.read_text(encoding="utf-8"))
-        self.check(ej.get("schemaVersion") == "3.0.0" and ej.get("record", {}).get("id", "").startswith("CM3-"), "Toy 可导出 JSON（新会话 CM3- 前缀，schemaVersion 3.0.0）")
+        jf = self.export_confirm("export-json", ".json"); ej_text = jf.read_text(encoding="utf-8"); ej = json.loads(ej_text)
+        self.check(ej.get("schemaVersion") == "3.0.1" and "id" not in ej.get("record", {}) and "profileKey" not in ej.get("record", {}), "Toy 可导出 JSON（schemaVersion 3.0.1，去除档案 ID / profileKey）")
+        self.check("CM3-" not in ej_text and "档案编号" not in ej_text, "Toy JSON 不出现可读档案号")
         self.check(len(ej["record"]["tasks"]["sart"]["trials"]) == 60 and "micro" in ej["record"]["tasks"]["sart"]["trials"][0], "Toy JSON 含原始试次 / micro")
-        self.clear_downloads(); h.click('[data-action="export-csv"]')
-        cf = self.wait_download(".csv"); lines = cf.read_text(encoding="utf-8-sig").splitlines()
+        cf = self.export_confirm("export-csv", ".csv"); lines = cf.read_text(encoding="utf-8-sig").splitlines()
         self.check(len(lines) == 1 + 60 + 40 + 16 + 12 and "pointerSamples" in lines[0] and "samplingIntervalMs" in lines[0], "Toy 可导出 CSV 原始试次（128 行 + 表头）")
         pdf = base64.b64decode(cdp.send("Page.printToPDF", {"printBackground": True, "preferCSSPageSize": True}, timeout=90)["data"])
         self.check(pdf[:5] == b"%PDF-" and len(pdf) > 20000, "Toy 报告可打印 / 保存 PDF（%d bytes）" % len(pdf))

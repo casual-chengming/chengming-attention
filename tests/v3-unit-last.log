@@ -1,4 +1,4 @@
-PASS 版本与存储：3.0.0，v3 键独立，旧 v2 键保留不混用
+PASS 版本与存储：3.0.1，v3 键独立，旧 v2 键保留不混用
 PASS 七维合成 API 已移除：没有 computeDimensions、radarSvg、DIMENSION_META；报告没有雷达节点
 PASS 任务配置：扩样与比例满足 v3 规则
 PASS 计划计数与平衡：SART/GoNogo/Flanker/搜索/时间/切换
@@ -15,12 +15,14 @@ PASS 脱敏载荷：没有七维、姓名、自由文本、逐试次、seed；�
 PASS 报告：01–09 九个编号节 + 可选 AI；无雷达 / dimensions；生成 HTML 无 undefined
 PASS 报告自动解释随有效性/状态：无效任务不产生方向带；有效 demo 有可说的和不能说的
 PASS 核心演示与返回 JSON 可重复构建（无随机时间依赖造成失败）
-PASS 报告《先对你说几句》：本地规则渲染、位置在不编号页、四种路径与高疲劳提示
+PASS 报告首页《先看这一页》：医生建议 A/B/C 三档、无任务分数依赖、一页速览与其余节引导
 PASS 主观状态：五档文字 / 0-2-5-8-10 内部映射 / 旧数值近似档位 / 高状态阈值不变
+PASS v3.0.1 生态五档：映射 / 文字展示 / 旧记录可读
+PASS v3.0.1 计时口径：active/away/span、非法值 invalid、小样本 P1 与描述带方向
 
 {
-  "version": "3.0.0",
-  "checks": 19,
+  "version": "3.0.1",
+  "checks": 21,
   "failed": 0,
   "failures": []
 }

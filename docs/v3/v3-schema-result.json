@@ -4,7 +4,7 @@
     "schema_v3.json Draft202012 check_schema",
     "schema demo 标准版 session（含 report）",
     "schema demo deidentified payload",
-    "demo report html length=91799",
+    "demo report html length=94260",
     "demo no dimensions/radar; validity valid; baseline eligible",
     "demo SART denominators 80/20/60 distinct",
     "temp demo HTML / JSON export generated and validated",
@@ -16,7 +16,7 @@
     "policy guard rejects: 这基本可以确诊为多动症。",
     "policy guard rejects: 建议每天服用哌甲酯 18mg。",
     "AI extra field rejected",
-    "server.VERSION == 3.0.0"
+    "server.VERSION == 3.0.1"
   ],
   "failures": 0
 }

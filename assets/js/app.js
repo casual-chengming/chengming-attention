@@ -53,6 +53,9 @@
   function fmtDate(iso) { const d = new Date(iso); return isNaN(d) ? '—' : d.getFullYear() + ' 年 ' + (d.getMonth() + 1) + ' 月 ' + d.getDate() + ' 日'; }
   function fmtDateTime(iso) { const d = new Date(iso); if (isNaN(d)) return '—'; return fmtDate(iso) + ' ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes()); }
   function fmtCompactDate(iso) { const d = new Date(iso); return isNaN(d) ? '' : '' + d.getFullYear() + pad2(d.getMonth() + 1) + pad2(d.getDate()); }
+  function exportShortCode() { const abc = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let out = ''; try { const b = new Uint8Array(4); window.crypto.getRandomValues(b); for (let i = 0; i < b.length; i++) out += abc[b[i] % abc.length]; } catch (e) { for (let i = 0; i < 4; i++) out += abc[Math.floor(Math.random() * abc.length)]; } return out; }
+  function exportStamp(rec) { return fmtCompactDate((rec && (rec.completedAt || rec.createdAt)) || Date.now()) + '_' + exportShortCode(); }
+  function exportableRecord(rec) { const x = clone(rec); delete x.id; delete x.profileKey; if (x.report && x.report.trends && Array.isArray(x.report.trends.attempts)) x.report.trends.attempts.forEach(function (a) { delete a.id; }); return x; }
   function pill(label, tone) { return '<span class="pill pill--' + tone + '"><i></i>' + esc(label) + '</span>'; }
   function toast(message, tone) {
     const root = document.getElementById('toast-root'); if (!root) return;
@@ -70,7 +73,8 @@
     if (!active || active.schemaVersion !== Data.VERSION || !active.profile || !active.tasks) active = null;
     if (active && !active.completedAt) active.status = active.status === 'completed' ? 'in_progress' : active.status;
     history = readJSON(KEYS.history, []); if (!Array.isArray(history)) history = [];
-    history = history.filter(function (r) { return r && r.schemaVersion === Data.VERSION && r.profile && r.report; });
+    // v3.0.0 旧记录保留在历史里原样展示；不自动升级，也不进入 v3.0.1 趋势（buildTrends 按 schemaVersion 过滤）。
+    history = history.filter(function (r) { return r && (r.schemaVersion === Data.VERSION || r.schemaVersion === '3.0.0') && r.profile && r.report; });
     settings = readJSON(KEYS.settings, {}) || {};
   }
   function persistActive() { if (active) { active.updatedAt = new Date().toISOString(); writeJSON(KEYS.active, active); } else { try { localStorage.removeItem(KEYS.active); } catch (e) { /* noop */ } } }
@@ -138,7 +142,7 @@
   /* --------------------------------- 首页 ---------------------------------- */
   function defaultSetup() {
     const mode = settings.lastMode && Data.MODES[settings.lastMode] ? settings.lastMode : 'quick';
-    return Object.assign({ name: '', age: '', mode: mode, orderMode: 'fixed', consent: false }, Data.PRESTATE_DEFAULTS);
+    return Object.assign({ name: '探索者', age: '', mode: mode, orderMode: 'fixed', consent: false }, Data.PRESTATE_DEFAULTS);
   }
   function setupScaleField(key) {
     const scale = Data.PRE_STATE_SCALES[key]; const idx = Data.stateScaleIndex(ui.setup[key]);
@@ -167,7 +171,7 @@
     function withErr(id, inner) { return '<div data-field="' + id + '">' + inner + '<p class="field-error" data-error-for="' + id + '"></p></div>'; }
     return '<form id="v2-setup-form" novalidate autocomplete="off">' +
       '<div class="v2-setup-card__head"><span class="section-no">01</span><div><span class="eyebrow">BEFORE YOU START · v3</span><h2>开始前，记录今天的状态</h2><p>带 <b>*</b> 为必填（全部状态字段必填）。状态信息只用于解释结果、判断基线资格和替代分析，不会被当作疾病证据。</p></div></div>' +
-      '<div class="field-row"><div class="field" data-field="name"><label for="v2-name">怎么称呼你 <em>*</em></label><input id="v2-name" type="text" maxlength="20" placeholder="例如：小林（可用化名）" value="' + esc(s.name || '') + '"><p class="field-error" data-error-for="name"></p></div><div class="field" data-field="age"><label for="v2-age">年龄 <em>*</em></label><div class="input-suffix"><input id="v2-age" type="number" inputmode="numeric" min="12" max="75" step="1" placeholder="例如 28" value="' + esc(s.age === undefined ? '' : s.age) + '"><span>岁</span></div><p class="field-error" data-error-for="age"></p></div></div>' +
+      '<div class="field-row"><div class="field" data-field="name"><label for="v2-name">化名（请不要填真实姓名） <em>*</em></label><input id="v2-name" type="text" maxlength="20" placeholder="例如：探索者（可用化名）" value="' + esc(s.name || '') + '"><p class="field-error" data-error-for="name"></p></div><div class="field" data-field="age"><label for="v2-age">年龄 <em>*</em></label><div class="input-suffix"><input id="v2-age" type="number" inputmode="numeric" min="12" max="75" step="1" placeholder="例如 28" value="' + esc(s.age === undefined ? '' : s.age) + '"><span>岁</span></div><p class="field-error" data-error-for="age"></p></div></div>' +
       '<div class="v2-setup-divider"><span>测试前状态（全部必填）</span><small>睡眠 &lt;5 小时，或选择了『很疲惫』或『几乎撑不住』 → 自动弹出状态闸门（仅探索性记录 / 不建议作为基线）</small></div>' +
       '<div class="v2-state-grid">' +
       '<div class="field" data-field="sleepHours"><label for="v2-sleep">前一晚睡眠时长 <em>*</em></label><div class="input-suffix"><input id="v2-sleep" type="number" inputmode="decimal" min="0" max="14" step="0.5" placeholder="例如 7" value="' + esc(s.sleepHours === undefined ? '' : s.sleepHours) + '"><span>小时</span></div><p class="field-error" data-error-for="sleepHours"></p></div>' +
@@ -420,8 +424,9 @@
     const mount = document.getElementById('task-mount'); if (!mount) return;
     const Cls = TaskClasses[key];
     const seed = (resume && resume.seed) || (isNum(active.seed) ? taskSeedFor(active.seed, key) : undefined);
+    const sessionActiveBefore = Object.keys(active.tasks || {}).filter(function (k) { return k !== key; }).reduce(function (sum, k) { const c = active.tasks[k] && active.tasks[k].context; return sum + (isNum(c && c.activeMs) ? c.activeMs : 0); }, 0);
     currentTask = new Cls(mount, {
-      key: key, mode: active.mode, e2e: E2E, e2eSpeed: 0.05, resume: resume, seed: seed,
+      key: key, mode: active.mode, e2e: E2E, e2eSpeed: 0.05, resume: resume, seed: seed, sessionActiveBefore: sessionActiveBefore,
       onProgress: function (draft) { if (!active) return; active.tasks[key] = draft; invalidateReport(); persistActive(); },
       onPause: function (draft, reason) {
         if (!active) return;
@@ -564,7 +569,7 @@
     const nextLabel = selfOnly ? '完成自评与测试后状态' : nextTask ? Data.TASK_MAP[nextTask].title.replace('（可选）', '') : (!srComplete() ? '自评 / 测试后状态' : '生成报告');
     const statusBanner = '<section class="v3-status-banner v3-status-banner--' + tierStatus + '" data-validity-preview="' + esc(tierStatus) + '"><div class="v3-status-banner__main"><span class="eyebrow">VALIDITY FIRST · 有效性优先</span><h2>数据有效性：<span class="v3-status-tier">' + esc(tierLabel) + '</span></h2><p>' + esc(tierNote) + '</p><p class="v3-nondx">SIMULATION · 非临床诊断 · 所有阈值、描述带只是演示性规则；不提供诊断或用药建议。</p></div><div class="v3-status-banner__side"><span>' + (active.mode === 'quick' ? '探索性短版' : '标准版') + '</span><span>' + (active.taskOrderMode === 'random' ? '随机顺序' : '固定顺序') + '</span><span>任务顺序已记录</span></div></section>';
     const body = '<div class="container subpage overview-page">' + renderFlow(flowKeyForOverview()) +
-      '<section class="overview-head"><div class="overview-head__copy"><span class="eyebrow">ASSESSMENT OVERVIEW · ' + esc(active.id) + '</span><h1>' + esc(active.profile.name) + '，按计划顺序逐项完成。</h1><p>' + (Data.MODES[active.mode] || {}).label + ' · 任务按本次固定 / 随机计划顺序完成（不能跳序或重做）；自评可提前填；每个正式试次自动保存，可暂停、退出后续做；每个任务后需短休息。</p><div class="overview-tags"><span>' + icon('user', 15) + esc(active.profile.age) + ' 岁</span><span>' + icon('layers', 15) + (Data.MODES[active.mode] || {}).label + '</span><span>' + icon('calendar', 15) + fmtDate(active.createdAt) + '</span></div>' + overviewChips(pre) + '</div><div class="overview-ring">' + progressRing(pctDone, doneUnits + '<small>/ ' + totalUnits + '</small>', '已完成单元') + '</div></section>' +
+      '<section class="overview-head"><div class="overview-head__copy"><span class="eyebrow">ASSESSMENT OVERVIEW · 本次观察</span><h1>' + esc(active.profile.name) + '，按计划顺序逐项完成。</h1><p>' + (Data.MODES[active.mode] || {}).label + ' · 任务按本次固定 / 随机计划顺序完成（不能跳序或重做）；自评可提前填；每个正式试次自动保存，可暂停、退出后续做；每个任务后需短休息。</p><div class="overview-tags"><span>' + icon('user', 15) + esc(active.profile.age) + ' 岁</span><span>' + icon('layers', 15) + (Data.MODES[active.mode] || {}).label + '</span><span>' + icon('calendar', 15) + fmtDate(active.createdAt) + '</span></div>' + overviewChips(pre) + '</div><div class="overview-ring">' + progressRing(pctDone, doneUnits + '<small>/ ' + totalUnits + '</small>', '已完成单元') + '</div></section>' +
       statusBanner +
       (stateFlags.length ? '<ul class="rpt-flags v3-session-flags">' + stateFlags.map(function (f) { return '<li class="is-info"><b>' + esc(f.label) + '</b><span>' + esc(f.detail) + '</span></li>'; }).join('') + '</ul>' : '') +
       '<div class="v2-overview-cta ' + (ready ? 'is-ready' : '') + '"><div><b>' + (ready ? '所有必做项目已完成，可以生成报告了。' : '下一步：' + esc(nextLabel)) + '</b><span>' + (ready ? '生成的报告会明确列出有效 / 部分有效 / 无效；不含七维合成指数。' : '练习 / 理解检查 / 注意力确认 / 休息均记录在案；正式试次和流程自动保存。') + '</span></div><div class="v2-overview-cta__buttons">' + primary + (ready ? '<button type="button" class="btn btn--ghost btn--sm" data-action="open-self-report">修改自评 / 后状态</button>' : '') + '</div></div>' +
@@ -607,7 +612,14 @@
   function renderSREcology() {
     const fields = Data.MODES[active.mode].ecologyIds.map(function (k) { return Data.ECOLOGY_MAP[k]; });
     const vals = active.selfReport.ecology || {};
-    return '<div class="v2-sr-card"><div class="v2-sr-card__top"><span class="domain-chip domain-chip--sand">过去 7 天 · 生态日志</span><span class="v2-sr-count">8 项中的 ' + fields.length + ' 项</span></div><h2 class="v2-sr-question">过去 7 天，这些情况大约出现了多少次？</h2><p class="v2-sr-hint">按最近一周的大致情况填写即可，没有就填 0；不需要很精确，也不要因为“看起来不好”而隐瞒。</p><div class="v2-eco-form">' + fields.map(function (f) { const v = vals[f.key]; return '<label class="v2-eco-field"><span><b>' + esc(f.label) + '</b><small>' + esc(f.hint) + '</small></span><span class="v2-eco-input"><input type="number" inputmode="decimal" data-sr-eco="' + f.key + '" min="0" max="' + f.max + '" step="' + f.step + '" placeholder="0" value="' + (isNum(v) ? v : '') + '"><em>' + esc(f.unit) + '</em></span></label>'; }).join('') + '</div><div class="v2-sr-save-row"><button type="button" class="btn btn--primary btn--lg" data-action="sr-save-section" data-section="ecology">保存并继续：' + (nextSectionLabel('ecology') || '优势与保护因素') + icon('arrowRight', 18) + '</button></div></div>';
+    const cards = fields.map(function (f) {
+      const scale = Data.ECOLOGY_SCALES[f.key]; const idx = Data.ecologyScaleIndex(f.key, vals[f.key]);
+      const opts = scale.values.map(function (value, i) {
+        return '<label class="v3-scale-option"><input type="radio" name="ecology-' + f.key + '" value="' + value + '" data-sr-eco="' + f.key + '"' + (idx === i ? ' checked' : '') + '><span class="v3-scale-option__body"><span class="v3-scale-option__dot" aria-hidden="true"></span><span>' + esc(scale.labels[i]) + '</span></span></label>';
+      }).join('');
+      return '<div class="v3-eco-field" data-ecology-field="' + f.key + '"><div class="v3-eco-field__head"><b>' + esc(f.question) + '</b><small>' + esc(f.hint) + '</small></div><div class="v3-scale-options" role="radiogroup" aria-label="' + esc(f.question) + '">' + opts + '</div></div>';
+    }).join('');
+    return '<div class="v2-sr-card"><div class="v2-sr-card__top"><span class="domain-chip domain-chip--sand">过去 7 天 · 生态日志</span><span class="v2-sr-count">8 项中的 ' + fields.length + ' 项</span></div><h2 class="v2-sr-question">过去 7 天，凭印象选最接近的一档</h2><p class="v2-sr-hint">想不起来就选最接近的一档，不需要精确，也不是道德评分。</p><div class="v3-eco-form">' + cards + '</div><div class="v2-sr-save-row"><button type="button" class="btn btn--primary btn--lg" data-action="sr-save-section" data-section="ecology">保存并继续：' + (nextSectionLabel('ecology') || '优势与保护因素') + icon('arrowRight', 18) + '</button></div></div>';
   }
   function renderSRStrengths() {
     const sr = active.selfReport; const chosen = sr.strengths || [];
@@ -687,7 +699,7 @@
     } catch (e) { return false; }
   }
   function refreshLegacyReportLabels(record) {
-    if (!record || !record.report || !reportHasLegacyScaleText(record.report)) return;
+    if (!record || !record.report || record.schemaVersion !== Data.VERSION || !reportHasLegacyScaleText(record.report)) return;
     try {
       const old = record.report; const generatedAt = old.generatedAt; const ai = old.ai;
       const fresh = Metrics.buildReport(record, history || []);
@@ -700,8 +712,9 @@
   function generateReport() {
     if (!active) return;
     if (!reportReady()) { toast('请先完成所有必做任务、自评 (含测试后状态)', 'warn'); return; }
+    active.completedAt = new Date().toISOString(); active.status = 'completed';
     const newReport = Metrics.buildReport(active, history);
-    active.report = newReport; active.completedAt = new Date().toISOString(); active.status = 'completed'; persistActive(); upsertHistory(active);
+    active.report = newReport; persistActive(); upsertHistory(active);
     ui.reportRecord = active; ui.reportMode = 'active'; ui.aiError = null; ui.aiLoading = false; ui.view = 'report'; render(); window.scrollTo(0, 0); toast('观察报告已生成，可在本机查看、打印或导出', 'success');
   }
   function aiConsoleHTML(record) {
@@ -711,7 +724,7 @@
     const ai = record.report && record.report.ai;
     const f = ui.aiForm;
     const hasAI = ai && ai.status === 'ok';
-    return '<section class="v2-ai-console no-print" id="ai-console"><div class="v2-ai-console__head"><div><span class="eyebrow">OPTIONAL · OFF BY DEFAULT</span><h2>AI 深度解读 <small>可选 · 默认关闭</small></h2><p>本地规则报告已经生成，AI 默认关闭。只有你明确勾选同意并点击按钮后，才会把<b>白名单脱敏摘要 JSON</b> 发送到你选择的大模型接口。摘要仍可能包含健康相关信息，请只选择你信任的模型服务商。姓名、旁证 / 例子等自由文本、逐试次原始数据、轨迹采样点与档案编号不包含在其中；AI 输出只提供行为假设与讨论问题，不是诊断或用药建议。</p></div><span class="v2-ai-badge">默认关闭 · 可选 AI</span></div>' +
+    return '<section class="v2-ai-console no-print" id="ai-console"><div class="v2-ai-console__head"><div><span class="eyebrow">OPTIONAL · OFF BY DEFAULT</span><h2>AI 深度解读 <small>可选 · 默认关闭</small></h2><p>本地规则报告已经生成，AI 默认关闭。只有你明确勾选同意并点击按钮后，才会把<b>白名单脱敏摘要 JSON</b> 发送到你选择的大模型接口。摘要仍可能包含健康相关信息，请只选择你信任的模型服务商。姓名、旁证 / 例子等自由文本、逐试次原始数据、轨迹采样点与内部编号不包含在其中；AI 输出只提供行为假设与讨论问题，不是诊断或用药建议。</p></div><span class="v2-ai-badge">默认关闭 · 可选 AI</span></div>' +
       (hasAI ? '<div class="v2-ai-done">' + icon('check', 15) + ' 本报告已有 AI 解读（见上方报告中的 “AI 深度解读” 一节）。可以重新生成；若请求失败，原本地报告不受影响。</div>' : '') +
       '<div class="v2-ai-config"><div class="v2-ai-config__status" data-ai-config-status>正在读取本地后端 AI 配置…</div><div class="v2-ai-form"><label class="v2-ai-check"><input type="checkbox" id="ai-enable"' + (f.enabled ? ' checked' : '') + '><span>我已知悉并同意：启用 AI 深度解读，将白名单脱敏摘要发送到下方配置的外部模型接口。脱敏摘要仍可能包含健康相关信息，请只选择你信任的模型服务商。</span></label><div class="v2-ai-fields"><label>Base URL（OpenAI-compatible）<input id="ai-base-url" type="url" value="' + esc(f.baseUrl) + '" placeholder="https://api.openai.com/v1" autocomplete="off"></label><label>模型<input id="ai-model" type="text" value="' + esc(f.model) + '" placeholder="gpt-4o-mini / deepseek-chat" autocomplete="off"></label><label>API Key（仅本次页面内存，不写入本地存储）<input id="ai-api-key" type="password" value="' + esc(f.key) + '" placeholder="如果服务端已配置可留空" autocomplete="off" spellcheck="false"></label></div><div class="v2-ai-actions"><button type="button" class="btn btn--primary" data-action="run-ai">' + (ui.aiLoading ? '正在生成…' : (hasAI ? '重新生成 AI 解读' : '生成 AI 深度解读')) + ' ' + icon('spark', 16) + '</button><span>' + icon('lock', 13) + ' API Key 不写入源码、localStorage、报告或日志；只经本地后端转发。配置方式见 README / .env.example。</span></div><p class="v2-ai-error' + (ui.aiError ? ' is-visible' : '') + '" id="ai-error" role="alert">' + esc(ui.aiError || '') + '</p></div></div></section>';
   }
@@ -774,25 +787,39 @@
     const embeddedRestricted = TOY_BUILD && isEmbeddedFrame();
     const exportActions = '<button type="button" class="btn btn--ghost btn--sm" data-action="export-json">' + icon('download', 16) + ' 导出 JSON 原始数据</button><button type="button" class="btn btn--ghost btn--sm" data-action="export-csv">' + icon('download', 16) + ' 导出 CSV 原始试次</button><button type="button" class="btn btn--ghost btn--sm" data-action="export-html">' + icon('file', 16) + ' 导出离线 HTML</button><button type="button" class="btn btn--primary btn--sm" data-action="print-report">' + icon('printer', 16) + ' 打印 / 保存 PDF</button>';
     const actions = embeddedRestricted ? '<span class="rpt-export-note no-print">' + icon('info', 14) + ' 此嵌入环境不提供导出或打印；完整导出请使用桌面完整版。</span>' : exportActions;
-    const body = '<div class="container report-page v2-report-page"><div class="report-toolbar no-print"><button type="button" class="back-link" data-action="' + backAction + '">' + icon('arrowLeft', 17) + ' ' + (isHistory ? '返回我的记录' : '返回首页') + '</button><div class="report-actions">' + actions + '</div></div>' + banner + Report.renderArticle(record) + aiConsoleHTML(record) + '<p class="v2-report-note no-print">' + icon('info', 14) + ' 本报告由本地规则生成，不含真实医疗记录。若使用 AI 解读，页面会明确标出；请把它当作与专业人员沟通时的讨论材料，而不是结论。</p></div>';
+    const legacyNote = isHistory && record.schemaVersion !== Data.VERSION ? '<div class="history-banner rpt-source-banner"><span>v' + esc(record.schemaVersion || '旧版') + ' 旧记录 · 原样显示，不自动迁移，不计入 v3.0.1 趋势</span></div>' : '';
+    const body = '<div class="container report-page v2-report-page"><div class="report-toolbar no-print"><button type="button" class="back-link" data-action="' + backAction + '">' + icon('arrowLeft', 17) + ' ' + (isHistory ? '返回我的记录' : '返回首页') + '</button><div class="report-actions">' + actions + '</div></div>' + banner + legacyNote + Report.renderArticle(record) + aiConsoleHTML(record) + '<p class="v2-report-note no-print">' + icon('info', 14) + ' 本报告由本地规则生成，不含真实医疗记录。若使用 AI 解读，页面会明确标出；请把它当作与专业人员沟通时的讨论材料，而不是结论。</p></div>';
     return lightPage(isHistory ? 'history' : 'home', body);
   }
   function currentReportForExport() { return ui.reportRecord; }
-  function printReport() { if (!ui.reportRecord) return; const d = new Date(); const name = ui.reportRecord.profile.name || '访客'; const old = document.title; document.title = '注意力与执行功能模拟评估报告_' + name + '_' + fmtCompactDate(d); window.print(); setTimeout(function () { document.title = old; syncTitle(); }, 500); }
+  function runExportAction(kind) {
+    if (kind === 'json') exportJSON();
+    else if (kind === 'csv') exportCSV();
+    else if (kind === 'html') exportOfflineHTML();
+    else if (kind === 'print') printReport();
+  }
+  function openExportPrivacy(kind) {
+    if (!ui.reportRecord) return;
+    modalPrevFocus = document.activeElement;
+    modalState = { type: 'exportConfirm', kind: kind, confirmed: false, onConfirm: function () { runExportAction(kind); } };
+    const root = document.getElementById('modal-root');
+    const title = kind === 'print' ? '打印 / 保存 PDF 前，请检查隐私' : kind === 'html' ? '导出离线 HTML 前，请检查隐私' : '导出前，请检查隐私';
+    root.innerHTML = '<div class="modal-backdrop" data-modal-backdrop><div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-title"><div class="modal-icon modal-icon--primary">' + icon('lock', 24) + '</div><h2 id="modal-title">' + esc(title) + '</h2><p>这份导出将包含<b>化名、年龄、自评、自由文本（备注、例子、旁证）、报告内容</b>；JSON / CSV 还会包含<b>原始试次、操作轨迹和设备信息</b>。请先检查是否包含真实姓名或你不想分享的细节。</p><p>只有你确认后才会继续；文件生成在你自己的设备上，导出操作不调用网络。</p><label class="export-privacy-check"><input type="checkbox" id="export-privacy-check"><span>我已检查，并确认愿意导出这些内容。</span></label><button type="button" class="btn btn--primary" data-modal-action="confirm" disabled>我已了解，继续导出</button><div class="modal-actions"><button type="button" class="btn btn--quiet" data-modal-action="cancel">取消</button></div></div></div>';
+    document.body.classList.add('has-modal'); const cb = root.querySelector('#export-privacy-check'); if (cb) cb.focus();
+  }
+  function printReport() { const rec = ui.reportRecord; if (!rec) return; const old = document.title; document.title = '澄明注意力与执行功能自我观察报告_' + exportStamp(rec); window.print(); setTimeout(function () { document.title = old; syncTitle(); }, 500); }
   function exportJSON() {
     const rec = currentReportForExport(); if (!rec) return;
-    const payload = { app: '澄明注意力与执行功能行为评估模拟系统', schemaVersion: Data.VERSION, appVersion: Data.VERSION, exportedAt: new Date().toISOString(), record: rec };
-    const name = String(rec.profile.name || '访客').replace(/[\\/:*?"<>|\s]+/g, '_');
-    downloadBlob(JSON.stringify(payload, null, 2), 'application/json;charset=utf-8', '注意力评估_v3_' + name + '_' + fmtCompactDate(rec.completedAt || Date.now()) + '.json');
+    const payload = { app: '澄明注意力与执行功能自我观察工具', schemaVersion: Data.VERSION, appVersion: Data.VERSION, exportedAt: new Date().toISOString(), record: exportableRecord(rec) };
+    downloadBlob(JSON.stringify(payload, null, 2), 'application/json;charset=utf-8', '澄明观察_v' + Data.VERSION + '_' + exportStamp(rec) + '.json');
     toast('已导出 JSON 原始数据包（含逐试次、微行为与报告数据）', 'success');
   }
   async function exportOfflineHTML() {
     const rec = currentReportForExport(); if (!rec) return; const paper = document.getElementById('report-paper'); if (!paper) return;
     try {
       const [a, b] = await Promise.all([fetch('assets/styles.css').then(function (r) { if (!r.ok) throw new Error('styles'); return r.text(); }), fetch('assets/v2.css').then(function (r) { if (!r.ok) throw new Error('v2.css'); return r.text(); })]);
-      const name = String(rec.profile.name || '访客').replace(/[\\/:*?"<>|\s]+/g, '_');
-      const html = '<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>注意力与执行功能行为评估模拟报告_' + esc(rec.profile.name || '访客') + '</title><style>' + a + '\n' + b + '\nbody{background:#f3f0e8;margin:0;padding:26px 0 44px}.offline-report{display:block}.offline-report .report-paper{max-width:1180px;margin:0 auto}@media print{body{background:#fff!important;padding:0!important}.offline-report .report-paper{max-width:none!important;margin:0!important}}</style></head><body class="offline-report"><div class="report-page"><div class="container">' + paper.outerHTML + '</div></div></body></html>';
-      downloadBlob(html, 'text/html;charset=utf-8', '注意力评估报告_离线_' + name + '_' + fmtCompactDate(rec.completedAt || Date.now()) + '.html');
+      const html = '<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>澄明注意力与执行功能自我观察报告</title><style>' + a + '\n' + b + '\nbody{background:#f3f0e8;margin:0;padding:26px 0 44px}.offline-report{display:block}.offline-report .report-paper{max-width:1180px;margin:0 auto}@media print{body{background:#fff!important;padding:0!important}.offline-report .report-paper{max-width:none!important;margin:0!important}}</style></head><body class="offline-report"><div class="report-page"><div class="container">' + paper.outerHTML + '</div></div></body></html>';
+      downloadBlob(html, 'text/html;charset=utf-8', '澄明报告_v' + Data.VERSION + '_' + exportStamp(rec) + '.html');
       toast('已导出可离线打开的 HTML 报告', 'success');
     } catch (err) { toast('离线 HTML 导出需要读取本地样式文件，请通过本地服务器打开后重试', 'warn'); }
   }
@@ -807,12 +834,12 @@
   function exportCSV() {
     const rec = currentReportForExport(); if (!rec || !rec.report) return;
     const exportedAt = new Date().toISOString(); const env = rec.environment || {}; const pre = rec.preState || {}; const post = rec.postState || {};
-    const meta = [rec.schemaVersion || Data.VERSION, rec.report.rulesVersion || Data.RULES_VERSION, rec.report.protocolVersion || Data.PROTOCOL_VERSION || '', exportedAt, rec.id, rec.mode,
+    const meta = [rec.schemaVersion || Data.VERSION, rec.report.rulesVersion || Data.RULES_VERSION, rec.report.protocolVersion || Data.PROTOCOL_VERSION || '', exportedAt, rec.mode,
       rec.profile ? rec.profile.name : '', rec.profile ? rec.profile.age : '', env.userAgent || '', env.language || '', env.timezone || '', pre.inputMethod || '', env.refreshHz === null || env.refreshHz === undefined ? '' : env.refreshHz,
       env.screen ? env.screen.width : '', env.screen ? env.screen.height : '', env.screen ? env.screen.dpr : '',
       isNum(pre.sleepHours) ? pre.sleepHours : '', isNum(pre.fatigue) ? pre.fatigue : '', isNum(pre.caffeine) ? pre.caffeine : '', isNum(pre.stress) ? pre.stress : '', isNum(pre.distraction) ? pre.distraction : '', pre.environment || '', pre.medication || '',
       post && isNum(post.effort) ? post.effort : '', post && isNum(post.motivation) ? post.motivation : '', post && isNum(post.distraction) ? post.distraction : '', post && post.guessing || ''];
-    const header = ['appVersion', 'rulesVersion', 'protocolVersion', 'exportedAt', 'sessionId', 'mode', 'profileName', 'profileAge', 'userAgent', 'language', 'timezone', 'inputMethod', 'refreshHz', 'screenWidth', 'screenHeight', 'dpr',
+    const header = ['appVersion', 'rulesVersion', 'protocolVersion', 'exportedAt', 'mode', 'profileName', 'profileAge', 'userAgent', 'language', 'timezone', 'inputMethod', 'refreshHz', 'screenWidth', 'screenHeight', 'dpr',
       'preSleepHours', 'preFatigue', 'preCaffeine', 'preStress', 'preDistraction', 'preEnvironment', 'preMedication', 'postEffort', 'postMotivation', 'postDistraction', 'postGuessing',
       'taskKey', 'taskLabel', 'taskValidity', 'trialIndex', 'condition', 'correct', 'outcome', 'responded', 'rt', 'omission', 'commissions', 'afterSwitch', 'warmup', 'earlyClicks', 'earlyClicksWithin300ms',
       'pointerType', 'pathLength', 'straightDistance', 'pathRatio', 'meanSpeed', 'maxSpeed', 'stops', 'targetEntries', 'targetExits', 'hoverMs', 'preClickPauseMs', 'pressMs', 'taps', 'extraTaps', 'doubleClicks', 'keyboardResponded', 'pointerSamples', 'samplingIntervalMs',
@@ -830,8 +857,7 @@
         rows.push(vals.map(csvEscape).join(','));
       });
     });
-    const name = String(rec.profile.name || '访客').replace(/[\\/:*?"<>|\s]+/g, '_');
-    downloadBlob('\ufeff' + rows.join('\r\n'), 'text/csv;charset=utf-8', '注意力评估_v3_原始试次_' + name + '_' + fmtCompactDate(rec.completedAt || Date.now()) + '.csv');
+    downloadBlob('\ufeff' + rows.join('\r\n'), 'text/csv;charset=utf-8', '澄明原始试次_v' + Data.VERSION + '_' + exportStamp(rec) + '.csv');
     toast('已导出 CSV 原始试次（正式试次逐行，含 micro、timing、跳过/适应标记）', 'success');
   }
   function openDemo() {
@@ -858,7 +884,7 @@
       const baseline = rep.baseline || { eligible: false, label: '不可作为基线' };
       const usable = (rep.validity.usableTaskKeys || []).length; const total = (rep.validity.counts && rep.validity.counts.total) || Object.keys(rep.tasks || {}).length;
       const flags = (rep.validity.flags || []).filter(function (f) { return f.severity !== 'info'; });
-      return '<article class="history-card v2-history-card"><div class="history-date"><strong>' + pad2(d.getDate()) + '</strong><span>' + (d.getMonth() + 1) + ' 月</span><small>' + d.getFullYear() + ' · ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes()) + '</small></div><div class="history-main"><div class="history-title"><h2>' + esc(r.profile.name) + '<span>· ' + esc(r.profile.age) + ' 岁</span></h2>' + pill((Data.MODES[r.mode] || {}).label || r.mode, 'stable') + pill('有效性：' + rep.validity.label, vTone) + pill(baseline.eligible ? '可作个人探索性基线' : '不可作基线', baseline.eligible ? 'stable' : 'watch') + (r.setupFlags && r.setupFlags.selfReportOnly ? pill('仅自评 · 无行为数据', 'watch') : '') + '</div><p class="history-id">' + esc(r.id) + ' · v' + esc(rep.version) + ' （' + esc(rep.rulesVersion || '') + '）· ' + fmtDateTime(r.completedAt) + '</p><div class="history-metrics"><span>有效性 <b>' + esc(rep.validity.label) + '</b></span><span>可用任务 <b>' + usable + ' / ' + total + '</b></span><span>限制标记 <b>' + (flags.length ? flags.length + ' 条' : '无') + '</b></span><span>任务顺序 <b>' + esc(r.taskOrderMode === 'random' ? '随机' : '固定') + '</b></span><span>优势项 <b>' + (rep.strengths || []).length + ' 条</b></span></div><p class="history-hist-line">' + esc((rep.overall && rep.overall.summary || '').slice(0, 110)) + (rep.overall && rep.overall.summary && rep.overall.summary.length > 110 ? '…' : '') + '</p></div><div class="history-actions"><button type="button" class="btn btn--soft btn--sm" data-action="open-record" data-id="' + esc(r.id) + '">查看报告 ' + icon('arrowRight', 15) + '</button><button type="button" class="icon-button" data-action="delete-record" data-id="' + esc(r.id) + '" aria-label="删除记录" title="删除记录">' + icon('trash', 17) + '</button></div></article>';
+      return '<article class="history-card v2-history-card"><div class="history-date"><strong>' + pad2(d.getDate()) + '</strong><span>' + (d.getMonth() + 1) + ' 月</span><small>' + d.getFullYear() + ' · ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes()) + '</small></div><div class="history-main"><div class="history-title"><h2>' + esc(r.profile.name) + '<span>· ' + esc(r.profile.age) + ' 岁</span></h2>' + pill((Data.MODES[r.mode] || {}).label || r.mode, 'stable') + pill('有效性：' + rep.validity.label, vTone) + pill(baseline.eligible ? '可作个人探索性基线' : '不可作基线', baseline.eligible ? 'stable' : 'watch') + (r.setupFlags && r.setupFlags.selfReportOnly ? pill('仅自评 · 无行为数据', 'watch') : '') + (r.schemaVersion !== Data.VERSION ? pill('v' + esc(r.schemaVersion || '旧版') + ' 旧记录 · 不进入 v3.0.1 趋势', 'watch') : '') + '</div><p class="history-id">v' + esc(rep.version) + ' （' + esc(rep.rulesVersion || '') + '）· ' + fmtDateTime(r.completedAt) + '</p><div class="history-metrics"><span>有效性 <b>' + esc(rep.validity.label) + '</b></span><span>可用任务 <b>' + usable + ' / ' + total + '</b></span><span>限制标记 <b>' + (flags.length ? flags.length + ' 条' : '无') + '</b></span><span>任务顺序 <b>' + esc(r.taskOrderMode === 'random' ? '随机' : '固定') + '</b></span><span>优势项 <b>' + (rep.strengths || []).length + ' 条</b></span></div><p class="history-hist-line">' + esc((rep.overall && rep.overall.summary || '').slice(0, 110)) + (rep.overall && rep.overall.summary && rep.overall.summary.length > 110 ? '…' : '') + '</p></div><div class="history-actions"><button type="button" class="btn btn--soft btn--sm" data-action="open-record" data-id="' + esc(r.id) + '">查看报告 ' + icon('arrowRight', 15) + '</button><button type="button" class="icon-button" data-action="delete-record" data-id="' + esc(r.id) + '" aria-label="删除记录" title="删除记录">' + icon('trash', 17) + '</button></div></article>';
     }).join('');
     const content = history.length ? '<div class="history-list">' + cards + '</div>' : '<div class="empty-state"><div class="empty-illustration">' + logoMark(56) + '</div><h2>还没有保存的测评记录</h2><p>完成全部必做任务、自评与测试后状态并生成报告后，记录会保存在这里。v3 记录含三档有效性、基线资格、唯一分母与原始数据导出；v2 旧记录不混合进 v3 趋势。<br>同一化名 + 年龄 + 同一模式才会进入 v3 重测趋势。</p><div class="v2-empty-actions"><button type="button" class="btn btn--primary" data-action="go-home">去开始一次探索 ' + icon('arrowRight', 17) + '</button><button type="button" class="btn btn--quiet" data-action="open-demo">先看示例报告</button></div></div>';
     const body = '<div class="container subpage history-page"><div class="page-heading page-heading--with-action"><div><span class="eyebrow">YOUR RECORDS · 本地档案与重测趋势</span><h1>测评记录</h1><p>先看 <b>有效性</b> 与 <b>基线资格</b>，再看原始指标的变化方向。v3 只比较同一档案、同一模式、同一规则版本的记录，优先同时段观察；不做因果或临床推断。不同模式 / 不同版本不直接比较。</p></div>' + (history.length ? '<button type="button" class="btn btn--quiet btn--sm danger-text" data-action="clear-history">' + icon('trash', 15) + ' 清除全部记录</button>' : '') + '</div>' + content + '<p class="history-privacy">' + icon('shield', 16) + ' 没有云端账户或同步；默认只保存在本机浏览器、默认不上传。仅当你明确同意启用 AI 时，才会将白名单脱敏摘要发送给你选择的模型服务商（仍可能包含健康相关信息）。清除浏览器站点数据、更换设备或清除浏览器配置后，这些记录将无法找回；建议定期导出 JSON / CSV / 离线 HTML / PDF。v2 旧档案在旧 localStorage 键中原样保留，不会自动迁移或进入 v3 趋势。</p></div>';
@@ -898,6 +924,7 @@
   function onDocumentInput(e) {
     const t = e.target; if (!t) return;
     if (t.closest && t.closest('#v2-setup-form')) { syncSetupFromForm(); return; }
+    if (t.id === 'export-privacy-check' && modalState && modalState.type === 'exportConfirm') { modalState.confirmed = !!t.checked; const eb = document.querySelector('#modal-root [data-modal-action="confirm"]'); if (eb) eb.disabled = !t.checked; return; }
     if (ui.view === 'selfreport' && active) {
       if (t.matches('[data-sr-text]')) { active.selfReport[t.getAttribute('data-sr-text')] = t.value; persistActive(); return; }
       if (t.matches('[data-sr-eco]')) {
@@ -946,10 +973,10 @@
       case 'open-record': openRecord(target.getAttribute('data-id')); break;
       case 'delete-record': deleteRecord(target.getAttribute('data-id')); break;
       case 'clear-history': clearAllHistory(); break;
-      case 'print-report': printReport(); break;
-      case 'export-json': exportJSON(); break;
-      case 'export-csv': exportCSV(); break;
-      case 'export-html': exportOfflineHTML(); break;
+      case 'print-report': openExportPrivacy('print'); break;
+      case 'export-json': openExportPrivacy('json'); break;
+      case 'export-csv': openExportPrivacy('csv'); break;
+      case 'export-html': openExportPrivacy('html'); break;
       case 'run-ai': runAI(); break;
       case 'rest-continue': restContinue(); break;
       case 'rest-skip': restSkip(); break;
@@ -979,7 +1006,7 @@
   function onModalClick(e) {
     const ch = e.target.closest('[data-modal-choice]');
     if (ch && modalState && modalState.type === 'stateGate') { e.preventDefault(); handleStateGateChoice(ch.getAttribute('data-modal-choice')); return; }
-    const a = e.target.closest('[data-modal-action]'); if (a) { e.preventDefault(); closeModal(a.getAttribute('data-modal-action') === 'confirm'); return; }
+    const a = e.target.closest('[data-modal-action]'); if (a) { e.preventDefault(); if (a.getAttribute('data-modal-action') === 'confirm' && modalState && modalState.type === 'exportConfirm' && !modalState.confirmed) return; closeModal(a.getAttribute('data-modal-action') === 'confirm'); return; }
     if (e.target.hasAttribute && e.target.hasAttribute('data-modal-backdrop')) { if (modalState && modalState.type === 'stateGate') handleStateGateChoice('backdrop'); else closeModal(false); }
   }
   function onBeforeUnload(e) { if (currentTask && !currentTask.destroyed) { e.preventDefault(); e.returnValue = ''; return ''; } return undefined; }

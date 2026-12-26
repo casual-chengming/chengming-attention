@@ -16,8 +16,8 @@ function ok(v, msg) { assert.ok(v, msg || 'assertion failed'); }
 function approx(a, b, eps) { ok(Math.abs(a - b) <= (eps || 1e-9), a + ' !~ ' + b); }
 function rowsOf(rep, k) { return Object.fromEntries(rep.tasks[k].denominators.rows.map(function (r) { return [r.key, r]; })); }
 
-test('版本与存储：3.0.0，v3 键独立，旧 v2 键保留不混用', function () {
-  eq(D.VERSION, '3.0.0'); eq(M.VERSION, '3.0.0'); eq(D.PROTOCOL_VERSION, 'v3-validity-1');
+test('版本与存储：3.0.1，v3 键独立，旧 v2 键保留不混用', function () {
+  eq(D.VERSION, '3.0.1'); eq(M.VERSION, '3.0.1'); eq(D.PROTOCOL_VERSION, 'v3-validity-3.0.1');
   eq(D.STORAGE.active, 'adhd.v3.active'); eq(D.STORAGE.history, 'adhd.v3.history'); eq(D.V2_STORAGE.active, 'adhd.v2.active');
   ok(D.STORAGE.history !== D.V2_STORAGE.history);
 });
@@ -118,7 +118,7 @@ test('重测趋势：只用同档案 + 同模式；当前行指标不再为空�
   eq(tr.previousCount, 1); eq(tr.comparableModes, 1); ok(tr.currentTimeBand && tr.attempts.every(function (a) { return a.timeBand; }));
 });
 test('脱敏载荷：没有七维、姓名、自由文本、逐试次、seed；只给汇总指标且约束存在', function () {
-  const p = M.buildDeidentifiedPayload(demo, demo.report); ok(p.schemaVersion === '3.0.0'); ok(!('dimensions' in p)); eq(p.mode, 'standard'); ok(p.tasks && p.tasks.sart && !p.tasks.sart.trials); ok('denominators' in p.tasks.sart); ok(p.tasks.sart.denominators.rows.every(function (r) { return r.definition && typeof r.rate === 'number' || r.rate === null; }));
+  const p = M.buildDeidentifiedPayload(demo, demo.report); ok(p.schemaVersion === '3.0.1'); ok(!('dimensions' in p)); eq(p.mode, 'standard'); ok(p.tasks && p.tasks.sart && !p.tasks.sart.trials); ok('denominators' in p.tasks.sart); ok(p.tasks.sart.denominators.rows.every(function (r) { return r.definition && typeof r.rate === 'number' || r.rate === null; }));
   const j = JSON.stringify(p); for (const bad of ['"name"', '"profile"', '"trials"', '"samples"', '"seed"', 'E2E隐私', '林知夏', '例子']) ok(j.indexOf(bad) === -1, bad);
   ok(Array.isArray(p.constraints) && p.constraints.length >= 4); ok('postState' in p.selfReport); ok(p.microSummary.aggregate && p.microSummary.byPointerType); ok(!('dimensionScores' in p));
 });
@@ -136,17 +136,31 @@ test('报告自动解释随有效性/状态：无效任务不产生方向带；�
 test('核心演示与返回 JSON 可重复构建（无随机时间依赖造成失败）', function () {
   const a = globalThis.ADHDV2.makeDemoSession(); const b = globalThis.ADHDV2.makeDemoSession(); eq(a.tasks.sart.trials.length, b.tasks.sart.trials.length); eq(a.report.validity.status, 'valid'); eq(a.report.tasks.working_memory.taskSpecific.thresholdSpanEstimate, b.report.tasks.working_memory.taskSpecific.thresholdSpanEstimate); eq(a.tasks.working_memory.trials.map(function (t) { return t.extra.span; }).join(','), b.tasks.working_memory.trials.map(function (t) { return t.extra.span; }).join(','));
 });
-test('报告《先对你说几句》：本地规则渲染、位置在不编号页、四种路径与高疲劳提示', function () {
-  function rendered(session) { session.report = null; const rep = M.buildReport(session, []); const html = R.renderArticle(session); return { rep: rep, html: html, support: (html.match(/<section class="report-section rpt-support"[\s\S]*?<\/section>/) || [''])[0] }; }
-  const valid = rendered(clone(demo));
-  eq(valid.rep.validity.status, 'valid'); ok(valid.html.indexOf('rpt-support') > valid.html.indexOf('class="rpt-cover"') && valid.html.indexOf('rpt-support') < valid.html.indexOf('report-section rpt-overview')); eq((valid.html.match(/class="report-section__no"/g) || []).length, 9);
-  for (const needle of ['先对你说几句', '你不是一道需要被评分的题。', '数字不定义你', '困难不妨碍你有力量', '求助不是认输', '优势不是安慰分，不用来抵消困难', '把这份记录变成下一步', '什么时候值得找专业帮助', '你不需要先拿到一个诊断，才配得到帮助；也不需要等到“足够严重”才去求助。', '120 / 110', '12356', '不能替代危机干预', '合上页面', '只带自评去求助', '自信不是来自一个标签，而是来自你越来越清楚：什么条件让你更容易投入，什么时候该休息，什么时候该开口求助。']) ok(valid.html.indexOf(needle) >= 0, 'valid support missing: ' + needle);
-  ok(valid.support.indexOf('这个环境、这台设备') >= 0 && valid.support.indexOf('不是全部的你') >= 0 && valid.support.indexOf('这次流程有限制') === -1); ok(valid.html.indexOf('tel:') === -1);
-  const p = clone(demo); p.tasks.flanker.ruleCheck.failures = 1; const partial = rendered(p); eq(partial.rep.validity.status, 'partial'); ok(partial.support.indexOf('部分有效') >= 0 && partial.support.indexOf('这次流程有限制，不能作为关于你的定论') >= 0);
-  const iv = clone(demo); Object.keys(iv.tasks).forEach(function (k) { iv.tasks[k].practiceGatePassed = false; }); const invalid = rendered(iv); eq(invalid.rep.validity.status, 'invalid'); ok(invalid.support.indexOf('「无效」') >= 0 && invalid.support.indexOf('这次流程有限制，不能作为关于你的定论') >= 0);
-  const so = clone(demo); so.setupFlags.selfReportOnly = true; so.taskOrder = []; so.actualTaskOrder = []; so.tasks = {}; const selfOnly = rendered(so); eq(selfOnly.rep.validity.status, 'partial'); ok(selfOnly.support.indexOf('只有自评') >= 0 && selfOnly.support.indexOf('没有行为任务数据') >= 0 && selfOnly.html.indexOf('rpt-task-card') === -1);
+test('报告首页《先看这一页》：医生建议 A/B/C 三档、无任务分数依赖、一页速览与其余节引导', function () {
+  function rendered(session) { session.report = null; const rep = M.buildReport(session, []); const html = R.renderArticle(session); return { rep: rep, session: session, html: html, support: (html.match(/<section class="report-section rpt-support[^>]*>[\s\S]*?<\/section>/) || [''])[0] }; }
+  const A = rendered(clone(demo)); eq(A.rep.validity.status, 'valid'); eq(A.rep.selfReport.selfConcern, true); eq(R.supportAdvice(A.rep, A.session).tier, 'A');
+  eq(A.html.indexOf('rpt-support') > A.html.indexOf('class="rpt-cover"') && A.html.indexOf('rpt-support') < A.html.indexOf('report-section rpt-overview'), true); eq((A.html.match(/class="report-section__no"/g) || []).length, 9);
+  for (const needle of ['我需要去看医生吗？', '先对你说几句', '先看这一页', '建议：预约一次专业评估。', '你在自评里报告了较频繁的注意力 / 冲动相关困扰', '这不是诊断，也不是医疗建议', '不依据任务分数', '即使任务分数高', '任务分数低也不能反过来替你下结论', '数字不定义你', '困难不妨碍你有力量', '优势不是安慰分，不用来抵消困难', '求助不是认输', '数字不定义你', '睡眠 ', '现在疲劳：', '压力：', '开始前分心：', '数据可信度', '能说 / 不能说', '这次任务和自评能说明什么', '不能判断是否 ADHD', '不能预测能力/人格/未来', '不能替代医生', '把这份记录变成下一步', '只选一个困扰场景', '试一个 5 分钟的小实验', '带报告与问题去咨询', '120 / 110', '12356', '不能替代危机干预', '合上页面']) ok(A.html.indexOf(needle) >= 0, 'firstlook missing: ' + needle);
+  ok(A.support.indexOf('分母') === -1 && A.support.indexOf('Wilson') === -1 && A.support.indexOf('描述带') === -1 && A.support.indexOf('CV') === -1, '第一页摘要不出现分母/Wilson/CV/描述带术语');
+  for (const bad of ['0–10', '/10', '0–100', '不用看医生', '不需要看医生', '你很正常', '你很健康']) ok(A.html.indexOf(bad) === -1, '报告首屏不出现不当措辞或数字：' + bad);
+  for (const bad of ['确诊', '患病概率', '保证改善']) ok(A.support.indexOf(bad) === -1, '第一页不出现诊断／保证措辞：' + bad);
+  ok(A.html.indexOf('tel:') === -1, '支持页电话是普通文本，无 tel:');
+  // B：有效数据 + 自评未达到关注线（把自评回答与影响清零后重算，不改任务）
+  const low = clone(demo); Object.keys(low.selfReport.symptomAnswers).forEach(function (k) { low.selfReport.symptomAnswers[k] = 0; }); Object.keys(low.selfReport.impact).forEach(function (k) { low.selfReport.impact[k].severity = 0; });
+  const B = rendered(low); eq(B.rep.validity.status, 'valid'); eq(B.rep.selfReport.selfConcern, false); eq(R.supportAdvice(B.rep, B.session).tier, 'B');
+  ok(B.html.indexOf('建议：可以先观察，但别等到很严重。') >= 0 && B.html.indexOf('不等于‘没事’，也不能代替医生判断') >= 0 && B.html.indexOf('如果困扰持续数月、明显影响生活，或你为此担心，就可以预约评估。') >= 0, 'B 档建议 C 位文案不越界');
+  for (const bad of ['不用看医生', '不需要看医生', '你很正常', '保证改善']) ok(B.html.indexOf(bad) === -1, 'B 档不出现轻视或保证措辞：' + bad);
+  // C 三个路径：无效 / 仅自评 / 部分有效（统一为数据不足的 C 档）
+  const invalid = clone(low); invalid.report = null; Object.keys(invalid.tasks).forEach(function (k) { invalid.tasks[k].practiceGatePassed = false; }); const C1 = rendered(invalid); eq(C1.rep.validity.status, 'invalid'); eq(R.supportAdvice(C1.rep, C1.session).tier, 'C'); ok(C1.html.indexOf('建议：这份数据不足以替你判断；如果困扰持续，建议直接预约评估。') >= 0 && C1.html.indexOf('不需要先用一份网页测试证明自己够不够资格。') >= 0);
+  const so = clone(demo); so.setupFlags.selfReportOnly = true; so.taskOrder = []; so.actualTaskOrder = []; so.tasks = {}; so.selfReport.symptomAnswers = {}; const C2 = rendered(so); eq(C2.rep.validity.status, 'partial'); eq(R.supportAdvice(C2.rep, C2.session).tier, 'C'); ok(C2.html.indexOf('rpt-task-card') === -1);
+  const part = clone(low); part.report = null; part.tasks.flanker.ruleCheck.failures = 1; const C3 = rendered(part); eq(C3.rep.validity.status, 'partial'); eq(R.supportAdvice(C3.rep, C3.session).tier, 'C');
+  // A 只看 selfConcern，不看任务分数：即使把任务分数整体删掉或改成无效，仍推荐预约
+  const aLite = { selfReport: { selfConcern: true }, validity: { status: 'invalid' } }; eq(R.supportAdvice(aLite, { setupFlags: { selfReportOnly: true } }).tier, 'A');
+  const bLite = { selfReport: { selfConcern: false }, validity: { status: 'valid' } }; eq(R.supportAdvice(bLite, { setupFlags: {} }).tier, 'B');
+  const aWithNoTasks = Object.assign({}, A.rep, { tasks: null, overall: null }); eq(R.supportAdvice(aWithNoTasks, A.session).tier, 'A');
   const tired = clone(demo); tired.preState.sleepHours = 4; tired.preState.fatigue = 8; const tr = rendered(tired); ok(tr.support.indexOf('先照顾今天的身体，比从这份数据里多得出一个结论更重要') >= 0);
-  ok(valid.support.indexOf('先照顾今天的身体') === -1);
+  ok(A.support.indexOf('先照顾今天的身体') === -1);
+  eq((A.html.match(/class="rpt-section-lead"/g) || []).length, 9, '01–09 每节都有一句平实引导');
 });
 test('主观状态：五档文字 / 0-2-5-8-10 内部映射 / 旧数值近似档位 / 高状态阈值不变', function () {
   eq(D.STATE_SCALE_VALUES, [0, 2, 5, 8, 10]);
@@ -178,6 +192,48 @@ test('主观状态：五档文字 / 0-2-5-8-10 内部映射 / 旧数值近似档
   const html = R.renderArticle(demo); const visible = html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
   for (const bad of ['/10', '0–10', '0–100', '疲劳≥7']) ok(visible.indexOf(bad) === -1, 'demo 报告可见文字不含 ' + bad);
   for (const label of ['明显疲劳', '压力不小', '偶尔走神', '比较投入', '比较有动力', '有些分心']) ok(visible.indexOf(label) >= 0, 'demo 报告状态面板使用文字档位：' + label);
+});
+
+test('v3.0.1 生态五档：映射 / 文字展示 / 旧记录可读', function () {
+  eq(D.ECOLOGY_SCALES.lateNights.values, [0, 1, 3, 5, 7]); eq(D.ECOLOGY_SCALES.lateNights.labels, ['没有', '1–2 天', '3–4 天', '5–6 天', '几乎每天']);
+  eq(D.ECOLOGY_SCALES.doomscroll.values, [0, 1, 4, 7, 10]); eq(D.ECOLOGY_SCALES.doomscroll.labels, ['没有', '1–2 次', '3–5 次', '6–9 次', '10 次及以上']);
+  eq(D.ECOLOGY_SCALES.exerciseDays.values, [0, 1, 3, 5, 7]); eq(D.ECOLOGY_SCALES.exerciseDays.labels, ['0 天', '1–2 天', '3–4 天', '5–6 天', '7 天']);
+  eq(D.ECOLOGY_SCALES.sleepVariabilityHours.values, [0.5, 1.5, 2.5, 3.5, 5]); eq(D.ECOLOGY_SCALES.sleepVariabilityHours.labels, ['基本稳定（不到 1 小时）', '1–2 小时', '2–3 小时', '3–4 小时', '超过 4 小时']);
+  eq(D.ecologyScaleIndex('lateNights', 4), 2); eq(D.ecologyLabel('lateNights', 4), '3–4 天'); eq(D.ecologyLabel('lateNights', 7), '几乎每天');
+  eq(D.ecologyLabel('doomscroll', 4), '3–5 次'); eq(D.ecologyLabel('doomscroll', 21), '10 次及以上'); eq(D.ecologyLabel('exerciseDays', 2), '1–2 天');
+  eq(D.ecologyLabel('sleepVariabilityHours', 1.5), '1–2 小时'); eq(D.ecologyLabel('sleepVariabilityHours', 5), '超过 4 小时');
+  for (const f of D.ECOLOGY_FIELDS) { ok(f.question && f.question.length > 10, f.key + ' 有可估算的人话问题'); ok(D.ecologyScaleIndex(f.key, D.ECOLOGY_SCALES[f.key].values[2]) === 2, f.key + ' 第 3 档'); }
+  const html = R.renderArticle(demo);
+  for (const label of ['1–2 天', '3–5 次', '1–2 小时']) ok(html.indexOf(label) >= 0, '报告 04 生态日志显示文字档位：' + label);
+  ok(html.indexOf('过去 7 天生态日志') >= 0 && html.indexOf('以上为你选择的文字档位') >= 0, '生态日志区注明档位口径');
+  ok(!/rpt-eco-item[^>]*>[\s\S]{0,100}?<b>\s*\d+(?:\.\d+)?\s*<\/b>/.test(html), '报告生态条目不显示裸数字');
+});
+test('v3.0.1 计时口径：active/away/span、非法值 invalid、小样本 P1 与描述带方向', function () {
+  const tm = demo.report.timing; ok(tm && tm.provided === true, 'demo 报告含 timing'); ok(tm.activeMs >= 0 && tm.awayMs >= 0 && tm.spanMs >= tm.activeMs && tm.awayMs <= tm.spanMs && tm.activeMs + tm.awayMs <= tm.spanMs + 50, 'demo timing 自洽');
+  const bad = M.taskTimingOf({ context: { activeMs: 100, awayMs: 99999, spanMs: 50, pausedMs: 0 } });
+  ok(bad.provided && bad.inconsistent && bad.awayMs <= bad.spanMs && bad.activeMs <= bad.spanMs, '非法计时：标 inconsistent，且展示值不会 away > total');
+  const inv = clone(demo); inv.tasks.sart.context.awayMs = 9999999; inv.report = null; const invRep = M.buildReport(inv, []);
+  eq(invRep.validity.status, 'invalid'); ok(invRep.validity.flags.some(function (f) { return f.code === 'timing_inconsistent'; }), '非法计时会让整份报告 invalid + timing_inconsistent');
+  ok(invRep.timing.awayMs <= invRep.timing.spanMs, '非法计时也绝不让 awayMs 大于 spanMs');
+  const t = demo.report.tasks.time_estimation, dw = demo.report.tasks.delay_wait;
+  ok(t.sampleCaution.indexOf('样本小，仅作描述，不用于稳定趋势') >= 0 && dw.sampleCaution.indexOf('样本小，仅作描述，不用于稳定趋势') >= 0, '时间估计与延迟等待显眼标注样本小');
+  ok(t.fatigue.rtSlopeMsPerTrial === null && t.fatigue.accuracyChange === null && dw.fatigue.rtSlopeMsPerTrial === null && dw.fatigue.accuracyChange === null, '小样本任务不估计疲劳斜率 / 前后段波动');
+  ok(!JSON.stringify(demo.report.micro.styleTags).includes('前后段波动'), 'demo 不再对延迟等待 n=4 给前后段波动标签');
+  const html = R.renderArticle(demo);
+  ok(html.indexOf('切换 vs 重复条件的正确率只描述本次，不能推断稳定能力差异。') >= 0, '任务切换正确率差异有边界句');
+  ok(fs.readFileSync(path.join(ROOT, 'assets/js/metrics.js'), 'utf8').indexOf('可能来自练习效应、策略变化（速度—准确率权衡）或疲劳，本次无法区分') >= 0, 'Flanker/后段变化采用混合解释（文案在生成 tags 的代码中）');
+  const nb = M.makeBands('sart', { rt: { cv: 0.1 }, taskSpecific: { goOmissionRate: 0.05, nogoFalseAlarmRate: 7 / 24, goRtCv: 0.1 }, denominators: { rows: [] } });
+  const nogoBand = nb.find(function (b) { return b.key === 'nogoFalseAlarmRate'; });
+  eq(nogoBand.band, '偏高（先核实规则理解）'); eq(nogoBand.value, 0.292);
+  const ej = M.makeBands('simple_rt', { rt: { cv: 0.1, median: 400 }, omissionRate: 0.02, taskSpecific: {}, denominators: { rows: [] } }).find(function (b) { return b.key === 'omissionRate'; });
+  eq(ej.band, '相对较低');
+  const eb = M.makeBands('simple_rt', { rt: { cv: 0.1, median: 400 }, omissionRate: 0.3, taskSpecific: {}, denominators: { rows: [] } }).find(function (b) { return b.key === 'omissionRate'; });
+  eq(eb.band, '相对偏高');
+  const e29 = M.makeBands('simple_rt', { rt: { cv: 0.1, median: 400 }, omissionRate: 29.2, taskSpecific: {}, denominators: { rows: [] } }).find(function (b) { return b.key === 'omissionRate'; });
+  eq(e29.band, null, '错误率若误传为 29.2 这种百分数，被 errorBand 拒绝而不是反向打带');
+  ok(html.indexOf('描述带均为演示性规则，非常模、非临床切点') >= 0, '首页摘要显示描述带演示性声明');
+  ok(html.indexOf('描述带（若有）是演示性规则，非常模、非临床切点') >= 0, '任务表旁显示描述带演示性声明');
+  ok(html.indexOf('RT 中位数只作本次描述，不代表好坏') >= 0, 'RT 中位数只作描述');
 });
 
 const summary = { version: D.VERSION, checks: pass, failed: fails.length, failures: fails };

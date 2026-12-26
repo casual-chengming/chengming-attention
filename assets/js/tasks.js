@@ -11,6 +11,12 @@
   const round = Math.round;
   const max = Math.max;
   function isNum(v) { return typeof v === 'number' && Number.isFinite(v); }
+  function ruleContrast(active) {
+    return '<div class="v3-rule-contrast" aria-label="SART 与 Go / No-Go 的规则对照"><p class="v3-rule-contrast__note">规则相反，操作也不同</p><div class="v3-rule-contrast__grid">' +
+      '<article class="' + (active === 'go_nogo' ? 'is-current' : '') + '"><span>Go / No-Go · 看形状</span><b>圆形点，方形停</b><small>操作：点击舞台或按空格</small></article>' +
+      '<article class="' + (active === 'sart' ? 'is-current' : '') + '"><span>SART · 只看数字</span><b>3 停，其他数字点</b><small>操作：按 J 或点「点」按钮；不用空格</small></article>' +
+      '</div></div>';
+  }
   function noResponseTarget(e) { return !!(e.target.closest && e.target.closest('[data-ui], [data-overlay], [data-no-response]')); }
   function isBtn(e, attr) { return !!(e.target.closest && e.target.closest('[' + attr + ']')); }
 
@@ -109,7 +115,7 @@
       return this.overlayCard({
         kicker: '规则只有两条', title: '圆形就点击，方形要停住。',
         body: '每次先出现一个“+”，随后出现图形。图形只停留约 0.9 秒，请在图形出现后尽快判断。',
-        extra: '<div class="v2-demo-rules"><div><span class="v2-demo-shape is-circle">点</span><b>圆形</b><small>立即点击</small></div><div><span class="v2-demo-shape is-square">停</span><b>方形</b><small>保持不动</small></div></div><ul class="v2-rule-list"><li>正式测试 <b>' + this.cfg.main + '</b> 次：' + (this.cfg.main - this.cfg.nogo) + ' 个圆形（Go）与 <b>' + this.cfg.nogo + '</b> 个方形（No-Go，约 ' + Math.round(this.cfg.nogo / this.cfg.main * 100) + '%）。</li><li>随机间隔约 0.5–0.7 秒 + 反应窗 0.9 秒；图形还没出现就点击，会记入提前点击。</li><li>练习 ' + this.cfg.practice + ' 次（有对错反馈）→ 理解检查 → 正式测试（不提示对错）。</li></ul>',
+        extra: ruleContrast('go_nogo') + '<div class="v2-demo-rules"><div><span class="v2-demo-shape is-circle">点</span><b>圆形</b><small>立即点击</small></div><div><span class="v2-demo-shape is-square">停</span><b>方形</b><small>保持不动</small></div></div><ul class="v2-rule-list"><li>正式测试 <b>' + this.cfg.main + '</b> 次：' + (this.cfg.main - this.cfg.nogo) + ' 个圆形（Go）与 <b>' + this.cfg.nogo + '</b> 个方形（No-Go，约 ' + Math.round(this.cfg.nogo / this.cfg.main * 100) + '%）。</li><li>随机间隔约 0.5–0.7 秒 + 反应窗 0.9 秒；图形还没出现就点击，会记入提前点击。</li><li>练习 ' + this.cfg.practice + ' 次（有对错反馈）→ 理解检查 → 正式测试（不提示对错）。</li></ul>',
         actions: this.actionButton('开始练习', 'practice'),
         foot: '先练习 ' + this.cfg.practice + ' 次 + 正式 ' + this.cfg.main + ' 次 · 约 4 分钟 · Go / No-Go 分别统计'
       });
@@ -172,19 +178,19 @@
   class SartTask extends Base {
     arenaTemplate() {
       return [
-        '<div class="v2-arena-topline"><span>SART 持续注意</span><span data-test-instruction>看到数字，判断是否点击</span></div>',
-        '<div class="v2-stim-center"><div class="v2-sart-display" data-sart-display><span data-sart-digit>—</span></div></div>',
+        '<div class="v2-arena-topline"><span>SART 持续注意</span><span data-test-instruction>只看数字：3 停，其他数字按 J 或点「点」</span></div>',
+        '<div class="v2-stim-center"><div class="v2-sart-display" data-sart-display><span data-sart-digit>—</span></div><button type="button" class="v2-sart-click" data-sart-click>点</button></div>',
         '<div class="v2-arena-feedback" data-feedback aria-live="polite"></div>'
       ].join('');
     }
-    footerHint() { return '除数字 3 以外都要点击 / 轻触舞台或按空格；看到 3 就停住 · 节奏不会提示答案'; }
+    footerHint() { return '看到数字 3 就停住；其他数字按 J 键或点下方「点」按钮 · 空格不是本任务的有效按键，点击舞台也不算作答'; }
     introHTML() {
       return this.overlayCard({
-        kicker: '保持警觉，也别太快', title: '除了数字 3，看到什么就点什么。',
-        body: '数字一个接一个快速出现。大多数数字要点击；只有数字 <b>3</b> 是例外，请停住不点击。',
-        extra: '<div class="v2-demo-digits"><span>7</span><span>2</span><span class="is-nogo">3</span><span>5</span><span>8</span></div><ul class="v2-rule-list"><li>正式 <b>' + this.cfg.main + '</b> 次，其中数字 3（No-Go）共 <b>' + this.cfg.nogo + '</b> 次（约 ' + Math.round(this.cfg.nogo / this.cfg.main * 100) + '%），其余为 Go。</li><li>节奏之间有轻微随机变化，别按固定拍子抢答。</li><li>练习 ' + this.cfg.practice + ' 次 → 理解检查 → 正式测试；约 ' + (this.mode === 'standard' ? '3' : '2') + ' 分钟。别只追速度，保持稳定更重要。</li></ul>',
+        kicker: '先分清：这是 SART，不是 Go / No-Go', title: '只看数字：3 停，其他数字按 J 或点「点」。',
+        body: '数字一个接一个出现。只有数字 <b>3</b> 是例外：请完全停住，不按 J，也不点下方「点」按钮。其他数字请按 <b>J</b> 键，或点下方专用的「点」按钮。',
+        extra: ruleContrast('sart') + '<div class="v2-demo-digits"><span>7</span><span>2</span><span class="is-nogo">3</span><span>5</span><span>8</span></div><ul class="v2-rule-list"><li><b>规则相反</b>：Go / No-Go 看形状（圆形点、方形停）；SART 只看数字（3 停、其他数字点）。<b>操作也不同</b>：Go / No-Go 用点击舞台或空格；SART 用 <b>J</b> 或「点」按钮，<b>不用空格，点击舞台不算作答</b>。</li><li>正式 <b>' + this.cfg.main + '</b> 次，其中数字 3（No-Go）共 <b>' + this.cfg.nogo + '</b> 次（约 ' + Math.round(this.cfg.nogo / this.cfg.main * 100) + '%），其余为 Go。</li><li>练习 10 次，必须答对至少 <b>8/10</b>、2 个数字 3 至少<b>正确停住 1 次</b>，并出现<b>连续 4 次正确</b>（其中包含一次正确停住）。练习最多重练 3 次；仍不过就退出，建议状态平稳时重测。</li><li>如果连续把 3 当成要点、或前 20 次里多次误点而其他数字都答对，系统会尽早停止并标记无效——这可能只是规则记反，不是持续注意差的结论。</li><li>练习 ' + this.cfg.practice + ' 次 → 理解检查 → 正式测试；约 ' + (this.mode === 'standard' ? '3' : '2') + ' 分钟。别只追速度，保持稳定更重要。</li></ul>',
         actions: this.actionButton('开始练习', 'practice'),
-        foot: '练习有对错提示 · 正式测试不提示对错'
+        foot: '练习有对错提示 · 正式测试不提示对错 · 数字 3 停住，其他数字按 J 或点「点」'
       });
     }
     itiRange() { return [0, 0]; }
@@ -196,12 +202,13 @@
     onMainStart() { this.onPracticeStart(); }
     handlePointerDown(e) {
       if (noResponseTarget(e) || !this._awaitingTrial || this._trialStage !== 'stimulus') return;
-      e.preventDefault(); this._keyboard = false; this.respond({ via: 'pointer' });
+      if (!(e.target.closest && e.target.closest('[data-sart-click]'))) return;
+      e.preventDefault(); this._keyboard = false; this.respond({ via: 'button' });
     }
     handleKey(e) {
-      if (e.code !== 'Space' && e.key !== ' ') return;
       if (!this._awaitingTrial || this._trialStage !== 'stimulus') return;
-      e.preventDefault(); this._keyboard = true; this.respond({ via: 'key' });
+      if (e.code === 'KeyJ' || e.key === 'j' || e.key === 'J') { e.preventDefault(); this._keyboard = true; this.respond({ via: 'key' }); return; }
+      if (e.code === 'Space' || e.key === ' ') { e.preventDefault(); this._fb('SART 用 J 或点按钮，不用空格', 'warn'); }
     }
     async runTrial(planItem, i, isPractice) {
       const kind = planItem.condition;
@@ -209,7 +216,7 @@
       const totalMs = rnd(1000, 1200);
       const actualWait = this._dur(totalMs, 560);
       const digitMs = Math.min(actualWait - 40, this._dur(520, 90));
-      this._fb('', ''); this._digit(String(planItem.digit), 'is-digit'); this._inst('看到数字：非 3 点击，是 3 停住');
+      this._fb('', ''); this._digit(String(planItem.digit), 'is-digit'); this._inst('非 3 按 J / 点按钮；看到 3 停住');
       this.setArenaState('stimulus');
       this.setTest({ 'data-test-state': 'stimulus', 'data-test-digit': String(planItem.digit), 'data-test-kind': kind });
       const onset = performance.now();
@@ -231,15 +238,67 @@
       this._digit('•', 'is-mask'); this.setArenaState('feedback'); this.setTest({ 'data-test-state': 'feedback' });
       if (isPractice) {
         if (kind === 'go') { this._inst(correct ? '✓ 命中' : '这是非 3 的数字，需要点击'); this._fb(correct ? '✓ 命中了，节奏不错' : '这是非 3 的数字，需要点击', correct ? 'good' : 'warn'); }
-        else { this._inst(correct ? '✓ 停住了' : '看到 3 要停住'); this._fb(correct ? '✓ 3 时停住了，很好' : '3 出现时要停住，不点击', correct ? 'good' : 'warn'); }
+        else {
+          let ngStreak = 0; if (!correct) { for (let j = this.practiceTrials.length - 1; j >= 0; j--) { const pt = this.practiceTrials[j]; if (pt.condition !== 'nogo') continue; if (pt.correct === true) break; ngStreak += 1; } ngStreak += 1; }
+          this._inst(correct ? '✓ 停住了' : '看到 3 要停住'); this._fb(correct ? '✓ 3 时停住了，很好' : (ngStreak >= 2 ? '又误点了：这是连续第 ' + ngStreak + ' 次在数字 3 上点击。3 出现时请完全停住，不按 J、不点「点」。' : '3 出现时要停住：不按 J，也不点「点」按钮'), correct ? 'good' : 'warn');
+        }
       } else this._fb('');
       const remain = Math.max(0, actualWait - elapsed);
       if (remain > 0) await this.sleepActual(remain);
       this._fb('', ''); this._clear(); this._inst('继续下一个数字');
-      return { condition: kind, outcome, correct, responded: res.responded, rt: res.responded ? rt : null, omission, commissions, extra: {} };
+      return { condition: kind, outcome, correct, responded: res.responded, rt: res.responded ? rt : null, omission, commissions, extra: { inputVia: res.responded && res.payload ? (res.payload.via || 'unknown') : null } };
+    }
+    _sartGateEvaluate(trials) {
+      const arr = trials || []; const g = Metrics.groupStats(arr);
+      const nos = arr.filter(function (t) { return t.condition === 'nogo'; });
+      const nogoCorrect = nos.filter(function (t) { return t.correct === true; }).length;
+      let run = 0, fourGood = false, hasNoGoInRun = false;
+      arr.forEach(function (t) {
+        if (t.correct === true) { run += 1; if (t.condition === 'nogo') hasNoGoInRun = true; if (run >= 4 && hasNoGoInRun) fourGood = true; }
+        else { run = 0; hasNoGoInRun = false; }
+      });
+      const total = g.total || 0, correct = g.correct || 0;
+      return { total: total, correct: correct, accuracy: g.accuracy, nogoTotal: nos.length, nogoCorrect: nogoCorrect, nogoMisses: nos.length - nogoCorrect,
+        hasFourCorrectWithNoGo: fourGood, accuracyOk: total >= 10 && correct >= 8, nogoOk: nos.length >= 2 && nogoCorrect >= 1, fourOk: fourGood,
+        passed: total >= 10 && correct >= 8 && nos.length >= 2 && nogoCorrect >= 1 && fourGood };
+    }
+    _refreshPracticeSummary() {
+      const gate = this._sartGateEvaluate(this.practiceTrials); this._sartGate = gate;
+      this.practiceAccuracy = gate.accuracy; this.practiceGatePassed = gate.passed;
+    }
+    practiceStatsHTML(trials) {
+      const gate = this._sartGateEvaluate(trials || []);
+      return this.statBlock(gate.correct + ' / ' + gate.total, '练习正确') + this.statBlock(gate.nogoCorrect + ' / ' + gate.nogoTotal, 'No-Go 正确停住') + this.statBlock('至少 8/10 · 含正确抑制', '进入正式门槛');
+    }
+    _practiceGateFailed() {
+      this.phase = 'practice-gate'; this._updatePauseButton();
+      const g = this._sartGate || (this.opts.resume && this.opts.resume.practiceGateChecks) || null;
+      const attempts = this.practiceAttempts || 0; const maxAttempts = 4; const left = Math.max(0, maxAttempts - attempts);
+      const detail = g ? '正确 ' + g.correct + ' / ' + g.total + '（需至少 8/10）；2 个 No-Go 正确停住 ' + g.nogoCorrect + ' 次（至少 1 次）；连续 4 次正确且含正确抑制：' + (g.hasFourCorrectWithNoGo ? '已达到' : '未达到') + '。' : '还没有达到本任务的练习门槛：至少 8/10 正确、2 个 No-Go 至少停住 1 次，并出现连续 4 次正确（其中含一次正确停住）。';
+      const targeted = (g && g.nogoCorrect === 0) ? '<p class="v2-quiz-note"><b>反复在数字 3 上点击？</b>数字 3 是 No-Go：看到它时请完全停住，不按 J，也不点「点」；其他数字才按 J 或点「点」。</p>' : '';
+      if (attempts >= maxAttempts) {
+        this.updateProgress('练习门槛', this.practiceTrials.length, this.cfg.practice, '已用完重练机会；不能进入正式测试。');
+        this.showOverlay(this.overlayCard({ kicker: '这次先不进入正式测试', title: '先停一下：状态平稳时再重测。', body: '你已经用完 3 次重练机会，练习仍未达到进入正式的要求。' + detail + ' 请不要勉强继续；这不是“持续注意差”的结论。', extra: targeted, actions: this.actionButton('结束本次任务（标记需重测）', 'fail-exit'), foot: '没有进入正式测试 · 本次任务标记为无效 / 需重测' }), 'practice-gate');
+        return;
+      }
+      this.updateProgress('练习门槛', this.practiceTrials.length, this.cfg.practice, '练习正确率未达到进入正式测试的要求；请再练一遍。');
+      this.showOverlay(this.overlayCard({ kicker: '练习门槛未通过 · 还可以重练 ' + left + ' 次', title: '再熟悉一下：数字 3 要停，其他数字按 J 或点「点」。', body: detail + ' 练习不计分，重练没有惩罚。', extra: targeted + '<div class="v2-practice-stats">' + this.practiceStatsHTML(this.practiceTrials) + '</div><p class="v2-quiz-note">规则相反，操作也不同：Go / No-Go 看形状（圆形点、方形停，点击舞台或空格）；SART 只看数字（3 停、其他数字点，按 J 或「点」，不用空格）。</p>', actions: this.actionButton('再练一遍', 'practice') + this.actionButton('返回流程概览', 'leave', 'btn--ghost-light'), foot: '通过练习门槛 + 理解检查后才可进入正式测试' }), 'practice-gate');
+    }
+    getDraft(status) { const d = super.getDraft(status); if (this._sartGate) d.practiceGateChecks = Object.assign({}, this._sartGate); return d; }
+    checkEarlyStop() {
+      const arr = this.trials; if (!arr.length) return null;
+      let streak = 0;
+      for (let i = arr.length - 1; i >= 0; i--) { const t = arr[i]; if (t.condition !== 'nogo') continue; if (t.outcome === 'correct_rejection' || t.correct === true) break; streak += 1; }
+      if (streak >= 3) return { code: 'nogo_rule_misunderstanding', reason: '连续 ' + streak + ' 次 No-Go 机会都在数字 3 时误点。可能是规则记反或未按规则，不是持续注意差的结论。已提前停止并标记无效；请先确认规则：数字 3 要完全停住，其他数字按 J 或点「点」。', atTrial: arr.length, at: new Date().toISOString() };
+      if (arr.length <= 20) {
+        const g = arr.filter(function (t) { return t.condition === 'go'; }), n = arr.filter(function (t) { return t.condition === 'nogo'; });
+        const misses = n.filter(function (t) { return t.responded === true && t.correct === false; }).length; const goAcc = g.length ? g.filter(function (t) { return t.correct === true; }).length / g.length : null;
+        if (misses >= 4 && goAcc !== null && goAcc >= 0.70) return { code: 'nogo_rule_misunderstanding', reason: '前 20 个试次里 No-Go 误点 ' + misses + ' 次，而 Go 正确率仍有 ' + Math.round(goAcc * 100) + '%：可能把规则记反了（数字 3 要停，其他数字才点）。不是持续注意差的结论。已提前停止并标记无效，请确认规则后重测。', atTrial: arr.length, at: new Date().toISOString() };
+      }
+      if (arr.length >= 10 && arr.slice(-10).every(function (t) { return t.correct !== true; })) return { code: 'nogo_rule_misunderstanding', reason: '连续 10 个正式试次无正确反应或乱点。可能是规则理解困难、状态不适或误操作，不能解释为持续注意差。已提前停止并标记无效，请休息后在状态平稳时重测。', atTrial: arr.length, at: new Date().toISOString() };
+      return null;
     }
   }
-
   class FlankerTask extends Base {
     arenaTemplate() {
       return [
