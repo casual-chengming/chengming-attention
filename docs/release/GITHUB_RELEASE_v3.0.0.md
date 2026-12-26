@@ -57,6 +57,7 @@ python -X utf8 scripts/finalize_links.py --check
 ```
 
 - 必须在**填完链接之后**再运行 `package_release.py`：它会重新生成 `dist/澄明注意力评估模拟系统_v3.0.0.zip`、`dist/澄明_Toy_v3.0.0.zip`，并用新的 hash / 字节数更新 `docs/release/RELEASE_MANIFEST.json`；这样 zip 里的 README 才不是占位符版本。
+- `package_release.py` 会先自动运行 `scripts/build_static.py` 重新生成 `site/`、`build/toy/` 与静态清单；因此干净 clone 没有 `build/`、`site/` 时也可以直接按本流程执行，无需手动补构建。
 - 确认 `--check` 输出已无占位符（Toy 未获批时只有“仍待补”提示，不是占位错误）；确认 `docs/release/RELEASE_MANIFEST.json` 里的两个 SHA-256 与 `dist/` 文件一致；README 中不再出现任何 `{{` / `}}` 占位符。
 - 若你先填了链接却忘记重新打包：旧 zip 里的 README 仍是占位版；必须重跑本步。
 

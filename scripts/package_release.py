@@ -7,6 +7,8 @@ from __future__ import annotations
 
 import hashlib
 import json
+import subprocess
+import sys
 import zipfile
 from datetime import datetime, timezone
 from pathlib import Path
@@ -88,6 +90,10 @@ def count_result(rel: str) -> int | None:
 
 def main():
     DIST.mkdir(exist_ok=True); REL.mkdir(parents=True, exist_ok=True)
+    # Clean clones don't track build/ or site/. Rebuild static first so the exact
+    # sequence finalize_links -> package_release works without a manual build step.
+    subprocess.run([sys.executable, str(ROOT / "scripts" / "build_static.py")], check=True, cwd=str(ROOT))
+    print("rebuilt static site/build (build/toy + site) before packaging")
     full_entries = collect_full()
     # safety: never carry secrets / archives / unbuilt dirs
     bad = []

@@ -3,7 +3,7 @@
   "version": "3.0.0",
   "tag": "v3.0.0",
   "releaseDate": "2027-01-01",
-  "generatedAt": "2026-12-26T09:49:56.236290+00:00",
+  "generatedAt": "2026-12-26T09:54:01.778290+00:00",
   "license": "AGPL-3.0-only",
   "measurementCoreFrozen": {
     "protocolVersion": "v3-validity-1",
@@ -20,8 +20,8 @@
   "assets": {
     "fullReleaseZip": {
       "path": "dist/澄明注意力评估模拟系统_v3.0.0.zip",
-      "bytes": 13650779,
-      "sha256": "f7d0961b60d2506b712ba58c513c6c7c458c44901f70c36d3628c79d0c23322a"
+      "bytes": 13651034,
+      "sha256": "0519350e843ef469daa170a7534616a9a3d22e950139867054115c2b8d186b90"
     },
     "toyZip": {
       "path": "dist/澄明_Toy_v3.0.0.zip",
