@@ -44,8 +44,8 @@
         "sha256": "5585fbfda5edf657a94e048ab531c0de7f91214109f4897371f669ce28b0c977"
       },
       "assets/v2.css": {
-        "bytes": 101397,
-        "sha256": "693107924660bf8ae893570eb75c4397ba358bb7dc6f3d9dae44166bb46d8ad0"
+        "bytes": 101671,
+        "sha256": "44ceb0d43e44184d44153997294d80fd0d344e7ac811659fcb63b94a136b95f7"
       },
       "index.html": {
         "bytes": 1741,
@@ -53,7 +53,7 @@
       }
     },
     "count": 12,
-    "bytes": 674344
+    "bytes": 674618
   },
   "pages": {
     "path": "site",
@@ -103,8 +103,8 @@
         "sha256": "5585fbfda5edf657a94e048ab531c0de7f91214109f4897371f669ce28b0c977"
       },
       "assets/v2.css": {
-        "bytes": 101397,
-        "sha256": "693107924660bf8ae893570eb75c4397ba358bb7dc6f3d9dae44166bb46d8ad0"
+        "bytes": 101671,
+        "sha256": "44ceb0d43e44184d44153997294d80fd0d344e7ac811659fcb63b94a136b95f7"
       },
       "index.html": {
         "bytes": 1751,
@@ -112,7 +112,7 @@
       }
     },
     "count": 13,
-    "bytes": 689647
+    "bytes": 689921
   },
   "notes": "Toy build has AI code physically removed and no external links. Pages build has a static-only AI notice and no AI backend requests."
 }

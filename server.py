@@ -310,7 +310,8 @@ def call_upstream(base_url: str, model: str, api_key: str, payload: dict, timeou
         raise UpstreamError("missing_api_key", "未配置 API Key。请在报告页填写临时 Key，或在服务端设置 ADHD_LLM_API_KEY。", 400)
     user_content = "以下是脱敏的结构化评估汇总。请严格按 system 中的 JSON schema 返回，不要输出任何额外文字。\n" + json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
     body_base = {"model": model, "messages": [{"role": "system", "content": SYSTEM_PROMPT}, {"role": "user", "content": user_content}], "temperature": 0.2, "max_tokens": 2400, "stream": False}
-    headers = {"Content-Type": "application/json", "Accept": "application/json", "User-Agent": "Chengming-ADHD-Simulation/2.0 (local)"}
+    # Outbound HTTP header values must stay ASCII; use the romanized product name.
+    headers = {"Content-Type": "application/json", "Accept": "application/json", "User-Agent": "Chengming v3 Attention Self-Observation/3.0.0 (local)"}
     if api_key:
         headers["Authorization"] = "Bearer " + api_key
     started = time.time()

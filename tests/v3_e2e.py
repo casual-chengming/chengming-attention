@@ -243,8 +243,12 @@ class V3E2E:
         self.check(cfg.get("configured") is True and cfg.get("model") == "mock-good", "GET /api/ai/config 返回 configured=true 且模型为 mock-good")
         self.check("e2e-secret-key" not in json.dumps(cfg, ensure_ascii=False), "AI 配置接口不泄露 API Key")
         self.check(requests.get(self.base_url + ".env.example", timeout=3).status_code == 404 and requests.get(self.base_url + ".env", timeout=3).status_code == 404, "静态服务器拒绝访问隐藏点文件")
-        self.check(requests.get(self.base_url + "legacy/v2.0.0/index.html", timeout=3).status_code == 200, "v2 回退归档仍可访问")
-        self.check(requests.get(self.base_url + "legacy/v1/index.html", timeout=3).status_code == 200, "v1 回退归档仍可访问")
+        if (ROOT / "legacy").is_dir():
+            self.check(requests.get(self.base_url + "legacy/v2.0.0/index.html", timeout=3).status_code == 200, "v2 回退归档仍可访问")
+            self.check(requests.get(self.base_url + "legacy/v1/index.html", timeout=3).status_code == 200, "v1 回退归档仍可访问")
+        else:
+            print("  SKIP  legacy/ 不存在：跳过 v2 回退归档访问检查（干净公开树）")
+            print("  SKIP  legacy/ 不存在：跳过 v1 回退归档访问检查（干净公开树）")
         edge = find_edge()
         debug_port = find_free_port()
         args = [str(edge), "--headless=new", "--disable-gpu", "--no-first-run", "--no-default-browser-check", "--disable-extensions", "--disable-background-networking", "--disable-component-update", "--disable-features=msEdgeReadAloud,msEdgeSidebarV2,msEdgeDiscover", "--hide-scrollbars", "--remote-debugging-port=%d" % debug_port, "--user-data-dir=" + self.profile_dir, "--window-size=1440,1000", "about:blank"]

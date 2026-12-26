@@ -1043,4 +1043,5 @@ button.v2-search-cell:hover { background: rgba(255,255,255,.14); border-color: r
   .rpt-support-card,.rpt-support__cols>div,.rpt-support__safety,.rpt-support__rest{print-color-adjust:exact;-webkit-print-color-adjust:exact}
   .hero__promise,.v3-promises,.rpt-export-note{display:none!important}
 }
-
+/* v3.0.0 release wrap-up：仅 Toy 静态构建使用的源码提示，居中并保留左右 padding */
+.v3-toy-source{margin:0 auto;padding:10px 20px 0;text-align:center;color:var(--muted);font-size:11px;line-height:1.7}
