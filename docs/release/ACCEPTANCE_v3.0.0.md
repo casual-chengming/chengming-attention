@@ -87,6 +87,19 @@
 - [x] 不报名 S2，不使用 S2 标题 / 话题（文中明确禁止）。
 - [x] 置顶评论包含非诊断、免费开源、无广告等 及 120 / 110 / 12356 与不诊断评论者。
 
+### 2.8 2026-12-26 发布收尾（只动发布准备，不动测量内核 / 界面主体 / 文案主体 / AI 规则）
+
+- [x] `tests/v3_e2e.py` 的旧版 v1 / v2 归档访问检查现在仅在 `legacy/` 存在时执行；干净公开树会打印两条 `SKIP  legacy/ 不存在…`。本地含归档 **185 / 185**，干净 clone 不含归档 **183 / 183**，其余断言相同且全部通过。
+- [x] README / CONTRIBUTING 的测试命令把 `python -X utf8 scripts/build_static.py` 放到 `v3_toy_check.py` 之前，并写明干净 clone 必须先构建 `build/toy/` 与 `site/`（二者不在 Git 中）。
+- [x] `scripts/finalize_links.py` 的 Toy 未获批分支：不传 `--toy-url` 时，README 的 B站 Toy 行成为**纯文本** `待审批后补`（`| **B 站 Toy 互动版** | 待审批后补 |`），不会变成坏的 Markdown 链接；`--check` 退出 0 并明确输出「Toy 仍待补」。Toy 获批后传 `--toy-url` 可把纯文本恢复为正常 Markdown 链接（已在临时 clone 验证）。
+- [x] 发布流程写进 `docs/release/GITHUB_RELEASE_v3.0.0.md`：`finalize_links → package_release（重新生成两个 zip 与 manifest、确认 README 无占位符）→ commit → retag v3.0.0 → push → 开 Pages → 创建 Release`；填链接后必须 retag 到新 HEAD，不推旧 tag。`scripts/package_release.py` 现在会先自动运行 `scripts/build_static.py`，所以干净 clone 也能直接按这个顺序执行。
+- [x] `server.py` 出站 User-Agent 改为 `Chengming v3 Attention Self-Observation/3.0.0 (local)`（HTTP 头保持 ASCII，用 romanized 澄明 v3 名称）；Toy 的 `.v3-toy-source` 提示在 `assets/v2.css` 中加了 `padding: 10px 20px 0` 与 `text-align:center`，并已重建静态产物。
+- [x] 收尾后本地重跑：unit **18 / 18**、schema **16**、release **145**、toy **84**、E2E（含 legacy）**185 / 185** 全部通过。
+- [x] **干净公开树验证（临时目录仅含 Git 跟踪文件）**：`git clone` 后确认没有 `legacy/`、`dist/`、`build/`、`site/`；依次运行 unit 18、schema 16、release 145、`build_static.py`、toy 84、E2E **183**（两条 SKIP）全部通过，无失败。
+- [x] **发布流程演练（临时 clone，OWNER=demo-owner，Toy 未获批不传 `--toy-url`）**：初始 `--check` 退出 2 并列出占位符 → `finalize_links.py --owner demo-owner` 把 GitHub / Pages / Releases 填好、README Toy 行变为纯文本 `待审批后补` → `--check` 退出 0 并提示「Toy 仍待补」 → `package_release.py` 在无 `build/` 的 clone 中自动重建静态并重新生成两个 zip / manifest，`unresolvedLinkTokens` 为空，zip 内 README 无占位符且 Toy 行是纯文本 → `git commit` + `git tag -f -a v3.0.0`，新的 `HEAD` 与 `rev-list -n1 v3.0.0` 相同、旧 tag commit 已被移动 → 未 push / 未开 Pages / 未创建 Release。
+- [x] 另在临时 clone 验证了 Toy 获批后的 `--toy-url` 补链接分支：README Toy 行恢复为正常 Markdown 链接，`--check` 退出 0 并输出「Toy 链接已填」。演练链接仅写入临时目录，没有写回本仓库。
+- 当前本地 Git 最终 tag `v3.0.0` 仍在本次收尾提交上；真实 GitHub / Pages / Releases / Toy 链接仍未填，需要由用户确认 owner 后按 `GITHUB_RELEASE_v3.0.0.md` 2.1–2.6 执行（填链接后重新 package_release、commit 并 retag 再 push）。
+
 ## 3. 未验证 / 需要用户授权的步骤（不是已交付事实）
 
 - **未 push** 到 GitHub；**未创建** GitHub 仓库、**未开启** Pages、**未创建** Release、**未上传** 完整 zip。
