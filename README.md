@@ -84,11 +84,11 @@ $env:ELECTRON_RUN_AS_NODE='1'
 python -X utf8 tests/v3_schema_check.py
 python -X utf8 tests/v3_e2e.py
 python -X utf8 tests/v3_release_check.py
-python -X utf8 scripts/build_static.py
+python scripts/build_static.py
 python -X utf8 tests/v3_toy_check.py
 ```
 
-- **干净 clone 先构建静态产物**：`build/toy/` 与 `site/` 被 `.gitignore` 排除、不会随 Git 下载，必须先运行 `python -X utf8 scripts/build_static.py`（内部会生成 Toy 与 Pages 两个静态目录），再运行 `v3_toy_check.py`；否则 `v3_toy_check.py` 找不到静态包会失败。`v3_toy_check.py` 同时验证 Pages 静态站。
+- **干净 clone 先构建静态产物**：`build/toy/` 与 `site/` 被 `.gitignore` 排除、不会随 Git 下载，必须先运行 `python scripts/build_static.py`（内部会生成 Toy 与 Pages 两个静态目录），再运行 `v3_toy_check.py`；否则 `v3_toy_check.py` 找不到静态包会失败。`v3_toy_check.py` 同时验证 Pages 静态站。
 - 原基线仍须全部通过：**17 unit / 16 schema / 142 E2E**；新增测试覆盖隐私 / 首页 / 报告《先对你说几句》 / AI 正反例 / 静态构建与 Toy 无外链限制，不删除旧断言。
 - E2E 使用真实 Edge headless + 本地 mock OpenAI-compatible 上游；浏览流程覆盖探索性短版（4 任务）。标准版 9 任务（含自适应工作记忆、任务切换、延迟等待）由确定性 demo 与单元 / schema 校验覆盖，未做标准版浏览器整流程点击。E2E 的自动指针事件与 mock AI 不代表真实用户或真实模型。
 - 测试产物：`tests/v3-unit-result.json`、`docs/v3/v3-e2e-result.json`、`docs/v3/v3-schema-result.json`、`docs/release/` 下发布检查结果、`docs/v3/screenshots/`。演示数据由 `tests/v3_make_demo.cjs` 生成；完整测试依赖见 `tests/requirements.txt`。

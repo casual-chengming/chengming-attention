@@ -34,11 +34,11 @@ $env:ELECTRON_RUN_AS_NODE='1'
 python -X utf8 tests/v3_schema_check.py
 python -X utf8 tests/v3_e2e.py
 python -X utf8 tests/v3_release_check.py
-python -X utf8 scripts/build_static.py
+python scripts/build_static.py
 python -X utf8 tests/v3_toy_check.py
 ```
 
-（若 Node / 路径不同，用等价的 `node tests/v3_unit.cjs` 即可；E2E 需要 Python 的 `websockets`、`requests`、`jsonschema` 与本地 Microsoft Edge，只在本机开临时端口与 mock 上游。**干净 clone 没有 `build/toy/` 与 `site/`**：必须先运行 `python -X utf8 scripts/build_static.py`，再运行 `v3_toy_check.py`，否则 Toy / Pages 检查会失败。干净公开树不含 `legacy/` 时 E2E 的 v1/v2 归档检查打印 `SKIP`，检查数为 183；本地含归档时为 185。）
+（若 Node / 路径不同，用等价的 `node tests/v3_unit.cjs` 即可；E2E 需要 Python 的 `websockets`、`requests`、`jsonschema` 与本地 Microsoft Edge，只在本机开临时端口与 mock 上游。**干净 clone 没有 `build/toy/` 与 `site/`**：必须先运行 `python scripts/build_static.py`，再运行 `v3_toy_check.py`，否则 Toy / Pages 检查会失败。干净公开树不含 `legacy/` 时 E2E 的 v1/v2 归档检查打印 `SKIP`，检查数为 183；本地含归档时为 185。）
 
 3. 如改的是页面文案 / 隐私 / AI 提示词，请同步检查 `PRIVACY.md`、`README.md` 与 `assets/js/data.js` 中的 `DEID_CONSTRAINTS`，并运行发布检查。公开文案不得出现无条件的「数据不上传 / 不会上传 / 纯本地运行」，应写「默认本地、默认不上传；仅当你明确同意启用 AI 时发送白名单脱敏摘要」。
 4. 不要提交 `.env`、`.env.local`、真实 API Key、个人浏览器数据、临时截图或 `build/` 里带时间戳的杂物。示例环境变量只用 `.env.example` 的空占位。
