@@ -85,19 +85,19 @@ def main():
     check("GNU AFFERO GENERAL PUBLIC LICENSE" in lic and "Version 3, 19 November 2007" in lic and len(lic) > 30000, "LICENSE 是完整 AGPL-3.0 文本")
 
     home = read("assets/js/app.js") + read("assets/js/data.js")
-    for needle in ["不贴标签的注意力自我观察", "开始探索", "先看示例报告", "三个约定", "不诊断，不贴标签", "不卖焦虑，不卖答案", "把选择权还给你",
-                   "先别急着给自己下结论。", "不诊断 · 不卖课卖药 · 无广告 · 免费开源", "短版含准备 / 练习约 8–12 分钟", "标准版约 25–40 分钟",
-                   "03 号观察室", "任务内操作记录", "不卖东西，也不替你下结论"]:
-        check(needle in home, "首页源码包含新立场文案：" + needle)
-    for old in ["开始评估", "建立档案，进入评估", "6–8 分钟", "20–30 分钟", "微行为遥测", "03 号评估室"]:
-        check(old not in home, "首页源码已移除旧文案：" + old)
+    for needle in ["不贴标签的注意力自我观察", "开始探索", "先看示例报告", "为什么做这个", "不卖焦虑", "先别急着给自己下结论。",
+                   "不诊断 · 不卖课卖药 · 无广告 · 免费开源", "数据默认留在本机", "AI 默认关闭，需你同意", "可随时退出，或只做自评",
+                   "用 8–12 分钟的小任务，看看你的注意力在什么条件下更稳、什么时候更容易耗竭。", "03 号观察室", "任务内操作记录"]:
+        check(needle in home, "首页源码包含新文案：" + needle)
+    for old in ["开始评估", "建立档案，进入评估", "6–8 分钟", "20–30 分钟", "微行为遥测", "03 号评估室", "三个约定", "不诊断，不贴标签", "不卖焦虑，不卖答案", "把选择权还给你", "THREE AGREEMENTS", "ATTENTION &amp; EXECUTIVE FUNCTION", "SIMULATION"]:
+        check(old not in home, "首页源码已移除旧文案 / 英文大写眉题：" + old)
     for banned_claim in ["ADHD 测试", "ADHD 自测", "ADHD测试", "ADHD自测"]:
         # 页面源码可以说不做该类测试，但不允许把产品当自测宣传；当前版本不允许出现这类短语
         check(banned_claim not in read("assets/js/app.js") + read("index.html"), "首页不说成 " + banned_claim)
 
     # README 首屏顺序
     r = read("README.md")
-    seq = ["在线体验 / 示例报告 / GitHub Pages", "它是什么 / 不是什么", "三个约定", "隐私与 AI", "快速开始", "## 测试", "## 边界与求助", "## 许可与参与"]
+    seq = ["在线体验 / 示例报告 / GitHub Pages", "它是什么 / 不是什么", "边界，写在前面", "隐私与 AI", "快速开始", "## 测试", "## 边界与求助", "## 许可与参与"]
     pos = -1
     for s in seq:
         i = r.find(s)
@@ -153,7 +153,7 @@ def main():
     joined = "\n".join(clean["constraints"])
     for needle in ["不得诊断或排除 ADHD", "去污名、去浪漫化", "不空泛正能量", "120 / 110", "12356", "12–17 岁", "180–450"]:
         check(needle in joined, "constraints 含新规则：" + needle)
-    check("rpt-support" in gen["support"] and "你不是一道需要被评分的题。" in gen["support"], "demo report HTML 包含先对你说几句")
+    check("rpt-support" in gen["support"] and "你不是一道需要被评分的题。" in gen["support"] and "要不要去看医生？" in gen["support"] and "先看这一页" in gen["support"], "demo report HTML 包含新第一页")
     check(gen["id"].startswith("CM3-"), "demo 档案 ID 使用 schema 要求的 CM3- 前缀")
     check("CM3-" in read("assets/js/app.js"), "app.js 新会话 ID 前缀为 CM3-")
 
@@ -161,7 +161,7 @@ def main():
     demo_html = ROOT / "docs/v3/demo-report.html"
     if demo_html.exists():
         h = demo_html.read_text(encoding="utf-8", errors="ignore")
-        check("你不是一道需要被评分的题。" in h and "rpt-support" in h, "docs/v3/demo-report.html 已包含支持页")
+        check("你不是一道需要被评分的题。" in h and "rpt-support" in h and "要不要去看医生？" in h and "先看这一页" in h, "docs/v3/demo-report.html 已包含新第一页")
         check("tel:" not in h, "demo 报告不含 tel: 链接")
     pdf = ROOT / "docs/v3/demo-report.pdf"
     if pdf.exists():

@@ -33,7 +33,7 @@ def main():
         cdp.send("Emulation.setDeviceMetricsOverride", {"width": 1180, "height": 1000, "deviceScaleFactor": 1, "mobile": False})
         cdp.send("Page.navigate", {"url": (ROOT / "docs/v3/demo-report.html").as_uri()})
         for _ in range(150):
-            if cdp.eval("document.readyState==='complete' && !!document.querySelector('#report-paper') && document.querySelector('#report-paper').innerText.indexOf('先对你说几句') >= 0"):
+            if cdp.eval("document.readyState==='complete' && !!document.querySelector('#report-paper') && document.querySelector('#report-paper').innerText.indexOf('要不要去看医生？') >= 0 && document.querySelector('#report-paper').innerText.indexOf('先看这一页') >= 0"):
                 break
             time.sleep(0.1)
         pdf = base64.b64decode(cdp.send("Page.printToPDF", {"printBackground": True, "preferCSSPageSize": True}, timeout=120)["data"])

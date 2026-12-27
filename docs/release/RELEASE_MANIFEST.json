@@ -3,7 +3,7 @@
   "version": "3.0.1",
   "tag": "v3.0.1",
   "releaseDate": "2027-01-01",
-  "generatedAt": "2026-12-26T16:08:39.007304+00:00",
+  "generatedAt": "2026-12-27T02:46:00.605827+00:00",
   "license": "AGPL-3.0-only",
   "measurementCoreFrozen": {
     "protocolVersion": "v3-validity-3.0.1",
@@ -13,29 +13,29 @@
   "tests": {
     "unit": 21,
     "schema": 16,
-    "e2e": 501,
-    "release": 145,
-    "toy": 110
+    "e2e": 546,
+    "release": 151,
+    "toy": 119
   },
   "assets": {
     "fullReleaseZip": {
       "path": "dist/澄明注意力评估模拟系统_v3.0.1.zip",
-      "bytes": 15332941,
-      "sha256": "0335f8816e7b7472b3593362eaef9a4b3c597693232251d2418f4dc45f00236c"
+      "bytes": 14446494,
+      "sha256": "8cfa2994952dfdc9ce82d5bcf15dd9e31cf8b3723fcf94be9e53f97c4cd70c44"
     },
     "toyZip": {
       "path": "dist/澄明_Toy_v3.0.1.zip",
-      "bytes": 188784,
-      "sha256": "88f5c32b1485a8275b7e3c272935255a63995bd50dcc02f1babf4aeb68c03147"
+      "bytes": 187335,
+      "sha256": "c53ac8f33d094192c7cac46c3317124b321b3262388b82df4461895d7858712c"
     },
     "toyBuild": {
       "path": "build/toy",
-      "bytes": 719359,
+      "bytes": 716416,
       "files": 12
     },
     "pagesBuild": {
       "path": "site",
-      "bytes": 734819
+      "bytes": 731832
     }
   },
   "git": {

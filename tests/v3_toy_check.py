@@ -164,7 +164,7 @@ class ToyHarness:
         cdp = self.cdp; h = self.h
         print("\n[Toy 1] 手机端首页 / 默认短版 / 无 AI / 无外链")
         home = cdp.eval("document.body.innerText")
-        for needle in ("不贴标签的注意力自我观察", "三个约定", "不卖焦虑，不卖答案", "不诊断 · 不卖课卖药 · 无广告 · 免费开源", "免费开源"):
+        for needle in ("不贴标签的注意力自我观察", "为什么做这个", "不卖焦虑", "免费开源", "不诊断 · 不卖课卖药 · 无广告 · 免费开源"):
             self.check(needle in home, "Toy 首页包含「%s」" % needle)
         for label in ("现在有多累？", "最近一周压力有多大？", "开始前此刻有多容易分心？"):
             self.check(label in home, "Toy 手机首页显示文字量表问题「%s」" % label)
@@ -175,6 +175,10 @@ class ToyHarness:
         self.check(cdp.eval("document.querySelector('input[name=\"setup-mode\"]:checked').value === 'quick'"), "Toy 默认选中探索性短版")
         self.check("建议桌面端" in home, "Toy 说明标准版建议桌面端")
         self.check("AI" not in home, "Toy 首页可见文案不出现 AI（无 AI 面板）")
+        for gone in ("THREE AGREEMENTS", "MEASUREMENT VALIDITY FIRST", "WHAT YOU WILL DO", "BEFORE YOU TRUST", "BEFORE YOU START", "VALIDITY FIRST", "三个约定"):
+            self.check(gone not in home, "Toy 首页不出现旧英文大写眉题 / 旧三卡文案「%s」" % gone)
+        self.check("用 8–12 分钟的小任务，看看你的注意力在什么条件下更稳、什么时候更容易耗竭。结果只作自我观察和就医沟通，不替你下诊断。" in cdp.eval("document.querySelector('.hero__lead').innerText"), "Toy 首页 hero 副文案已更新")
+        self.check(cdp.eval("document.querySelectorAll('.v3-promise').length === 0 && !!document.querySelector('.v3-why')"), "Toy 首页不渲染三张同构大卡，改用“为什么做这个”")
         self.check(cdp.eval("!document.querySelector('#ai-console') && !document.querySelector('[data-action=\"run-ai\"]') && !document.querySelector('#ai-enable')"), "Toy DOM 无 AI 控制台 / 同意框 / 生成按钮")
         self.check(cdp.eval("Array.from(document.querySelectorAll('a[href]')).every(a => !/^(https?:|tel:)/i.test(a.getAttribute('href')))"), "Toy 首页无外链 / tel: 链接")
         self.check(cdp.eval("performance.getEntriesByType('resource').every(e => {try{return new URL(e.name).origin===location.origin}catch(x){return false;}})"), "Toy 首页资源全部同源，无外部请求")
@@ -198,7 +202,7 @@ class ToyHarness:
         self.check(bool(cdp.eval("!!document.querySelector('[data-action=\"generate-report\"]')")), "Toy 手机端可完成 6 部分自评并看到生成报告")
         h.click('[data-action="generate-report"]'); h.wait_view("report"); self.wait_for("!!document.querySelector('#report-paper')", 10, "Toy 报告渲染")
         rep_text = cdp.eval("document.querySelector('#report-paper').innerText")
-        for needle in ("数据有效性等级", "先对你说几句", "你不是一道需要被评分的题。", "数字不定义你", "求助不是认输", "测试后状态", "重测趋势", "技术附录"):
+        for needle in ("数据有效性", "先看这一页", "要不要去看医生？", "你不是一道需要被评分的题。", "接下来可以做什么", "测试后状态", "重测趋势", "技术附录"):
             self.check(needle in rep_text, "Toy 手机报告包含「%s」" % needle)
         self.check(cdp.eval("!document.querySelector('#ai-console') && !document.querySelector('[data-action=\"run-ai\"]')"), "Toy 报告不含 AI 面板")
         self.check("AI" not in cdp.eval("document.querySelector('#report-paper').innerText"), "Toy 报告可见文字不含 AI（此构建已移除 AI）")
@@ -233,7 +237,7 @@ class ToyHarness:
             self.check(cdp.eval("(()=>{try{return document.getElementById('toy-frame').contentDocument.querySelector('.v3-validity-banner')!==null}catch(e){return false}})()"), "iframe 内 Toy 首页正常渲染")
             cdp.eval("(()=>{const f=document.getElementById('toy-frame');f.contentDocument.querySelector('[data-action=\"open-demo\"]').click();return true})()")
             self.wait_for("(()=>{try{const f=document.getElementById('toy-frame');return !!(f&&f.contentDocument&&f.contentDocument.querySelector('#report-paper'))}catch(e){return false}})()", 15, "iframe 示例报告渲染")
-            self.check(cdp.eval("(()=>{const d=document.getElementById('toy-frame').contentDocument;return !!d.querySelector('#rpt-support') && d.querySelector('#report-paper').innerText.indexOf('你不是一道需要被评分的题。')>=0})()"), "iframe 内示例报告含《先对你说几句》")
+            self.check(cdp.eval("(()=>{const d=document.getElementById('toy-frame').contentDocument;return !!d.querySelector('#rpt-support') && d.querySelector('#report-paper').innerText.indexOf('你不是一道需要被评分的题。')>=0})()"), "iframe 内示例报告含《先看这一页》")
             self.check(cdp.eval("(()=>{const d=document.getElementById('toy-frame').contentDocument;const a=d.querySelector('.report-actions');return !!a && a.innerText.indexOf('完整导出请使用桌面完整版')>=0})()"), "iframe 内显示“完整导出请使用桌面完整版”提示")
             self.check(cdp.eval("(()=>{const d=document.getElementById('toy-frame').contentDocument;return d.querySelectorAll('.report-actions [data-action=\"export-json\"],.report-actions [data-action=\"export-csv\"],.report-actions [data-action=\"export-html\"],.report-actions [data-action=\"print-report\"]').length===0})()"), "iframe 内隐藏所有导出 / 打印按钮（不留坏按钮）")
             self.check(cdp.eval("(()=>{const f=document.getElementById('toy-frame');const es=[...performance.getEntriesByType('resource'),...f.contentWindow.performance.getEntriesByType('resource')];return es.every(e=>{try{return new URL(e.name).origin===location.origin}catch(x){return false}})})()"), "iframe Toy 全部资源同源，无外部请求")
@@ -253,7 +257,7 @@ class ToyHarness:
             self.check(needle in ai_console, "Pages 报告 AI 提示包含「%s」" % needle)
         self.check(cdp.eval("!document.querySelector('#ai-enable') && !document.querySelector('#ai-base-url') && !document.querySelector('#ai-model') && !document.querySelector('#ai-api-key') && !document.querySelector('[data-action=\"run-ai\"]')"), "Pages 报告不显示 AI 同意框 / Key 表单 / 生成按钮")
         self.check(cdp.eval("performance.getEntriesByType('resource').every(e => {try{return new URL(e.name).origin===location.origin}catch(x){return false;}})"), "Pages 报告加载与展示未发起外部请求")
-        self.check("先对你说几句" in cdp.eval("document.querySelector('#report-paper').innerText"), "Pages 示例报告同样含支持页")
+        self.check("先看这一页" in cdp.eval("document.querySelector('#report-paper').innerText") and "要不要去看医生？" in cdp.eval("document.querySelector('#report-paper').innerText"), "Pages 示例报告同样含第一页")
         self.screenshot("site-demo-report.png", wait_ms=150)
         cdp.send("Emulation.setDeviceMetricsOverride", {"width": 1440, "height": 1000, "deviceScaleFactor": 1, "mobile": False})
         self.navigate(self.base_url + "site/?e2e=1"); self.wait_for("document.readyState==='complete' && !!document.querySelector('.v3-validity-banner')", 15, "Pages 桌面首页")

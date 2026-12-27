@@ -11,11 +11,11 @@
 
 ## 2. 本地已验证（v3.0.1）
 
-`python tests/v3_toy_check.py` → **110 项通过**（`docs/release/v3-toy-check-result.json`）：
+`python tests/v3_toy_check.py` → **119 项通过**（`docs/release/v3-toy-check-result.json`）：
 
 - 子路径 `/build/toy/` 加载，资源全部相对路径；手机 390×844、pointerType=touch 的 PointerEvent 完成短版 4 任务（60/40/16/12）与 6 部分自评。
 - 首页 15 张五档文字卡片（触控高度 ≥44px）；生态日志五档文字卡片；无「0–10」「/10」「疲劳≥7」等旧数字。
-- 报告第一页含《我需要去看医生吗？》、三档之一、安全信息（文本，无 tel:）、九节；`v3.0.1` 的 `sart` 只认 J 或专用「点」按钮，Toy 自动点击测试覆盖；
+- 报告第一页含《要不要去看医生？》与「先看这一页」、三档之一、安全信息（文本，无 tel:）、九节；`v3.0.1` 的 `sart` 只认 J 或专用「点」按钮，Toy 自动点击测试覆盖；
 - JSON / CSV 导出前均弹未默认勾选的隐私确认；JSON `schemaVersion=3.0.1` 且无 `record.id` / `profileKey` / `CM3-` 可读档案号；CSV 去 sessionId；文件名为日期 + 随机短码。
 - Toy 页面 / 报告无 AI 面板 / 同意框 / run-ai / `api.openai.com` / `/api/ai`，报告可见文字不含 AI；资源全同源；iframe sandbox 隐藏所有导出 / 打印按钮并提示桌面完整版。
 - `site/`（GitHub Pages 静态预览）：无 AI 表单 / 外部请求，报告提示「AI 需本地运行 python server.py」。

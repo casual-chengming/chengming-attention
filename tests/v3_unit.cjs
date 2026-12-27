@@ -125,8 +125,8 @@ test('脱敏载荷：没有七维、姓名、自由文本、逐试次、seed；�
 test('报告：01–09 九个编号节 + 可选 AI；无雷达 / dimensions；生成 HTML 无 undefined', function () {
   const html = R.renderArticle(demo); eq((html.match(/report-section__no/g) || []).length === undefined ? 0 : 0, 0);
   eq((html.match(/class="report-section__no"/g) || []).length, 9); for (const s of ['01', '02', '03', '04', '05', '06', '07', '08', '09']) ok(html.indexOf('>' + s + '<') >= 0);
-  for (const needle of ['Go 漏答率', 'No-Go 虚报率', '总误报率（全部试次）', '唯一口径表', '测试前状态、努力与测试后状态', '按输入方式分开', '重测趋势', '与医生沟通的一页摘要', '技术附录', 'SIMULATION']) ok(html.indexOf(needle) >= 0, needle);
-  ok(html.indexOf('undefined') === -1); ok(html.indexOf('[object Object]') === -1); ok(html.indexOf('rpt-radar') === -1);
+  for (const needle of ['Go 漏答率', 'No-Go 虚报率', '总误报率（全部试次）', '唯一口径表', '测试前状态、努力与测试后状态', '按输入方式分开', '重测趋势', '与医生沟通的一页摘要', '技术附录', '非临床诊断']) ok(html.indexOf(needle) >= 0, needle);
+  ok(html.indexOf('undefined') === -1); ok(html.indexOf('[object Object]') === -1); ok(html.indexOf('rpt-radar') === -1); ok(html.indexOf('SIMULATION') === -1, '全站不再出现 SIMULATION 大写标签');
 });
 test('报告自动解释随有效性/状态：无效任务不产生方向带；有效 demo 有可说的和不能说的', function () {
   eq(demo.report.overall.canSay.length >= 1, true); ok(demo.report.overall.cannotSay.some(function (x) { return x.indexOf('不能') >= 0; }));
@@ -138,29 +138,42 @@ test('核心演示与返回 JSON 可重复构建（无随机时间依赖造成�
 });
 test('报告首页《先看这一页》：医生建议 A/B/C 三档、无任务分数依赖、一页速览与其余节引导', function () {
   function rendered(session) { session.report = null; const rep = M.buildReport(session, []); const html = R.renderArticle(session); return { rep: rep, session: session, html: html, support: (html.match(/<section class="report-section rpt-support[^>]*>[\s\S]*?<\/section>/) || [''])[0] }; }
-  const A = rendered(clone(demo)); eq(A.rep.validity.status, 'valid'); eq(A.rep.selfReport.selfConcern, true); eq(R.supportAdvice(A.rep, A.session).tier, 'A');
+  function plain(html) { return html.replace(/<[^>]+>/g, '').replace(/&[a-z]+;/g, '').replace(/\s+/g, ''); }
+  function hanN(text) { return (text.match(/[\u4e00-\u9fff]/g) || []).length; }
+  const A = rendered(clone(demo)); const Avis = A.support.replace(/<[^>]+>/g, ''); eq(A.rep.validity.status, 'valid'); eq(A.rep.selfReport.selfConcern, true); eq(R.supportAdvice(A.rep, A.session).tier, 'A');
   eq(A.html.indexOf('rpt-support') > A.html.indexOf('class="rpt-cover"') && A.html.indexOf('rpt-support') < A.html.indexOf('report-section rpt-overview'), true); eq((A.html.match(/class="report-section__no"/g) || []).length, 9);
-  for (const needle of ['我需要去看医生吗？', '先对你说几句', '先看这一页', '建议：预约一次专业评估。', '你在自评里报告了较频繁的注意力 / 冲动相关困扰', '这不是诊断，也不是医疗建议', '不依据任务分数', '即使任务分数高', '任务分数低也不能反过来替你下结论', '数字不定义你', '困难不妨碍你有力量', '优势不是安慰分，不用来抵消困难', '求助不是认输', '数字不定义你', '睡眠 ', '现在疲劳：', '压力：', '开始前分心：', '数据可信度', '能说 / 不能说', '这次任务和自评能说明什么', '不能判断是否 ADHD', '不能预测能力/人格/未来', '不能替代医生', '把这份记录变成下一步', '只选一个困扰场景', '试一个 5 分钟的小实验', '带报告与问题去咨询', '120 / 110', '12356', '不能替代危机干预', '合上页面']) ok(A.html.indexOf(needle) >= 0, 'firstlook missing: ' + needle);
+  for (const needle of ['先看这一页', '要不要去看医生？', '我的建议：预约一次专业评估。', '你在自评里提到，注意力或冲动相关的困扰已经影响了生活', '值得找精神科或临床心理科做一次正式评估；不需要先拿到诊断才去。', '这是求助建议，不是诊断；主要依据你的自评和生活影响，不由任务分数决定。', '这次记录', '数据有效性：有效', '这次流程基本完整，可以有限地描述这一次的表现；不能把它当作稳定能力。状态、设备和环境都会影响结果。', '睡眠 7.5 小时', '现在疲劳：', '压力：', '开始前分心：', '能说 / 不能说', '能说：这次任务里的表现，以及你此刻的状态和感受。', '不能说：你是否 ADHD；能力、人格或未来会怎样；也不能替代医生。', '接下来可以做什么', '把最近最困扰的一件小事写具体', '试一个 5 分钟的小实验', '如果预约，可从这个问题开始问：', '不需要一次做完，挑一件开始就好。', '120 / 110', '12356', '不能替代危机干预', '你不是一道需要被评分的题。']) ok(Avis.indexOf(needle) >= 0, 'firstlook missing: ' + needle);
+  for (const gone of ['我需要去看医生吗？', '先对你说几句', '只做三件小事', '数字不定义你', '困难不妨碍你有力量', '求助不是认输', '数据可信度', '把这份记录变成下一步', '测试后努力', '测试后分心', '如果读到这里让你更难受', '合上页面', 'rpt-support-card', '先回答你最关心的问题', '先看这一页 · 先对你说几句']) ok(A.support.indexOf(gone) === -1, 'firstlook still has old copy: ' + gone);
   ok(A.support.indexOf('分母') === -1 && A.support.indexOf('Wilson') === -1 && A.support.indexOf('描述带') === -1 && A.support.indexOf('CV') === -1, '第一页摘要不出现分母/Wilson/CV/描述带术语');
   for (const bad of ['0–10', '/10', '0–100', '不用看医生', '不需要看医生', '你很正常', '你很健康']) ok(A.html.indexOf(bad) === -1, '报告首屏不出现不当措辞或数字：' + bad);
   for (const bad of ['确诊', '患病概率', '保证改善']) ok(A.support.indexOf(bad) === -1, '第一页不出现诊断／保证措辞：' + bad);
   ok(A.html.indexOf('tel:') === -1, '支持页电话是普通文本，无 tel:');
+  eq((A.support.match(/这是求助建议，不是诊断/g) || []).length, 1, '每一档只保留一次免责声明');
+  eq((A.support.match(/class="rpt-firstlook-safety"/g) || []).length, 1, '安全信息为一个两行区块');
+  eq((((A.support.match(/class="rpt-firstlook-safety"[\s\S]*?<\/div>/) || [''])[0]).match(/<p>/g) || []).length, 2, '安全信息压到两个段落');
+  ok(A.html.indexOf('注意力与执行功能自我观察报告') >= 0 && A.html.indexOf('记录日期') >= 0 && A.html.indexOf('评估日期') === -1, '封面主标题 / 记录日期采用新文案');
+  for (const gone of ['行为评估模拟报告', '原始指标 · 唯一分母', 'VALIDITY-FIRST REPORT', 'ATTENTION &amp; EXECUTIVE', 'SIMULATION', '评估日期']) ok(A.html.indexOf(gone) === -1, '封面仍含旧标识：' + gone);
+  ok(A.html.indexOf('未经临床常模验证') >= 0 && A.html.indexOf('不能替代医生') >= 0, '封面保留一句小字边界');
   // B：有效数据 + 自评未达到关注线（把自评回答与影响清零后重算，不改任务）
   const low = clone(demo); Object.keys(low.selfReport.symptomAnswers).forEach(function (k) { low.selfReport.symptomAnswers[k] = 0; }); Object.keys(low.selfReport.impact).forEach(function (k) { low.selfReport.impact[k].severity = 0; });
   const B = rendered(low); eq(B.rep.validity.status, 'valid'); eq(B.rep.selfReport.selfConcern, false); eq(R.supportAdvice(B.rep, B.session).tier, 'B');
-  ok(B.html.indexOf('建议：可以先观察，但别等到很严重。') >= 0 && B.html.indexOf('不等于‘没事’，也不能代替医生判断') >= 0 && B.html.indexOf('如果困扰持续数月、明显影响生活，或你为此担心，就可以预约评估。') >= 0, 'B 档建议 C 位文案不越界');
+  ok(B.html.indexOf('我的建议：可以先观察，但别等到很严重。') >= 0 && B.html.indexOf('这不等于“没事”，也不能代替医生判断') >= 0 && B.html.indexOf('如果困扰持续数月、明显影响生活，或你为此担心，就可以预约评估。') >= 0, 'B 档建议文案不越界');
   for (const bad of ['不用看医生', '不需要看医生', '你很正常', '保证改善']) ok(B.html.indexOf(bad) === -1, 'B 档不出现轻视或保证措辞：' + bad);
   // C 三个路径：无效 / 仅自评 / 部分有效（统一为数据不足的 C 档）
-  const invalid = clone(low); invalid.report = null; Object.keys(invalid.tasks).forEach(function (k) { invalid.tasks[k].practiceGatePassed = false; }); const C1 = rendered(invalid); eq(C1.rep.validity.status, 'invalid'); eq(R.supportAdvice(C1.rep, C1.session).tier, 'C'); ok(C1.html.indexOf('建议：这份数据不足以替你判断；如果困扰持续，建议直接预约评估。') >= 0 && C1.html.indexOf('不需要先用一份网页测试证明自己够不够资格。') >= 0);
+  const invalid = clone(low); Object.keys(invalid.tasks).forEach(function (k) { invalid.tasks[k].practiceGatePassed = false; }); const C1 = rendered(invalid); eq(C1.rep.validity.status, 'invalid'); eq(R.supportAdvice(C1.rep, C1.session).tier, 'C'); ok(C1.html.indexOf('我的建议：困扰持续的话，可以直接预约评估。') >= 0 && C1.html.indexOf('这份数据不足以替你判断；如果困扰持续，建议直接预约评估。') >= 0 && C1.html.indexOf('不需要先用一份网页测试证明自己够不够资格。') >= 0);
   const so = clone(demo); so.setupFlags.selfReportOnly = true; so.taskOrder = []; so.actualTaskOrder = []; so.tasks = {}; so.selfReport.symptomAnswers = {}; const C2 = rendered(so); eq(C2.rep.validity.status, 'partial'); eq(R.supportAdvice(C2.rep, C2.session).tier, 'C'); ok(C2.html.indexOf('rpt-task-card') === -1);
   const part = clone(low); part.report = null; part.tasks.flanker.ruleCheck.failures = 1; const C3 = rendered(part); eq(C3.rep.validity.status, 'partial'); eq(R.supportAdvice(C3.rep, C3.session).tier, 'C');
+  for (const [label, r] of [['A', A], ['B', B], ['C-invalid', C1], ['C-selfonly', C2], ['C-partial', C3]]) { const n = hanN(plain(r.support)); ok(n >= 450 && n <= 650, '第一页中文字数 450–650（' + label + '：' + n + '）'); eq((r.support.match(/这是求助建议，不是诊断/g) || []).length, 1, label + ' 只有一处免责声明'); }
+  // 未成年记录才出现陪同提示
+  const minor = clone(demo); minor.profile.age = 16; minor.report = null; const MN = rendered(minor); ok(MN.support.indexOf('12–17 岁请让监护人或可信任的成年人陪你一起看。') >= 0, '未成年记录第一页出现陪同提示'); ok(A.support.indexOf('12–17 岁请') === -1, '成年记录不出现 12–17 岁提示');
   // A 只看 selfConcern，不看任务分数：即使把任务分数整体删掉或改成无效，仍推荐预约
   const aLite = { selfReport: { selfConcern: true }, validity: { status: 'invalid' } }; eq(R.supportAdvice(aLite, { setupFlags: { selfReportOnly: true } }).tier, 'A');
   const bLite = { selfReport: { selfConcern: false }, validity: { status: 'valid' } }; eq(R.supportAdvice(bLite, { setupFlags: {} }).tier, 'B');
   const aWithNoTasks = Object.assign({}, A.rep, { tasks: null, overall: null }); eq(R.supportAdvice(aWithNoTasks, A.session).tier, 'A');
   const tired = clone(demo); tired.preState.sleepHours = 4; tired.preState.fatigue = 8; const tr = rendered(tired); ok(tr.support.indexOf('先照顾今天的身体，比从这份数据里多得出一个结论更重要') >= 0);
   ok(A.support.indexOf('先照顾今天的身体') === -1);
-  eq((A.html.match(/class="rpt-section-lead"/g) || []).length, 9, '01–09 每节都有一句平实引导');
+  eq((A.html.match(/class="rpt-section-lead"/g) || []).length, 2, '01–09 只保留 02、08 两句引导');
+  ok(A.html.indexOf('数字不熟的话可以先跳过') >= 0 && A.html.indexOf('如果准备去咨询') >= 0 && A.html.indexOf('这一节') === -1, '引导语换成不同句式的两句');
 });
 test('主观状态：五档文字 / 0-2-5-8-10 内部映射 / 旧数值近似档位 / 高状态阈值不变', function () {
   eq(D.STATE_SCALE_VALUES, [0, 2, 5, 8, 10]);

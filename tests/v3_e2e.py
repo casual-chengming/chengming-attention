@@ -198,6 +198,26 @@ class V3E2E:
     def state(self):
         return self.cdp.eval("window.__V3_E2E__ ? window.__V3_E2E__.getState() : null")
 
+    def reload_document(self, timeout: float = 20.0):
+        """Page.reload 后必须看到新文档标记；旧上下文里的 view 不能当真。"""
+        old = None
+        try:
+            old = self.cdp.eval("window.__V3_E2E_DOC_ID__ || null")
+        except Exception:
+            pass
+        self.cdp.send("Page.reload", {"ignoreCache": True})
+        deadline = time.time() + timeout
+        while time.time() < deadline:
+            try:
+                marker = self.cdp.eval("window.__V3_E2E_DOC_ID__ || null")
+                if marker and marker != old and self.cdp.eval("document.readyState === 'complete' && !!window.__V3_E2E__ && !!window.__V3_E2E_ERRORS__"):
+                    self.check(True, "Page.reload 后已切换到新文档（DOC_ID 变化）")
+                    return marker
+            except Exception:
+                pass
+            time.sleep(0.1)
+        raise TimeoutError("Page.reload 后未观察到新文档（DOC_ID 未变化）")
+
     def viewport(self, width: int, height: int, mobile: bool = False):
         self.cdp.send("Emulation.setDeviceMetricsOverride", {"width": width, "height": height, "deviceScaleFactor": 1, "mobile": mobile})
 
@@ -275,7 +295,7 @@ class V3E2E:
         self.cdp = CDP(pages[0]["webSocketDebuggerUrl"])
         self.cdp.send("Page.enable"); self.cdp.send("Runtime.enable"); self.cdp.send("Log.enable"); self.cdp.send("Network.enable")
         self.cdp.send("Network.setCacheDisabled", {"cacheDisabled": True})
-        self.cdp.send("Page.addScriptToEvaluateOnNewDocument", {"source": "window.__V3_E2E_ERRORS__=[];window.addEventListener('error',function(e){window.__V3_E2E_ERRORS__.push(String(e.message||e.error||'error')+' @ '+String(e.filename)+':'+String(e.lineno)+':'+String(e.colno)+' '+(e.error&&e.error.stack||''));});window.addEventListener('unhandledrejection',function(e){window.__V3_E2E_ERRORS__.push('unhandledrejection: '+String(e.reason));});"})
+        self.cdp.send("Page.addScriptToEvaluateOnNewDocument", {"source": "window.__V3_E2E_DOC_ID__=String(Date.now())+'-'+Math.random();window.__V3_E2E_ERRORS__=[];window.addEventListener('error',function(e){window.__V3_E2E_ERRORS__.push(String(e.message||e.error||'error')+' @ '+String(e.filename)+':'+String(e.lineno)+':'+String(e.colno)+' '+(e.error&&e.error.stack||''));});window.addEventListener('unhandledrejection',function(e){window.__V3_E2E_ERRORS__.push('unhandledrejection: '+String(e.reason));});"})
         self.viewport(1440, 1000, False)
         self.cdp.send("Browser.setDownloadBehavior", {"behavior": "allow", "downloadPath": str(self.download_dir), "eventsEnabled": True})
         self.cdp.send("Page.navigate", {"url": self.base_url + "?e2e=1"})
@@ -566,7 +586,7 @@ class V3E2E:
         self.screenshot("12-standard-before-reload.png", wait_ms=100)
         before_id = self.state()["active"]["id"]
         # 硬刷新：清缓存重载；从持久化状态恢复，计划从工作记忆继续。
-        cdp.send("Page.reload", {"ignoreCache": True})
+        self.reload_document()
         revived = None; deadline = time.time() + 20
         while time.time() < deadline:
             try:
@@ -623,7 +643,7 @@ class V3E2E:
           const h=JSON.parse(localStorage.getItem('adhd.v3.history')||'[]'); h.unshift(d);
           localStorage.setItem('adhd.v3.history', JSON.stringify(h)); localStorage.removeItem('adhd.v3.active'); return true;
         })()""")
-        cdp.send("Page.reload", {"ignoreCache": True})
+        self.reload_document()
         deadline = time.time() + 20
         while time.time() < deadline:
             try:
@@ -647,7 +667,7 @@ class V3E2E:
 
     def reset_home_fresh(self):
         self.cdp.eval("localStorage.removeItem('adhd.v3.active'); true")
-        self.cdp.send("Page.reload", {"ignoreCache": True})
+        self.reload_document()
         deadline = time.time() + 20
         while time.time() < deadline:
             try:
@@ -685,7 +705,7 @@ class V3E2E:
         self.click('[data-exit]'); self.wait_view("overview")
         saved = cdp.eval("window.__v3SavedDraft.context")
         cdp.eval("(()=>{const a=JSON.parse(localStorage.getItem('adhd.v3.active')); a.tasks.sart=window.__v3SavedDraft; a.tasks.sart.startedAt=new Date(Date.now()-86400000).toISOString(); localStorage.setItem('adhd.v3.active',JSON.stringify(a)); return true;})()")
-        cdp.send("Page.reload", {"ignoreCache": True})
+        self.reload_document()
         deadline = time.time() + 20
         while time.time() < deadline:
             try:
@@ -764,23 +784,33 @@ class V3E2E:
         cdp = self.cdp
         print("\n[1] 首页有效性声明 + 必填校验 + 状态闸门")
         self.wait_view("home")
-        self.check(bool(cdp.eval("!!document.querySelector('.v3-validity-banner')")), "首页最显眼区域展示三档有效性声明")
+        self.check(bool(cdp.eval("!!document.querySelector('.v3-validity-banner')")), "首页展示三档有效性声明")
         home_text = cdp.eval("document.body.innerText")
-        for needle in ("不贴标签的注意力自我观察", "三个约定", "不诊断，不贴标签", "不卖焦虑，不卖答案", "把选择权还给你", "不诊断 · 不卖课卖药 · 无广告 · 免费开源", "先看示例报告", "开始探索", "8–12 分钟", "25–40 分钟"):
+        for needle in ("不贴标签的注意力自我观察", "为什么做这个", "不卖焦虑", "开始探索", "先看示例报告", "8–12 分钟", "25–40 分钟", "免费开源"):
             self.check(needle in home_text, "新首页包含「%s」" % needle)
-        self.check("不卖东西，也不替你下结论" in cdp.eval("document.querySelector('.hero__lead').innerText"), "hero 副文案保留不卖东西、不替用户下结论的立场")
+        self.check("用 8–12 分钟的小任务，看看你的注意力在什么条件下更稳、什么时候更容易耗竭。结果只作自我观察和就医沟通，不替你下诊断。" in cdp.eval("document.querySelector('.hero__lead').innerText"), "hero 副文案先讲清产品与边界")
         self.check(cdp.eval("document.querySelector('.hero__actions .btn--primary').innerText.trim().indexOf('开始探索') === 0"), "主按钮文案为“开始探索”")
         self.check("先看示例报告" in cdp.eval("document.querySelector('.hero__actions .btn--quiet').innerText"), "次按钮文案为“先看示例报告”")
-        self.check(cdp.eval("(()=>{const h=document.querySelector('.v2-hero'),p=document.querySelector('.v3-promises'),v=document.querySelector('.v3-validity-banner');return !!(h&&p&&v)&&!!(h.compareDocumentPosition(p)&Node.DOCUMENT_POSITION_FOLLOWING)&&!!(p.compareDocumentPosition(v)&Node.DOCUMENT_POSITION_FOLLOWING);})()"), "三个约定位于 hero 之后、效度横幅之前")
-        self.check(cdp.eval("document.querySelectorAll('.v3-promise').length") == 3, "三个约定展示为三张卡")
-        self.check("先别急着给自己下结论。" in cdp.eval("document.querySelector('.v3-validity-banner').innerText"), "效度横幅标题改为“先别急着给自己下结论。”")
+        self.check(cdp.eval("(()=>{const h=document.querySelector('.v2-hero'),w=document.querySelector('.v3-why'),v=document.querySelector('.v3-validity-banner');return !!(h&&w&&v)&&!!(h.compareDocumentPosition(w)&Node.DOCUMENT_POSITION_FOLLOWING)&&!!(w.compareDocumentPosition(v)&Node.DOCUMENT_POSITION_FOLLOWING);})()"), "“为什么做这个”位于 hero 之后、效度横幅之前")
+        self.check(cdp.eval("document.querySelectorAll('.v3-promise').length === 0 && !document.querySelector('.v3-promises')"), "三张同构“三个约定”大卡已移除")
+        why_text = cdp.eval("document.querySelector('.v3-why').innerText")
+        self.check("为什么做这个" in why_text and "也许你被说过" in why_text and "不卖焦虑" in why_text, "短小“为什么做这个”承接原动机文案")
+        boundary_text = cdp.eval("document.querySelector('.hero__boundary').innerText")
+        self.check(boundary_text == "不诊断 · 不卖课卖药 · 无广告 · 免费开源 · 数据默认留在本机 · AI 默认关闭，需你同意 · 可随时退出，或只做自评", "CTA 下一行作为唯一主声明 / 边界条")
+        self.check(home_text.count("不诊断 · 不卖课卖药 · 无广告 · 免费开源") == 1, "主声明只在 CTA 下方出现一次")
+        self.check("不卖焦虑，不卖答案" not in home_text and "把选择权还给你" not in home_text, "旧三卡口号不复现")
+        self.check(cdp.eval("!document.querySelector('.floating-note--a') && !document.querySelector('.floating-note--b') && !document.querySelector('.sim-stamp') && !document.querySelector('.hero__promise')"), "hero 右侧重复浮签 / 印章与叠在插画 footer 上的标签已移除")
+        self.check("v3" not in cdp.eval("document.querySelector('.v2-hero').innerText") and "v3.0.1" in cdp.eval("document.querySelector('.site-footer').innerText"), "hero 不放大写版本印章，版本号在页脚")
+        self.check("先别急着给自己下结论。" in cdp.eval("document.querySelector('.v3-validity-banner').innerText"), "效度横幅标题仍保留")
         for forbidden in ("数据不上传", "不会上传", "纯本地运行", "本地优先"):
             self.check(forbidden not in home_text, "首页不再出现无条件隐私说法「%s」" % forbidden)
         self.check(cdp.eval("performance.getEntriesByType('resource').every(e => { try { return new URL(e.name).origin === location.origin; } catch (x) { return false; } })"), "未启用 AI 时首页资源请求均为同源，无外部请求")
-        for needle in ("有效 / 部分有效 / 无效", "不再输出七维", "非临床诊断", "睡眠<5", "选择了『很疲惫』或『几乎撑不住』"):
+        for needle in ("有效 / 部分有效 / 无效", "非临床诊断", "睡眠 <5", "选择了『很疲惫』或『几乎撑不住』"):
             self.check(needle in home_text, "首页声明包含「%s」" % needle)
         for forbidden in ("0–10", "/10", "疲劳≥7", "0–100"):
             self.check(forbidden not in home_text, "首页可见文字不出现旧数值量表「%s」" % forbidden)
+        for forbidden in ("THREE AGREEMENTS", "MEASUREMENT VALIDITY FIRST", "WHAT YOU WILL DO", "BEFORE YOU TRUST IT", "BEFORE YOU START", "VALIDITY FIRST", "ATTENTION & EXECUTIVE FUNCTION", "SHORT REST", "ASSESSMENT OVERVIEW", "SELF-REPORT & ECOLOGY"):
+            self.check(forbidden not in home_text, "首页不再出现英文大写眉题「%s」" % forbidden)
         self.check(home_text.count("凭第一感觉选最接近的，不用精确打分") >= 3, "三组测试前状态都提示凭第一感觉选择、不用精确打分")
         expected_pre = {
             "fatigue": ["精神充足", "有点累", "明显疲劳", "很疲惫", "几乎撑不住"],
@@ -884,7 +914,7 @@ class V3E2E:
         self.check(rep.get("baseline", {}).get("eligible") is False, "探索性短版不可作为基线")
         self.check(cdp.eval("!document.querySelector('.rpt-radar') && !document.querySelector('.rpt-radar *')"), "报告不存在雷达图")
         text = cdp.eval("document.querySelector('#report-paper').innerText")
-        for needle in ("数据有效性等级", "唯一口径表", "Go 漏答率", "No-Go 虚报率", "总误报率（全部试次）", "按输入方式分开", "测试后状态", "重测趋势", "与医生沟通的一页摘要", "技术附录", "SIMULATION"):
+        for needle in ("数据有效性", "唯一口径表", "Go 漏答率", "No-Go 虚报率", "总误报率（全部试次）", "按输入方式分开", "测试后状态", "重测趋势", "与医生沟通的一页摘要", "技术附录", "非临床诊断"):
             self.check(needle in text, "报告包含「%s」" % needle)
         for needle in ("明显疲劳", "压力不小", "有些分心", "比较投入", "比较有动力"):
             self.check(needle in text, "报告状态面板显示文字档位「%s」" % needle)
@@ -893,18 +923,33 @@ class V3E2E:
         self.check(cdp.eval("document.querySelectorAll('.rpt-task-card').length") == 4, "报告任务卡数量 = 4")
         self.check(cdp.eval("document.querySelector('.rpt-validity').innerText.includes('有效')"), "报告首屏（封面）展示有效性等级")
         self.check(cdp.eval("document.querySelectorAll('.report-section').length") >= 9, "报告包含至少 9 个独立编号节")
-        self.check(cdp.eval("!!document.querySelector('#rpt-support') && !!document.querySelector('.rpt-overview') && !!(document.querySelector('#rpt-support').compareDocumentPosition(document.querySelector('.rpt-overview')) & Node.DOCUMENT_POSITION_FOLLOWING)"), "《先对你说几句》位于封面之后、01 总览之前")
+        self.check(cdp.eval("!!document.querySelector('#rpt-support') && !!document.querySelector('.rpt-overview') && !!(document.querySelector('#rpt-support').compareDocumentPosition(document.querySelector('.rpt-overview')) & Node.DOCUMENT_POSITION_FOLLOWING)"), "《先看这一页》位于封面之后、01 总览之前")
         support_text = cdp.eval("document.querySelector('#rpt-support').innerText")
-        for needle in ("我需要去看医生吗？", "先看这一页", "先对你说几句", "你不是一道需要被评分的题。", "数字不定义你", "困难不妨碍你有力量", "优势不是安慰分，不用来抵消困难", "求助不是认输", "把这份记录变成下一步", "数据可信度", "能说 / 不能说", "这次任务和自评能说明什么", "不能判断是否 ADHD", "不能预测能力/人格/未来", "不能替代医生", "试一个 5 分钟的小实验", "带报告与问题去咨询", "不依据任务分数", "即使任务分数高", "120 / 110", "12356", "不能替代危机干预", "合上页面"):
-            self.check(needle in support_text, "报告第一页包含「%s」" % needle)
-        self.check(cdp.eval("document.querySelector('#rpt-support').getAttribute('data-advice-tier')") == "A", "E2E 自评达到关注线 → 首页给出 A 档建议：预约专业评估")
-        self.check("建议：预约一次专业评估。" in support_text and "这个建议主要依据你的自评与生活影响，不是任务分数。" in support_text, "首页 A 档建议文案完整且说明不依据任务分数")
+        support_flat = "".join(support_text.split())
+        for needle in ("先看这一页", "要不要去看医生？", "我的建议：预约一次专业评估。", "你在自评里提到，注意力或冲动相关的困扰已经影响了生活", "值得找精神科或临床心理科做一次正式评估；不需要先拿到诊断才去。", "这是求助建议，不是诊断；主要依据你的自评和生活影响，不由任务分数决定。", "这次记录", "能说/不能说", "能说：", "你此刻的状态和感受。", "也可以聊哪些条件让你更难或更容易投入。", "不能说：你是否ADHD；能力、人格或未来会怎样；也不能替代医生。", "接下来可以做什么", "把最近最困扰的一件小事写具体", "试一个5分钟的小实验", "如果预约，可从这个问题开始问：", "不需要一次做完，挑一件开始就好。", "120/110", "12356", "不能替代危机干预", "你不是一道需要被评分的题。"):
+            self.check(needle in support_flat, "报告第一页包含「%s」" % needle)
+        for gone in ("我需要去看医生吗？", "先对你说几句", "只做三件小事", "数字不定义你", "困难不妨碍你有力量", "求助不是认输", "数据可信度", "把这份记录变成下一步", "测试后努力", "测试后分心", "合上页面", "先回答你最关心的问题"):
+            self.check(gone not in support_flat, "报告第一页不再出现旧文案「%s」" % gone)
+        self.check(support_text.count("这是求助建议，不是诊断") == 1, "报告第一页每档只保留一次免责声明")
+        self.check("12–17 岁请" not in support_flat, "成年记录第一页不出现 12–17 岁提示")
+        self.check(cdp.eval("document.querySelector('#rpt-support').getAttribute('data-advice-tier')") == "A", "E2E 自评达到关注线 → 第一页给出 A 档建议：预约专业评估")
+        self.check("我的建议：预约一次专业评估。" in support_flat and "不由任务分数决定" in support_flat, "首页 A 档建议文案完整且说明不依据任务分数")
         for bad in ("不用看医生", "不需要看医生", "你很正常", "0–100"):
             self.check(bad not in support_text, "报告第一页不出现「%s」" % bad)
         self.check(cdp.eval("document.querySelectorAll('#rpt-support a[href^=\"tel:\"]').length === 0"), "支持页电话是普通文本，不含 tel: 链接")
-        self.check(cdp.eval("document.querySelectorAll('.report-section__no').length") == 9, "新增支持页不编号，九节结构不变")
-        self.check(cdp.eval("document.querySelectorAll('.rpt-section-lead').length") == 9, "01–09 每节开头都有平实引导")
+        self.check(cdp.eval("document.querySelectorAll('.report-section__no').length") == 9, "第一页不编号，九节结构不变")
+        self.check(cdp.eval("document.querySelectorAll('.rpt-section-lead').length") == 2, "01–09 只保留 02、08 两句平实引导")
         self.check(all(term not in support_text for term in ("分母", "Wilson", "CV", "描述带")), "第一页速览不含分母 / Wilson / CV / 描述带术语")
+        han_n = sum(1 for ch in support_text if "\u4e00" <= ch <= "\u9fff")
+        self.check(450 <= han_n <= 650, "第一页正文中文字数 450–650：%d" % han_n)
+        self.check(cdp.eval("document.querySelectorAll('#rpt-support .rpt-support-card, #rpt-support .rpt-firstlook-grid, #rpt-support .rpt-firstlook-steps').length === 0"), "第一页不再有三张支持卡 / 嵌套速览卡 / 三件小事框")
+        self.check(cdp.eval("document.querySelectorAll('#rpt-support .rpt-firstlook-block').length === 3"), "第一页正文为三段：这次记录 / 能说不能说 / 接下来")
+        self.check(cdp.eval("document.querySelectorAll('#rpt-support .rpt-firstlook-safety p').length === 2"), "安全信息压为两段")
+        self.check(cdp.eval("!document.querySelector('#rpt-support').innerText.includes('这一节')"), "引导语不使用重复的“这一节”")
+        cover_flat = "".join(cdp.eval("document.querySelector('.rpt-cover').innerText").split())
+        self.check("注意力与执行功能自我观察报告" in cover_flat and "记录日期" in cover_flat and "评估日期" not in cover_flat, "封面标题 / 记录日期已按新文案")
+        for gone in ("行为评估模拟报告", "原始指标·唯一分母", "VALIDITY-FIRSTREPORT", "SIMULATION"):
+            self.check(gone not in cover_flat, "封面不含旧标识「%s」" % gone)
         tm = rep.get("timing") or {}
         self.check(tm.get("provided") is True and tm.get("activeMs", -1) >= 0 and tm.get("awayMs", -1) >= 0 and tm.get("spanMs", -1) >= 0, "报告包含有效作答 / 离开失焦 / 总跨度计时")
         self.check(tm["awayMs"] <= tm["spanMs"] and tm["activeMs"] + tm["awayMs"] <= tm["spanMs"] + 50 and tm["pausedMs"] >= 0, "报告计时自洽：awayMs 不超过 spanMs，active + away <= span")
@@ -914,6 +959,16 @@ class V3E2E:
         self.screenshot("06-report-full.png", full=True, wait_ms=100)
         cdp.eval("document.querySelector('#rpt-support').scrollIntoView({block:'start'}); true"); time.sleep(0.2)
         self.screenshot("11-report-support.png", full=False, wait_ms=150)
+        # 390×844：首屏必须看到标题、建议和一句依据；整页约两屏以内
+        self.viewport(390, 844, True); time.sleep(0.25)
+        cdp.eval("document.querySelector('#rpt-support').scrollIntoView({block:'start'}); true"); time.sleep(0.2)
+        self.screenshot("11-report-support-mobile.png", full=False, wait_ms=150)
+        first_mobile = cdp.eval("(()=>{const s=document.querySelector('#rpt-support'); const b=s.querySelector('.rpt-advice__body').getBoundingClientRect(); const h=s.querySelector('h2').getBoundingClientRect(); return {h2Top:h.top,h2Bottom:h.bottom,bodyBottom:b.bottom,bodyText:s.querySelector('.rpt-advice__body').innerText,height:s.getBoundingClientRect().height,scrollWidth:document.documentElement.scrollWidth,clientWidth:document.documentElement.clientWidth};})()")
+        self.check(first_mobile["h2Top"] >= 0 and first_mobile["h2Bottom"] <= 844 and first_mobile["bodyBottom"] <= 844, "390×844 首屏看到“要不要去看医生？”、建议和一句依据")
+        self.check("我的建议：" in first_mobile["bodyText"] or "我的建议：" in support_text, "手机首屏的 A 档医生建议可见")
+        self.check(first_mobile["height"] <= 1688, "报告第一页整页不超过约两个手机屏（%.0fpx）" % first_mobile["height"])
+        self.check(first_mobile["scrollWidth"] <= first_mobile["clientWidth"] + 1, "390 宽报告第一页无横向溢出")
+        self.viewport(1440, 1000, False); time.sleep(0.25)
         cdp.eval("window.scrollTo(0,0); true")
         # SART 分母精确核对（通过报告对象，不靠文本）
         rows = {r["key"]: r for r in rep["tasks"]["sart"]["denominators"]["rows"]}
@@ -948,8 +1003,8 @@ class V3E2E:
         self.check("何清" not in cf.name, "CSV 文件名不带化名")
         hf = self.confirm_export_privacy("html", ".html", timeout=25)
         html_text = hf.read_text(encoding="utf-8", errors="ignore")
-        self.check(hf.stat().st_size > 30000 and "SIMULATION" in html_text, "离线 HTML 导出含 v3.0.1 报告与 SIMULATION 声明")
-        self.check("我需要去看医生吗？" in html_text and "先看这一页" in html_text, "离线 HTML 包含新的报告第一页")
+        self.check(hf.stat().st_size > 30000 and "非临床诊断" in html_text, "离线 HTML 导出含 v3.0.1 报告与非临床声明")
+        self.check("要不要去看医生？" in html_text and "先看这一页" in html_text and "我需要去看医生吗？" not in html_text, "离线 HTML 包含新的报告第一页")
         for bad in ("档案编号", "CM3-", "D:\\", "C:\\", "/Users/", "file://"):
             self.check(bad not in html_text, "离线 HTML 不含 %s" % bad)
         self.check("何清" not in hf.name, "HTML 文件名不带化名")

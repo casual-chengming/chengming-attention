@@ -18,17 +18,10 @@
   function badge(label, tone) { return '<span class="rpt-badge rpt-badge--' + tone + '"><i></i>' + esc(label) + '</span>'; }
   function validBadge(v) { return badge(v.label || (Metrics.VALIDITY_META[v.status] || {}).label || v.status, toneOf(v.status)); }
   const SECTION_LEADS = {
-    '01': '先看这次数据整体可不可靠，再看它适合被怎样解读。',
-    '02': '这一节是任务中的原始表现和口径；不熟悉数字可以先跳过，回到第一页看结论。',
-    '03': '这一节记录作答时的操作方式，只描述这一次怎么点的，不是能力或人格标签。',
-    '04': '这一节是你自己填写的状态、近半年困扰和生活影响；它们是这次建议的主要依据之一。',
-    '05': '这一节记录你的优势和保护因素；优势和困难可以同时存在。',
-    '06': '这一节提醒：同样的表现可能有别的解释，例如睡眠、压力、环境或设备。',
-    '07': '这一节只在同一档案、同一模式、同一版本之间比较过去几次；第一次做时还没有趋势。',
-    '08': '这一节可以打印给医生或咨询师，帮助你们更快开始交谈；它不是诊断文件。',
-    '09': '最后一节列出规则、阈值和版本，方便核对或复现；不需要先读懂它才能做决定。'
+    '02': '数字不熟的话可以先跳过，回到第一页看建议。',
+    '08': '如果准备去咨询，可以把这几页带上，当作和医生开始谈话的线索。'
   };
-  function sectionHead(no, kicker, title, tag) { return '<div class="report-section__head"><span class="report-section__no">' + no + '</span><div class="report-section__title"><span class="eyebrow">' + kicker + '</span><h2>' + title + '</h2></div>' + (tag || '') + '</div>' + (SECTION_LEADS[no] ? '<p class="rpt-section-lead">' + SECTION_LEADS[no] + '</p>' : ''); }
+  function sectionHead(no, kicker, title, tag) { return '<div class="report-section__head"><span class="report-section__no">' + no + '</span><div class="report-section__title"><h2>' + title + '</h2></div>' + (tag || '') + '</div>' + (SECTION_LEADS[no] ? '<p class="rpt-section-lead">' + SECTION_LEADS[no] + '</p>' : ''); }
   function bullets(arr) { return (arr || []).map(function (x) { return '<li>' + esc(x) + '</li>'; }).join(''); }
   function listOrNone(arr, empty) { return arr && arr.length ? bullets(arr) : '<li class="is-muted">' + esc(empty || '暂无') + '</li>'; }
   function labelFrom(list, value) { const x = (list || []).find(function (o) { return String(o.value) === String(value); }); return x ? x.label : (value === null || value === undefined || value === '' ? '未记录' : String(value)); }
@@ -83,10 +76,10 @@
 
   /* -------------------------------- 封面 / 状态 ------------------------------- */
   function cover(record, rep) {
-    const duration = record.createdAt && (record.completedAt || rep.generatedAt) ? Math.max(0, new Date(record.completedAt || rep.generatedAt) - new Date(record.createdAt)) : null;
     const tm = rep.timing || {}; const tms = function (v) { return isNum(v) ? secs(v) : '—'; };
-    const meta = [['化名', record.profile.name], ['年龄', record.profile.age + ' 岁'], ['评估日期', fmtDate(record.completedAt || rep.generatedAt)], ['版本 / 模式', 'v' + rep.version + ' · ' + ((Data.MODES[record.mode] || {}).label || record.mode)], ['有效作答时长', tms(tm.activeMs)], ['离开失焦', tms(tm.awayMs)], ['总跨度（含暂停）', tms(tm.spanMs)]];
-    return ['<section class="rpt-cover">', '  <div class="rpt-cover__top"><div class="report-brand">' + logo(44) + '<div><strong>澄明</strong><span>注意力与执行功能评估 · 模拟系统</span></div></div><span class="rpt-sim-pill">SIMULATION · 非临床诊断文件</span></div>', '  <div class="rpt-cover__title"><span class="report-kicker">ATTENTION &amp; EXECUTIVE FUNCTION · v3 VALIDITY-FIRST REPORT</span><h1>注意力与执行功能<br>行为评估模拟报告</h1><p>原始指标 · 唯一分母 · 三档有效性 · 状态与流程记录 · 重测趋势</p></div>', '  <div class="rpt-cover__watermark" aria-hidden="true">SIMULATION</div>', '  <div class="rpt-meta-grid">' + meta.map(function (p) { return '<div><span>' + esc(p[0]) + '</span><strong>' + esc(p[1]) + '</strong></div>'; }).join('') + '</div>' + (tm.provided ? '<p class="rpt-time-note">有效作答时长只累计任务前台作答；离开失焦为屏幕隐藏或窗口失焦的并集；总跨度从开始到完成，包含暂停、休息、填写等非作答时间' + (tm.spanMs > Math.max((tm.activeMs || 0) + (tm.awayMs || 0) + 120000, 3600000) ? '，本次总跨度较大，可能含暂停或隔夜' : '') + '。</p>' : ''), '  <div class="rpt-validity rpt-validity--' + rep.validity.status + '"><div>' + validBadge(rep.validity) + ' ' + (rep.baseline && rep.baseline.eligible ? badge('可作个人探索性基线', 'stable') : badge('不可作为基线', 'watch')) + '</div><p>' + esc(rep.validity.note) + '</p></div>', '  <div class="rpt-cover__note"><b>重要：</b>本文件是健康教育与自我观察模拟报告，不是医疗诊断、临床心理测验或用药依据。v3 不生成七维综合指数。任务、自评、描述带、阈值与有效性规则均为演示性设计，未经临床常模、重信度或效度验证。</div>', '</section>'].join('');
+    const meta = [['化名', record.profile.name], ['年龄', record.profile.age + ' 岁'], ['记录日期', fmtDate(record.completedAt || rep.generatedAt)], ['版本 / 模式', 'v' + rep.version + ' · ' + ((Data.MODES[record.mode] || {}).label || record.mode)], ['有效作答时长', tms(tm.activeMs)], ['离开失焦', tms(tm.awayMs)], ['总跨度（含暂停）', tms(tm.spanMs)]];
+    const mark = record.isDemo ? '示例报告 · 非真实用户 · 非临床诊断' : '非临床诊断文件';
+    return ['<section class="rpt-cover">', '  <div class="rpt-cover__top"><div class="report-brand">' + logo(44) + '<div><strong>澄明</strong><span>注意力与执行功能 · 自我观察</span></div></div><span class="rpt-sim-pill">' + esc(mark) + '</span></div>', '  <div class="rpt-cover__title"><h1>注意力与执行功能自我观察报告</h1></div>', '  <div class="rpt-meta-grid">' + meta.map(function (p) { return '<div><span>' + esc(p[0]) + '</span><strong>' + esc(p[1]) + '</strong></div>'; }).join('') + '</div>' + (tm.provided ? '<p class="rpt-time-note">有效作答时长只累计任务前台作答；离开失焦为屏幕隐藏或窗口失焦的并集；总跨度从开始到完成，包含暂停、休息、填写等非作答时间' + (tm.spanMs > Math.max((tm.activeMs || 0) + (tm.awayMs || 0) + 120000, 3600000) ? '，本次总跨度较大，可能含暂停或隔夜' : '') + '。</p>' : ''), '  <div class="rpt-validity rpt-validity--' + rep.validity.status + '"><div>' + validBadge(rep.validity) + ' ' + (rep.baseline && rep.baseline.eligible ? badge('可作个人探索性基线', 'stable') : badge('不可作为基线', 'watch')) + '</div><p>' + esc(rep.validity.note) + '</p></div>', '  <div class="rpt-cover__note">本报告用于自我观察与就医沟通，不是诊断，也不能替代医生；规则为演示性设计，未经临床常模验证。</div>', '</section>'].join('');
   }
   function statePanel(record, rep) {
     const pre = record.preState || {}, post = record.postState || {};
@@ -106,60 +99,48 @@
     const self = (rep && rep.selfReport) || {}; const st = (rep && rep.validity && rep.validity.status) || 'invalid';
     const selfOnly = !!(record && record.setupFlags && record.setupFlags.selfReportOnly);
     if (self.selfConcern) {
-      return { tier: 'A', headline: '建议：预约一次专业评估。', body: '你在自评里报告了较频繁的注意力 / 冲动相关困扰，并说它们已经影响生活。这不是诊断，但值得预约精神科或临床心理科做一次正式评估；你不需要先拿到诊断才去。这个建议主要依据你的自评与生活影响，不是任务分数。' };
+      return { tier: 'A', headline: '我的建议：预约一次专业评估。', body: '你在自评里提到，注意力或冲动相关的困扰已经影响了生活，比如工作或学习时很难持续投入。值得找精神科或临床心理科做一次正式评估；不需要先拿到诊断才去。' };
     }
     if (!selfOnly && st === 'valid') {
-      return { tier: 'B', headline: '建议：可以先观察，但别等到很严重。', body: '从你填写的自评看，暂时没有达到本工具的求助参考线；这不等于‘没事’，也不能代替医生判断。如果困扰持续数月、明显影响生活，或你为此担心，就可以预约评估。' };
+      return { tier: 'B', headline: '我的建议：可以先观察，但别等到很严重。', body: '从你的自评看，目前还没有达到建议评估的参考线。这不等于“没事”，也不能代替医生判断；如果困扰持续数月、明显影响生活，或你为此担心，就可以预约评估。' };
     }
-    return { tier: 'C', headline: '建议：这份数据不足以替你判断；如果困扰持续，建议直接预约评估。', body: '不需要先用一份网页测试证明自己够不够资格。' };
+    return { tier: 'C', headline: '我的建议：困扰持续的话，可以直接预约评估。', body: '这份数据不足以替你判断；如果困扰持续，建议直接预约评估。不需要先用一份网页测试证明自己够不够资格。' };
   }
   function supportLetter(rep, record) {
     const advice = supportAdvice(rep, record);
-    const pre = record.preState || {}; const post = record.postState || {};
+    const pre = record.preState || {};
     const st = rep.validity.status || 'invalid';
-    const statusExplain = st === 'valid' ? '这次流程基本完整，可以有限地描述这一次的表现。' : st === 'partial' ? '这次流程有部分限制，只能谨慎看可用的部分。' : '这次数据不足以描述任务表现，不建议据此对自己下结论。';
+    const statusExplain = st === 'valid' ? '这次流程基本完整，可以有限地描述这一次的表现；不能把它当作稳定能力。状态、设备和环境都会影响结果。' : st === 'partial' ? '这次流程有部分限制，只能谨慎看可用的部分；不能把它当作稳定能力。状态、设备和环境都会影响结果。' : '这次数据不足以描述任务表现，不建议据此对自己下结论。可以先休息，或等状态平稳时再测一次。';
     const stateBits = [
       '睡眠 ' + (isNum(pre.sleepHours) ? pre.sleepHours + ' 小时' : '未记录'),
       '现在疲劳：' + (isNum(pre.fatigue) ? Data.stateScaleLabel('pre', 'fatigue', pre.fatigue) : '未记录'),
       '压力：' + (isNum(pre.stress) ? Data.stateScaleLabel('pre', 'stress', pre.stress) : '未记录'),
       '开始前分心：' + (isNum(pre.distraction) ? Data.stateScaleLabel('pre', 'distraction', pre.distraction) : '未记录')
     ];
-    if (isNum(post.effort)) stateBits.push('测试后努力：' + Data.stateScaleLabel('post', 'effort', post.effort));
-    if (isNum(post.distraction)) stateBits.push('测试后分心：' + Data.stateScaleLabel('post', 'distraction', post.distraction));
     let scenario = '从最近一周里选一个最困扰你的场景，写下一件具体的小事：当时在做什么？发生了什么？';
     const impactItems = (rep.selfReport && Array.isArray(rep.selfReport.impactItems)) ? rep.selfReport.impactItems.slice() : [];
     impactItems.sort(function (a, b) { return (b.severity || 0) - (a.severity || 0); });
     const top = impactItems[0];
     if (top) {
-      const severity = Data.IMPACT_OPTIONS[top.severity] ? Data.IMPACT_OPTIONS[top.severity].label : '';
       const raw = record.selfReport && record.selfReport.impact && record.selfReport.impact[top.key];
-      const ex = raw && raw.example ? String(raw.example).trim() : '';
-      scenario = '<b>你选的一个困扰场景：' + esc(top.label) + (severity ? '（' + esc(severity) + '）' : '') + '。</b>' + (ex ? '你写下的具体例子：“' + esc(ex) + '”' : '在报告上写下一件最近发生的具体小事：当时在做什么？发生了什么？');
+      const ex = raw && raw.example ? String(raw.example).trim().replace(/[。；，,\s]+$/, '') : '';
+      scenario = '把最近最困扰的一件小事写具体。你选的是「' + esc(top.label) + '」' + (ex ? '，你写的是：“' + esc(ex) + '”。' : '。当时在做什么，发生了什么？');
+    } else {
+      scenario = '把最近最困扰的一件小事写具体。当时在做什么，发生了什么？';
     }
     const q = (Array.isArray(rep.clinicianQuestions) && rep.clinicianQuestions[0]) ? rep.clinicianQuestions[0] : '这些问题大约从什么时候开始？在哪些场景最明显？';
     const tired = (isNum(pre.sleepHours) && pre.sleepHours < 5) || (isNum(pre.fatigue) && pre.fatigue >= 7);
     const statusLabel = (rep.validity && rep.validity.label) || '数据不足';
+    const canSay = st === 'valid' ? '这次任务里的表现，以及你此刻的状态和感受。也可以聊哪些条件让你更难或更容易投入。' : st === 'partial' ? '这次有效部分所描述的表现，以及你此刻的状态和感受。也可以聊哪些条件让你更难或更容易投入。' : '你此刻的状态和感受。也可以聊哪些条件让你更难或更容易投入。';
+    const minor = Number(record.profile && record.profile.age) >= 12 && Number(record.profile && record.profile.age) <= 17;
     return '<section class="report-section rpt-support rpt-firstlook" id="rpt-support" data-advice-tier="' + advice.tier + '">' +
-      '<div class="rpt-support__head"><span class="eyebrow">先看这一页 · 先对你说几句</span><h2>我需要去看医生吗？</h2><p>不用先看懂后面的数字。只看这一页也足够帮你决定下一步；后面的页面是给想核对数据和医生看的。</p></div>' +
-      '<div class="rpt-advice rpt-advice--' + advice.tier + '"><span class="rpt-advice__kicker">先回答你最关心的问题</span><h3>' + esc(advice.headline) + '</h3><p class="rpt-advice__body">' + esc(advice.body) + '</p><p class="rpt-advice__reason">这不是诊断，也不是医疗建议；上面的建议主要依据你的自评与生活影响，不依据任务分数。即使任务分数高，只要自评和生活影响达到关注线，仍建议预约；任务分数低也不能反过来替你下结论。</p></div>' +
+      '<header class="rpt-firstlook-head"><span class="rpt-firstlook-eyebrow">先看这一页</span><h2>要不要去看医生？</h2></header>' +
+      '<div class="rpt-advice rpt-advice--' + advice.tier + '"><h3>' + esc(advice.headline) + '</h3><p class="rpt-advice__body">' + esc(advice.body) + '</p><p class="rpt-advice__note">这是求助建议，不是诊断；主要依据你的自评和生活影响，不由任务分数决定。</p></div>' +
+      '<div class="rpt-firstlook-block rpt-firstlook-record"><h3>这次记录</h3><p class="rpt-firstlook-validity"><b>数据有效性：' + esc(statusLabel) + '</b>。' + esc(statusExplain) + '</p><p class="rpt-firstlook-state">' + esc(stateBits.join(' · ')) + '</p>' + (tired ? '<p class="rpt-firstlook-tired">先照顾今天的身体，比从这份数据里多得出一个结论更重要。可以休息、改天再试，或只做自评。</p>' : '') + '</div>' +
+      '<div class="rpt-firstlook-block rpt-firstlook-cansay"><h3>能说 / 不能说</h3><p><b>能说：</b>' + esc(canSay) + '</p><p><b>不能说：</b>你是否 ADHD；能力、人格或未来会怎样；也不能替代医生。</p></div>' +
+      '<div class="rpt-firstlook-block rpt-firstlook-next"><h3>接下来可以做什么</h3><ol><li>' + scenario + '</li><li>试一个 5 分钟的小实验：挑一件最近拖着的小事，先做 5 分钟，时间到就停。</li><li>如果预约，可从这个问题开始问：' + esc(q) + '</li></ol><p class="rpt-firstlook-more">不需要一次做完，挑一件开始就好。</p></div>' +
+      '<div class="rpt-firstlook-safety"><p>如有自伤、伤人的想法，或正处于紧急危险，请立即拨打 <b>120 / 110</b>，或去最近的急诊。</p><p>中国大陆非紧急心理支持可拨打 <b>12356</b>，它不能替代危机干预。' + (minor ? ' 12–17 岁请让监护人或可信任的成年人陪你一起看。' : '') + '</p></div>' +
       '<p class="rpt-support__warm">你不是一道需要被评分的题。</p>' +
-      '<div class="rpt-firstlook-grid">' +
-        '<div class="rpt-firstlook-card"><b>数据可信度：' + esc(statusLabel) + '</b><p>' + esc(statusExplain) + '</p><p class="rpt-firstlook-state">' + esc(stateBits.join(' · ')) + '</p></div>' +
-        '<div class="rpt-firstlook-card"><b>能说 / 不能说</b><p>这次任务和自评能说明什么；不能判断是否 ADHD、不能预测能力/人格/未来、不能替代医生。</p><p>只看这一次的环境和状态，不是关于你的定论。</p></div>' +
-      '</div>' +
-      '<div class="rpt-firstlook-steps"><h3>把这份记录变成下一步：只做三件小事</h3><ol>' +
-        '<li><b>只选一个困扰场景，写下一件具体的小事。</b><p>' + scenario + '</p></li>' +
-        '<li><b>试一个 5 分钟的小实验。</b><p>挑一件你最近拖着的小事，只开始做 5 分钟，时间到就可以停。留意开始前的阻力有没有变化。这不是治疗，只是一个小小的观察。</p></li>' +
-        '<li><b>带报告与问题去咨询。</b><p>如果决定预约，带上这份报告，可以从这个问题开始问：' + esc(q) + '</p></li>' +
-      '</ol></div>' +
-      '<div class="rpt-support__cards">' +
-        '<article class="rpt-support-card"><span>01</span><h3>数字不定义你</h3><p>这里的比率、反应时和标签只说明这一次任务里的一个侧面，不能概括你的价值、能力或未来。</p></article>' +
-        '<article class="rpt-support-card"><span>02</span><h3>困难不妨碍你有力量</h3><p>你经历的不容易是真的；优势不是安慰分，不用来抵消困难。两件事可以同时存在。</p></article>' +
-        '<article class="rpt-support-card"><span>03</span><h3>求助不是认输</h3><p>求助不需要先有诊断，也不代表你脆弱。它是你为自己争取支持的一种选择。</p></article>' +
-      '</div>' +
-      (tired ? '<p class="rpt-support__rest">先照顾今天的身体，比从这份数据里多得出一个结论更重要。睡眠不足或高疲劳时，可以休息、改天再试，或只做自评；不必勉强完成。</p>' : '') +
-      '<div class="rpt-support__safety"><h3>如果情况紧急</h3><p>如果你有自伤、伤人的想法，或正处于紧急危险，请立即拨打 <b>120 / 110</b>，或前往最近的急诊。</p><p>中国大陆非紧急心理支持可拨打 <b>12356</b>；它不能替代危机干预。</p><p>12–17 岁：请让监护人或你信任的成年人陪你一起看、一起决定下一步。</p></div>' +
-      '<p class="rpt-support__soft">如果读到这里让你更难受，你可以合上页面、先暂停，或只带自评去求助。你不需要一次看完，也不需要现在就做决定。</p>' +
       '</section>';
   }
   function overview(rep, record) {
@@ -168,7 +149,7 @@
     const briefs = Object.keys(rep.tasks).map(function (k) {
       const t = rep.tasks[k]; return '<div class="rpt-task-brief ' + (t.validity.status === 'invalid' ? 'is-invalid' : '') + '"><div class="rpt-task-brief__head"><b>' + esc(t.label) + '</b>' + validBadge(t.validity) + '<span>n=' + t.total + (t.warmupExcluded ? '（计分；另 ' + t.warmupExcluded + ' 个适应试次不计）' : '') + '</span></div>' + (t.validity.status === 'invalid' ? '<p class="rpt-chart-note">无效：不进入任何行为表现解释，仅保留原始记录。</p>' : briefTaskRows(t)) + '</div>';
     }).join('');
-    return ['<section class="report-section rpt-overview">', sectionHead('01', 'OVERVIEW', '总览'), '  <div class="rpt-hero3 rpt-hero3--' + v.status + '"><div><span class="report-hero__eyebrow">数据有效性等级 / VALIDITY TIER</span><h2>' + esc(v.label) + '</h2><p>' + esc(o.summary) + '</p><div class="rpt-hero3__reasons">' + o.reasons.slice(0, 4).map(function (x) { return '<span>· ' + esc(x) + '</span>'; }).join('') + '</div></div><div class="rpt-hero3__counts"><div><b>' + (counts.valid || 0) + '</b><span>有效任务</span></div><div><b>' + (counts.partial || 0) + '</b><span>部分有效</span></div><div><b>' + (counts.invalid || 0) + '</b><span>无效任务</span></div></div></div>', '  <div class="rpt-two-col rpt-overview-cols"><div class="rpt-panel"><div class="panel-heading"><h3>这份数据能支持什么 / 不能支持什么</h3></div><div class="rpt-cansay"><div><h4>可以说</h4><ul>' + listOrNone(o.canSay, '无') + '</ul></div><div><h4>不能说</h4><ul>' + listOrNone(o.cannotSay, '无') + '</ul></div></div>' + (reasonFlags.length ? '<div class="rpt-flag-mini"><h4>限制摘要（详见任务节与技术附录）</h4><ul class="rpt-flags">' + reasonFlags.map(function (f) { return '<li class="is-' + f.severity + '"><b>' + esc(f.label) + '</b><span>' + esc(f.detail) + '</span></li>'; }).join('') + '</ul></div>' : '') + '</div>' + statePanel(record, rep) + '</div>', '  <div class="rpt-panel rpt-brief-panel"><div class="panel-heading"><h3>关键原始指标速览</h3><span>仅在有效 / 部分有效任务显示数值；描述带只在有效任务显示</span></div><div class="rpt-brief-grid">' + (briefs || '<p class="rpt-chart-note">本次没有行为任务数据（仅自评）。不填补、不外推。</p>') + '</div><p class="rpt-chart-note">每行格式：指标 · 分子 / 分母 · 比率（%）· 描述带。完整分母定义、Wilson 95% 区间和 RT 统计见下一节。描述带均为演示性规则，非常模、非临床切点；只在任务有效时显示，按指标方向解释。' + (Object.keys(rep.tasks).some(function (k) { return rep.tasks[k].sampleCaution; }) ? ' 注意：时间估计与延迟等待样本小，仅作描述，不用于稳定趋势。' : '') + '</p></div>', '</section>'].join('');
+    return ['<section class="report-section rpt-overview">', sectionHead('01', 'OVERVIEW', '总览'), '  <div class="rpt-hero3 rpt-hero3--' + v.status + '"><div><span class="report-hero__eyebrow">数据有效性</span><h2>' + esc(v.label) + '</h2><p>' + esc(o.summary) + '</p><div class="rpt-hero3__reasons">' + o.reasons.slice(0, 4).map(function (x) { return '<span>· ' + esc(x) + '</span>'; }).join('') + '</div></div><div class="rpt-hero3__counts"><div><b>' + (counts.valid || 0) + '</b><span>有效任务</span></div><div><b>' + (counts.partial || 0) + '</b><span>部分有效</span></div><div><b>' + (counts.invalid || 0) + '</b><span>无效任务</span></div></div></div>', '  <div class="rpt-two-col rpt-overview-cols"><div class="rpt-panel"><div class="panel-heading"><h3>这份数据能支持什么 / 不能支持什么</h3></div><div class="rpt-cansay"><div><h4>可以说</h4><ul>' + listOrNone(o.canSay, '无') + '</ul></div><div><h4>不能说</h4><ul>' + listOrNone(o.cannotSay, '无') + '</ul></div></div>' + (reasonFlags.length ? '<div class="rpt-flag-mini"><h4>限制摘要（详见任务节与技术附录）</h4><ul class="rpt-flags">' + reasonFlags.map(function (f) { return '<li class="is-' + f.severity + '"><b>' + esc(f.label) + '</b><span>' + esc(f.detail) + '</span></li>'; }).join('') + '</ul></div>' : '') + '</div>' + statePanel(record, rep) + '</div>', '  <div class="rpt-panel rpt-brief-panel"><div class="panel-heading"><h3>关键原始指标速览</h3><span>仅在有效 / 部分有效任务显示数值；描述带只在有效任务显示</span></div><div class="rpt-brief-grid">' + (briefs || '<p class="rpt-chart-note">本次没有行为任务数据（仅自评）。不填补、不外推。</p>') + '</div><p class="rpt-chart-note">每行格式：指标 · 分子 / 分母 · 比率（%）· 描述带。完整分母定义、Wilson 95% 区间和 RT 统计见下一节。描述带均为演示性规则，非常模、非临床切点；只在任务有效时显示，按指标方向解释。' + (Object.keys(rep.tasks).some(function (k) { return rep.tasks[k].sampleCaution; }) ? ' 注意：时间估计与延迟等待样本小，仅作描述，不用于稳定趋势。' : '') + '</p></div>', '</section>'].join('');
   }
   function taskChips(key, sp) {
     const chips = [];
@@ -252,7 +233,7 @@
     const limited = Object.keys(rep.tasks).filter(function (k) { return rep.tasks[k].validity.status !== 'valid'; });
     const brief = validTasks.slice(0, 5).map(function (k) { const t = rep.tasks[k]; const r = (t.denominators.rows[0] || {}); const s = (t.bands && t.bands[0]) ? t.bands[0] : null; return '<li><b>' + esc(t.label) + '</b>：' + (r.label ? esc(r.label) + ' ' + r.numerator + ' / ' + r.denominator + (isNum(r.rate) ? '（' + pct(r.rate) + '）' : '') : '') + (s ? ' · ' + esc(s.label) + '：' + esc(s.band) : '') + '</li>'; }).join('');
     const flags = safeFlags(rep).filter(function (f) { return f.severity !== 'info'; }).slice(0, 5);
-    return ['<section class="report-section rpt-clinician">', sectionHead('08', 'FOR YOUR CLINICIAN', '与医生沟通的一页摘要', badge('可打印 · 非诊断', 'stable')), '  <div class="rpt-clinician-top"><div><h3>这份材料想帮助你说明什么</h3><p>我完成了一次本地注意力与执行功能行为评估模拟（' + esc(Data.MODES[record.mode].label) + '，v' + rep.version + '）。这不是诊断，也不代表我“就是”或“不是”ADHD。本次数据有效性为<b>「' + esc(v.label) + '」</b>' + (rep.baseline && rep.baseline.eligible ? '，满足本模拟的探索性基线条件（非临床）。' : '，本次不可作为基线。') + '我想把这些观察带给专业人员，一起判断它们意味着什么、是否需要进一步评估。</p></div><div class="rpt-clinician-flag">SIMULATION<br><b>非临床诊断文件</b></div></div>', '  <div class="rpt-clinician-cols"><div class="rpt-clinician-block"><h4>本次数据有效性</h4><ul><li>有效性等级：<b>' + esc(v.label) + '</b>（有效 ' + ((v.counts && v.counts.valid) || 0) + ' / 部分 ' + ((v.counts && v.counts.partial) || 0) + ' / 无效 ' + ((v.counts && v.counts.invalid) || 0) + '）</li><li>基线资格：' + esc((rep.baseline && rep.baseline.label) || '不可作为基线') + '</li><li>自评关注：' + (self.selfConcern ? '核心自评维度达到比例阈值，且生活影响 ' + self.impactTotal + ' / 15' : '未同时达到核心自评阈值与影响线') + '</li><li>受限 / 无效任务：' + (limited.length ? esc(limited.map(function (k) { return rep.tasks[k].label + '（' + rep.tasks[k].validity.label + '）'; }).join('、')) : '无') + '</li>' + flags.map(function (f) { return '<li>' + esc(f.label) + '：' + esc(f.detail) + '</li>'; }).join('') + '</ul></div><div class="rpt-clinician-block"><h4>我本次可报告的原始指标（仅有效任务）</h4><ul>' + (brief || '<li>本次没有有效行为任务（或仅自评），不提供任务表现摘要。</li>') + '</ul></div></div>', '  <div class="rpt-clinician-questions"><h4>我想和医生讨论的问题</h4><ol>' + rep.clinicianQuestions.map(function (q) { return '<li>' + esc(q) + '</li>'; }).join('') + '</ol></div>', '  <div class="rpt-clinician-foot"><p><b>给接诊专业的提醒：</b>以上全部为模拟任务与自评数据，未经临床常模验证；v3 不提供七维合成分数。请结合发育史、家庭 / 学校 / 工作等多场景信息、功能损害与鉴别诊断独立判断。不要仅凭本材料作出诊断或用药决定。</p><div class="rpt-signoff"><span>接诊医生意见 / 签名：<i></i></span><span>日期：<i></i></span></div></div>', '</section>'].join('');
+    return ['<section class="report-section rpt-clinician">', sectionHead('08', 'FOR YOUR CLINICIAN', '与医生沟通的一页摘要', badge('可打印 · 非诊断', 'stable')), '  <div class="rpt-clinician-top"><div><h3>这份材料想帮助你说明什么</h3><p>我完成了一次本地注意力与执行功能自我观察（' + esc(Data.MODES[record.mode].label) + '，v' + rep.version + '）。这不是诊断，也不代表我“就是”或“不是”ADHD。本次数据有效性为<b>「' + esc(v.label) + '」</b>' + (rep.baseline && rep.baseline.eligible ? '，满足本模拟的探索性基线条件（非临床）。' : '，本次不可作为基线。') + '我想把这些观察带给专业人员，一起判断它们意味着什么、是否需要进一步评估。</p></div><div class="rpt-clinician-flag"><b>非临床诊断文件</b></div></div>', '  <div class="rpt-clinician-cols"><div class="rpt-clinician-block"><h4>本次数据有效性</h4><ul><li>有效性等级：<b>' + esc(v.label) + '</b>（有效 ' + ((v.counts && v.counts.valid) || 0) + ' / 部分 ' + ((v.counts && v.counts.partial) || 0) + ' / 无效 ' + ((v.counts && v.counts.invalid) || 0) + '）</li><li>基线资格：' + esc((rep.baseline && rep.baseline.label) || '不可作为基线') + '</li><li>自评关注：' + (self.selfConcern ? '核心自评维度达到比例阈值，且生活影响 ' + self.impactTotal + ' / 15' : '未同时达到核心自评阈值与影响线') + '</li><li>受限 / 无效任务：' + (limited.length ? esc(limited.map(function (k) { return rep.tasks[k].label + '（' + rep.tasks[k].validity.label + '）'; }).join('、')) : '无') + '</li>' + flags.map(function (f) { return '<li>' + esc(f.label) + '：' + esc(f.detail) + '</li>'; }).join('') + '</ul></div><div class="rpt-clinician-block"><h4>我本次可报告的原始指标（仅有效任务）</h4><ul>' + (brief || '<li>本次没有有效行为任务（或仅自评），不提供任务表现摘要。</li>') + '</ul></div></div>', '  <div class="rpt-clinician-questions"><h4>我想和医生讨论的问题</h4><ol>' + rep.clinicianQuestions.map(function (q) { return '<li>' + esc(q) + '</li>'; }).join('') + '</ol></div>', '  <div class="rpt-clinician-foot"><p><b>给接诊专业的提醒：</b>以上全部为模拟任务与自评数据，未经临床常模验证；v3 不提供七维合成分数。请结合发育史、家庭 / 学校 / 工作等多场景信息、功能损害与鉴别诊断独立判断。不要仅凭本材料作出诊断或用药决定。</p><div class="rpt-signoff"><span>接诊医生意见 / 签名：<i></i></span><span>日期：<i></i></span></div></div>', '</section>'].join('');
   }
   function technicalSection(rep, record) {
     const t = rep.technical || {}; const env = record.environment || {};
@@ -281,7 +262,7 @@
     parts.push(trendsSection(rep, record));
     if (rep.ai && rep.ai.status === 'ok') parts.push(aiSection(rep));
     parts.push(clinicianSection(rep, record)); parts.push(technicalSection(rep, record));
-    return '<article class="report-paper rpt-paper" id="report-paper">' + parts.join('') + '<footer class="rpt-footer"><span>澄明注意力与执行功能行为评估模拟系统 · v' + esc(rep.version) + ' · ' + esc(rep.rulesVersion || '') + ' · ' + esc(rep.protocolVersion || '') + '</span><span>SIMULATION · 非临床诊断 · 本地生成 · 未经临床验证 · 无七维合成分数</span></footer></article>';
+    return '<article class="report-paper rpt-paper" id="report-paper">' + parts.join('') + '<footer class="rpt-footer"><span>澄明注意力与执行功能自我观察 · v' + esc(rep.version) + ' · ' + esc(rep.rulesVersion || '') + ' · ' + esc(rep.protocolVersion || '') + '</span><span>非临床诊断 · 本地生成 · 演示性规则未经临床验证</span></footer></article>';
   };
   R.esc = esc; R.fmtDate = fmtDate; R.badge = badge; R.windowChart = windowChart; R.trajectorySvg = trajectorySvg; R.supportLetter = supportLetter; R.supportAdvice = supportAdvice;
   V2.Report = R;

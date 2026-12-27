@@ -26,7 +26,7 @@ python -X utf8 tests/v3_toy_check.py
 ## 2. 重新生成发布物料（由维护者在本地）
 
 1. `python -X utf8 tests/v3_make_demo.cjs`（或项目现有 demo 生成命令），再 `python -X utf8 scripts/make_demo_pdf.py`：更新 `docs/v3/demo-report.html`、`demo-report.pdf`、`demo-data-export.json`、`demo-trials.csv`。
-2. `python -X utf8 tests/v3_e2e.py`：更新真实 Edge 截图与 `docs/v3/v3-e2e-result.json`。重点核对 `06-report.png`（第一页《我需要去看医生吗？》）、`11-report-support.png`、`15-legacy-scale-report.png`。
+2. `python -X utf8 tests/v3_e2e.py`：更新真实 Edge 截图与 `docs/v3/v3-e2e-result.json`。重点核对 `06-report.png`、`11-report-support.png`、`11-report-support-mobile.png`、`15-legacy-scale-report.png`，以及用内置 demo 数据重拍的 `demo-report-first-page-desktop.png` / `demo-report-first-page-mobile.png`。
 3. `python -X utf8 scripts/build_static.py`：重建 `site/` 与 `build/toy/`。
 4. `python -X utf8 tests/v3_toy_check.py`：验证 Toy 手机端与 Pages，更新截图和 `v3-toy-check-result.json`。
 5. `python -X utf8 scripts/package_release.py`：重建 `dist/澄明注意力评估模拟系统_v3.0.1.zip`、`dist/澄明_Toy_v3.0.1.zip` 与 `docs/release/RELEASE_MANIFEST.json`（含 SHA-256 / 字节数）。
@@ -65,6 +65,6 @@ git tag --list
 ## 6. 发布后 24 小时检查
 
 - `v3.0.1` GitHub Release 是否指向新提交，附件字节数 / SHA-256 与 `RELEASE_MANIFEST.json` 一致。
-- 在线版首页是否加载新版本（`Data.VERSION = 3.0.1`），示例报告第一页是否可见「我需要去看医生吗？」；离线导出是否弹隐私确认。
+- 在线版首页是否加载新版本（`Data.VERSION = 3.0.1`），示例报告第一页是否可见《要不要去看医生？》与「先看这一页」；离线导出是否弹隐私确认。
 - Toy 入口是否可打开且不包含 AI / 外链 / tel:；如审批未完成，按原发布计划回退 GitHub Pages 入口，不虚称已上线。
 - 若发现文档、隐私或边界错误，先发修正版（v3.0.2）而不是默默改写 v3.0.1 资产。
