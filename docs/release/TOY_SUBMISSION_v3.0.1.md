@@ -24,7 +24,7 @@
 
 - 官方 Toy 后台上传、审核、审核后真实预览未执行；仓库不存在 `toy_doctor.py`。
 - B 站 Toy 真实域名 / sandbox / CSP / 白名单环境未验证（本地仅同源 iframe 近似）。
-- Toy 地址模板为 `{{TOY_URL}}`。请在平台审批后核对真实入口，再用于宣传。
+- Toy 地址模板为 `待审批后补`。请在平台审批后核对真实入口，再用于宣传。
 - 提交前再运行 `python scripts/build_static.py` 与 `python tests/v3_toy_check.py`；若改了源文件，重新运行 `scripts/package_release.py` 并核对 manifest。
 
 ## 4. 建议提交字段

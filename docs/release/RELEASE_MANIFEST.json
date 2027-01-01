@@ -4,7 +4,7 @@
   "tag": null,
   "releaseDate": null,
   "status": "local-candidate",
-  "generatedAt": "2027-01-01T03:08:39.323739+00:00",
+  "generatedAt": "2027-01-01T07:03:23.958176+00:00",
   "license": "AGPL-3.0-only",
   "measurementCoreFrozen": {
     "protocolVersion": "v3-validity-3.0.1",
@@ -21,8 +21,8 @@
   "assets": {
     "fullReleaseZip": {
       "path": "dist/澄明注意力评估模拟系统_v3.0.1.zip",
-      "bytes": 14709728,
-      "sha256": "d7f1b513ee94f75924f1af74a387d17e3b2143c0fd89dd57be01938223903d3a"
+      "bytes": 14709692,
+      "sha256": "bdd2409573247cc2f08609dfd44fb2ad631b2fea6220a8f567b0cc2c406e7a65"
     },
     "toyZip": {
       "path": "dist/澄明_Toy_v3.0.1.zip",
@@ -54,11 +54,6 @@
     "record actual release date & URLs"
   ],
   "credentialsIncluded": false,
-  "unresolvedLinkTokens": [
-    "{{GITHUB_URL}}",
-    "{{PAGES_URL}}",
-    "{{RELEASES_URL}}",
-    "{{TOY_URL}}"
-  ],
-  "pendingToyApproval": true
+  "unresolvedLinkTokens": [],
+  "pendingToyApproval": false
 }

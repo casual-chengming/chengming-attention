@@ -14,11 +14,10 @@
 |---|---|---|
 | **本机体验** | [查看运行步骤](#quick-start) | 解压后运行，不需要账号或 AI |
 | **示例报告** | [PDF](docs/v3/demo-report.pdf) · [离线 HTML](docs/v3/demo-report.html) | 均为内置演示数据。HTML 请下载后用浏览器打开 |
-| **GitHub Pages** | 待部署 | 静态版没有 AI 后端 |
-| **B 站 Toy 互动版** | 待审批后补 | 手机短版，嵌入环境不提供导出或打印 |
-| **离线完整包** | 待发布 | 约 14MB，包含源码、测试与示例 |
+| **GitHub Pages** | [打开在线版](https://casual-chengming.github.io/chengming-attention/) | 静态版没有 AI 后端 |
+| **离线完整包** | [GitHub Releases](https://github.com/casual-chengming/chengming-attention/releases) | 约 14MB，包含源码、测试与示例 |
 
-<!-- 维护者说明见 docs/release/GITHUB_RELEASE_v3.0.1.md。Toy 只做普通发布，不报名 S2。 -->
+<!-- 维护者说明见 docs/release/GITHUB_RELEASE_v3.0.1.md。B站 Toy 申请未通过，本次不提交 Toy；不报名 S2。 -->
 
 ## 它是什么 / 不是什么
 
