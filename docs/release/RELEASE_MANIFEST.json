@@ -1,10 +1,10 @@
 {
   "project": "澄明 · 不贴标签的注意力自我观察",
   "version": "3.0.1",
-  "tag": null,
-  "releaseDate": null,
-  "status": "local-candidate",
-  "generatedAt": "2027-01-01T07:06:37.860456+00:00",
+  "tag": "v3.0.1-final",
+  "releaseDate": "2027-01-01",
+  "status": "published",
+  "generatedAt": "2027-01-01T11:37:34.711997+00:00",
   "license": "AGPL-3.0-only",
   "measurementCoreFrozen": {
     "protocolVersion": "v3-validity-3.0.1",
@@ -21,8 +21,8 @@
   "assets": {
     "fullReleaseZip": {
       "path": "dist/澄明注意力评估模拟系统_v3.0.1.zip",
-      "bytes": 14709701,
-      "sha256": "1080e8b65f8ed3d0d651c5d1a0cb7b1b22ea72879adf2456d0cd564c0a078b4e"
+      "bytes": 14709697,
+      "sha256": "9ae920a2935aab8e3227b57dcf4f8f410f69648e640e4c3cc6148f9e036c725a"
     },
     "toyZip": {
       "path": "dist/澄明_Toy_v3.0.1.zip",
@@ -41,18 +41,11 @@
   },
   "git": {
     "branch": "main",
-    "tag": null,
-    "remotePushed": false,
-    "note": "Local working tree build. Existing tags do not identify this build. See docs/release/GITHUB_RELEASE_v3.0.1.md."
+    "tag": "v3.0.1-final",
+    "remotePushed": true,
+    "note": "Published at https://github.com/casual-chengming/chengming-attention/releases/tag/v3.0.1-final. See docs/release/GITHUB_RELEASE_v3.0.1.md."
   },
-  "externalActionsNotDone": [
-    "git push / create GitHub repo",
-    "enable GitHub Pages",
-    "create GitHub Release and upload assets",
-    "Bilibili Toy submit / review / publish",
-    "fill real links in README / playbook",
-    "record actual release date & URLs"
-  ],
+  "externalActionsNotDone": [],
   "credentialsIncluded": false,
   "unresolvedLinkTokens": [],
   "pendingToyApproval": false
