@@ -1,5 +1,5 @@
 {
-  "passed": 151,
+  "passed": 158,
   "failures": 0,
   "checks": [
     "index.html 不包含无条件隐私说法：数据不上传",
@@ -120,6 +120,10 @@
     "README 包含 14MB",
     "README 包含 不报名",
     "README 包含 S2",
+    "README 没有未解析的发布占位符",
+    "README 提供可移植的测试步骤",
+    "链接脚本不提示强制移动旧标签",
+    "打包排除本机实验、临时文件、私有配置与旧脚本",
     "mock-good AI 样例 summary 符合 180–450 字、3–5 句结构",
     "mock-good summary 用边界句提及 ADHD",
     "policy_guard 拒绝：你就是 ADHD。 → AI 输出包含肯定性诊断 / 排除诊断表述，已被策略检查拦截",
@@ -149,9 +153,12 @@
     "demo report HTML 包含新第一页",
     "demo 档案 ID 使用 schema 要求的 CM3- 前缀",
     "app.js 新会话 ID 前缀为 CM3-",
+    "示例 HTML 已生成",
     "docs/v3/demo-report.html 已包含新第一页",
     "demo 报告不含 tel: 链接",
+    "示例 PDF 已生成",
     "demo PDF 为有效 PDF 文件",
+    "示例 CSV 已生成",
     "demo CSV 保留全部 381 个原始试次（含表头共 382 行）"
   ]
 }

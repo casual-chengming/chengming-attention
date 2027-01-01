@@ -1,9 +1,10 @@
 {
   "project": "澄明 · 不贴标签的注意力自我观察",
   "version": "3.0.1",
-  "tag": "v3.0.1",
-  "releaseDate": "2027-01-01",
-  "generatedAt": "2026-12-27T02:46:00.605827+00:00",
+  "tag": null,
+  "releaseDate": null,
+  "status": "local-candidate",
+  "generatedAt": "2027-01-01T03:08:39.323739+00:00",
   "license": "AGPL-3.0-only",
   "measurementCoreFrozen": {
     "protocolVersion": "v3-validity-3.0.1",
@@ -11,38 +12,38 @@
     "schemaVersion": "3.0.1"
   },
   "tests": {
-    "unit": 21,
+    "unit": 22,
     "schema": 16,
-    "e2e": 546,
-    "release": 151,
-    "toy": 119
+    "e2e": 569,
+    "release": 158,
+    "toy": 120
   },
   "assets": {
     "fullReleaseZip": {
       "path": "dist/澄明注意力评估模拟系统_v3.0.1.zip",
-      "bytes": 14446494,
-      "sha256": "8cfa2994952dfdc9ce82d5bcf15dd9e31cf8b3723fcf94be9e53f97c4cd70c44"
+      "bytes": 14709728,
+      "sha256": "d7f1b513ee94f75924f1af74a387d17e3b2143c0fd89dd57be01938223903d3a"
     },
     "toyZip": {
       "path": "dist/澄明_Toy_v3.0.1.zip",
-      "bytes": 187335,
-      "sha256": "c53ac8f33d094192c7cac46c3317124b321b3262388b82df4461895d7858712c"
+      "bytes": 190168,
+      "sha256": "665267cb5dc19e5fb844351a086f29e032e89d98c383acafc7162b38490df342"
     },
     "toyBuild": {
       "path": "build/toy",
-      "bytes": 716416,
+      "bytes": 725883,
       "files": 12
     },
     "pagesBuild": {
       "path": "site",
-      "bytes": 731832
+      "bytes": 741649
     }
   },
   "git": {
     "branch": "main",
-    "tag": "v3.0.1",
+    "tag": null,
     "remotePushed": false,
-    "note": "local repository only; user must push after logging in. See docs/release/GIT_STATE.md and GITHUB_RELEASE_v3.0.1.md."
+    "note": "Local working tree build. Existing tags do not identify this build. See docs/release/GITHUB_RELEASE_v3.0.1.md."
   },
   "externalActionsNotDone": [
     "git push / create GitHub repo",

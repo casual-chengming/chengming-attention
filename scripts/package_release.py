@@ -19,17 +19,17 @@ REL = ROOT / "docs" / "release"
 FULL_NAME = "澄明注意力评估模拟系统_v3.0.1.zip"
 TOY_NAME = "澄明_Toy_v3.0.1.zip"
 
-TOP_FILES = ["index.html", "server.py", "启动测评.bat", "README.md", "LICENSE", "PRIVACY.md", "CONTRIBUTING.md", ".env.example", ".gitignore"]
+TOP_FILES = ["index.html", "server.py", "启动测评.bat", "README.md", "LICENSE", "PRIVACY.md", "CONTRIBUTING.md", ".env.example", ".gitignore", ".gitattributes"]
 EXTRA_FILES = ["docs/UPGRADE_PLAN_v3.md", "docs/schema_v3.json", "docs/LAUNCH_PLAYBOOK.md"]
 INCLUDE_DIRS = ["assets", "scripts", "tests", "docs/v3", "docs/release", ".github"]
 SKIP_NAMES = {"__pycache__", ".pytest_cache"}
 SKIP_SUFFIX = {".pyc", ".pyo"}
-SKIP_FILES = {"docs/release/RELEASE_MANIFEST.json"}
+SKIP_FILES = {"docs/release/RELEASE_MANIFEST.json", "scripts/build_single_file.py", "HANDOFF_TO_GPT.md"}
 
 
 def should_skip(rel: str) -> bool:
     p = rel.replace("\\", "/")
-    if any(part in SKIP_NAMES for part in p.split("/")):
+    if any(part in SKIP_NAMES or part == ".env" or part.startswith(".env.") for part in p.split("/")):
         return True
     if Path(p).suffix in SKIP_SUFFIX:
         return True
@@ -65,14 +65,14 @@ def collect_full() -> list[tuple[Path, str]]:
 
 def write_zip(dest: Path, entries: list[tuple[Path, str]]) -> None:
     dest.parent.mkdir(parents=True, exist_ok=True)
-    if dest.exists():
-        dest.unlink()
-    with zipfile.ZipFile(dest, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=9) as z:
+    temporary = dest.with_suffix(".zip.tmp")
+    with zipfile.ZipFile(temporary, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=9) as z:
         for src, arc in entries:
             zi = zipfile.ZipInfo(arc, date_time=(2027, 1, 1, 0, 0, 0))
             zi.compress_type = zipfile.ZIP_DEFLATED
             zi.external_attr = (0o644 & 0xFFFF) << 16
             z.writestr(zi, src.read_bytes())
+    temporary.replace(dest)
     print("wrote", dest.relative_to(ROOT).as_posix(), dest.stat().st_size, "bytes;", len(entries), "entries")
 
 
@@ -131,11 +131,11 @@ def main():
             s = (ROOT / rel).read_text(encoding="utf-8")
             import re as _re
             unresolved += sorted(set(_re.findall(r"\{\{[A-Z0-9_]+\}\}", s)))
-        except Exception:
-            pass
+        except OSError as exc:
+            raise RuntimeError(f"无法读取发布文档 {rel}") from exc
     manifest = {
         "project": "澄明 · 不贴标签的注意力自我观察",
-        "version": "3.0.1", "tag": "v3.0.1", "releaseDate": "2027-01-01",
+        "version": "3.0.1", "tag": None, "releaseDate": None, "status": "local-candidate",
         "generatedAt": datetime.now(timezone.utc).isoformat(),
         "license": "AGPL-3.0-only",
         "measurementCoreFrozen": {"protocolVersion": "v3-validity-3.0.1", "rulesVersion": "local-rules-3.0.1", "schemaVersion": "3.0.1"},
@@ -146,11 +146,11 @@ def main():
             "toyBuild": {"path": "build/toy", "bytes": sum(p.stat().st_size for p in toy_files), "files": len(toy_files)},
             "pagesBuild": {"path": "site", "bytes": sum(p.stat().st_size for p in (ROOT / "site").rglob("*") if p.is_file()) if (ROOT / "site").exists() else None},
         },
-        "git": {"branch": "main", "tag": "v3.0.1", "remotePushed": False, "note": "local repository only; user must push after logging in. See docs/release/GIT_STATE.md and GITHUB_RELEASE_v3.0.1.md."},
+        "git": {"branch": "main", "tag": None, "remotePushed": False, "note": "Local working tree build. Existing tags do not identify this build. See docs/release/GITHUB_RELEASE_v3.0.1.md."},
         "externalActionsNotDone": ["git push / create GitHub repo", "enable GitHub Pages", "create GitHub Release and upload assets", "Bilibili Toy submit / review / publish", "fill real links in README / playbook", "record actual release date & URLs"],
         "credentialsIncluded": False,
         "unresolvedLinkTokens": sorted(set(unresolved)),
-        "pendingToyApproval": True,
+        "pendingToyApproval": "待审批后补" in (ROOT / "README.md").read_text(encoding="utf-8"),
     }
     (REL / "RELEASE_MANIFEST.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
     print("wrote docs/release/RELEASE_MANIFEST.json; tests:", counts, "unresolved tokens:", sorted(set(unresolved)))

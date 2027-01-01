@@ -1,5 +1,7 @@
 # v3.0.0 开源发布 / GitHub Pages / Release 操作清单
 
+> 历史版本存档。当前版本请使用 [v3.0.1 发布清单](GITHUB_RELEASE_v3.0.1.md)，下方旧版标签操作不适用于当前代码。
+
 > **当前状态：本地可推送状态已准备；尚未执行 `git push`、未创建 GitHub 仓库、未开启 GitHub Pages、未创建 Release、未提交 Toy。**
 > 这些是外部动作，必须由你登录 GitHub / B 站并确认后完成。任何「已上线」都要等实际打开验证之后再写。
 >
@@ -32,7 +34,7 @@
 
 ## 2. 最终发布顺序（由你在本地先做完，再到 GitHub 操作）
 
-本机环境没有 `git` 在 PATH 中；已用 `C:\Program Files\MI\HyperConnect\2.0.4.577\resources\mingit\cmd\git.exe` 初始化 `main` 分支、提交并打 `v3.0.0` tag（见 `docs/release/GIT_STATE.md`）。**下面 1–5 步必须在 push 前完成；填链接、重新打包后必须把 tag 移到新 HEAD——不要推旧 tag。**
+旧版提交及其标签已归档。
 
 ### 2.1 finalize_links：填 GitHub / Pages / Releases（Toy 未获批时留纯文本）
 
@@ -86,7 +88,7 @@ git push origin v3.0.0
 ```
 
 - 如果 `git` 不在 PATH，可用完整路径调用，例如：
-  `& 'C:\Program Files\MI\HyperConnect\2.0.4.577\resources\mingit\cmd\git.exe' status --short`
+  `git status --short`
 - 若你没有凭据或浏览器登录：**停在本地状态**，按 GitHub 网页的 “Add file / Upload files” 手动上传被提交的源码也可以（不要上传 `legacy/`、`dist/`、`.env`、真实 Key）。不要输入 Token 到任何非 GitHub 页面。
 - 不要 force-push 到已有分支；如果远端已有同名项目，先确认你是否真的是维护者。若没有凭据，不要假称已 push。
 

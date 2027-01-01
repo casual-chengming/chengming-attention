@@ -11,7 +11,7 @@ import json
 import os
 import subprocess
 import sys
-import tempfile
+import shutil
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -32,23 +32,16 @@ def read(path):
 
 
 def node_bin():
-    candidates = [os.environ.get("DSH_ELECTRON"), r"D:\APPlication\ds\DeepSeek Harness.exe", os.environ.get("NODE")]
-    for p in candidates:
-        if p and Path(p).is_file():
-            return p
-    for p in (r"C:\Program Files\nodejs\node.exe",):
-        if Path(p).is_file():
-            return p
-    raise RuntimeError("找不到 Node/Electron")
+    node = os.environ.get("NODE") or os.environ.get("DSH_ELECTRON") or shutil.which("node")
+    if not node:
+        raise RuntimeError("需要 Node.js 18+，请加入 PATH 或通过 NODE 指定路径")
+    return node
 
 
 def node_eval(code: str):
-    tmp = Path(tempfile.mkdtemp(prefix="cm-release-"))
-    j = tmp / "run.cjs"
-    j.write_text(code, encoding="utf-8")
     env = dict(os.environ)
     env["ELECTRON_RUN_AS_NODE"] = "1"
-    p = subprocess.run([node_bin(), str(j)], cwd=str(ROOT), env=env, capture_output=True, text=True, encoding="utf-8")
+    p = subprocess.run([node_bin(), "-"], input=code, cwd=str(ROOT), env=env, capture_output=True, text=True, encoding="utf-8")
     if p.returncode != 0:
         raise RuntimeError("node helper failed:\n" + p.stdout + "\n" + p.stderr)
     return p.stdout
@@ -100,11 +93,23 @@ def main():
     seq = ["在线体验 / 示例报告 / GitHub Pages", "它是什么 / 不是什么", "边界，写在前面", "隐私与 AI", "快速开始", "## 测试", "## 边界与求助", "## 许可与参与"]
     pos = -1
     for s in seq:
-        i = r.find(s)
+        heading = s if s.startswith("## ") else "## " + s
+        i = r.find("\n" + heading + "\n")
         check(i > pos, "README 首屏顺序包含且递增：" + s)
         pos = i
     for needle in ["不贴标签的注意力与执行功能自我观察", "免费开源", "无广告", "不卖课卖药", "非诊断", "不是 ADHD 自测", "普通读者", "14MB", "不报名", "S2"]:
         check(needle in r, "README 包含 " + needle)
+
+    check("{{" not in r and "}}" not in r, "README 没有未解析的发布占位符")
+    check("node tests/v3_unit.cjs" in r and "tests/requirements.txt" in r, "README 提供可移植的测试步骤")
+    check("git tag -f" not in read("scripts/finalize_links.py"), "链接脚本不提示强制移动旧标签")
+    package_spec = importlib.util.spec_from_file_location("cm_package", ROOT / "scripts/package_release.py")
+    package = importlib.util.module_from_spec(package_spec)
+    package_spec.loader.exec_module(package)
+    check(all(package.should_skip(path) for path in [
+        "scripts/build_single_file.py", "tests/_local/result.txt", "tests/.env.local",
+        "docs/v3/screenshots/_failure.png", "assets/js/core.js"
+    ]), "打包排除本机实验、临时文件、私有配置与旧脚本")
 
     # AI guard 正反例（直接测 policy_guard，另验证完整有效样例通过 validate_ai_analysis）
     spec = importlib.util.spec_from_file_location("cm_server", str(ROOT / "server.py"))
@@ -138,15 +143,13 @@ def main():
     check("policy_guard" in dir(server) and "validate_ai_analysis" in dir(server), "原守卫入口仍保留")
 
     # 生成 payload，核对前端和服务端 constraints 一致且都包含新安全内容，再调用 sanitize
-    tmp = Path(tempfile.mkdtemp(prefix="cm-release-js-"))
-    out = tmp / "out.json"
-    node_eval("\n".join([
-        "const fs=require('fs');const root=process.argv[2];",
+    generated = node_eval("\n".join([
+        "const root=process.cwd();",
         "require(root+'/assets/js/data.js');require(root+'/assets/js/metrics.js');require(root+'/assets/js/report.js');require(root+'/assets/js/demo.js');",
         "const d=globalThis.ADHDV2.makeDemoSession();const p=globalThis.ADHDV2.Metrics.buildDeidentifiedPayload(d,d.report);",
-        "fs.writeFileSync(process.argv[3],JSON.stringify({payload:p,constraints:globalThis.ADHDV2.Data.DEID_CONSTRAINTS,support:globalThis.ADHDV2.Report.renderArticle(d),id:d.id}));",
-    ]).replace("process.argv[2]", repr(str(ROOT))).replace("process.argv[3]", repr(str(out))))
-    gen = json.loads(out.read_text(encoding="utf-8"))
+        "process.stdout.write(JSON.stringify({payload:p,constraints:globalThis.ADHDV2.Data.DEID_CONSTRAINTS,support:globalThis.ADHDV2.Report.renderArticle(d),id:d.id}));",
+    ]))
+    gen = json.loads(generated)
     clean, err = server.sanitize_payload(gen["payload"])
     check(clean is not None, "server.sanitize_payload 接受新 v3 payload：" + str(err))
     check(clean["constraints"] == gen["constraints"], "前端 Data.DEID_CONSTRAINTS 与服务端 constraints 逐项一致")
@@ -159,14 +162,17 @@ def main():
 
     # 产物检查（这些文件在最终 artifact 阶段会被重新生成；确保它们不是旧版本）
     demo_html = ROOT / "docs/v3/demo-report.html"
+    check(demo_html.is_file(), "示例 HTML 已生成")
     if demo_html.exists():
         h = demo_html.read_text(encoding="utf-8", errors="ignore")
         check("你不是一道需要被评分的题。" in h and "rpt-support" in h and "要不要去看医生？" in h and "先看这一页" in h, "docs/v3/demo-report.html 已包含新第一页")
         check("tel:" not in h, "demo 报告不含 tel: 链接")
     pdf = ROOT / "docs/v3/demo-report.pdf"
+    check(pdf.is_file(), "示例 PDF 已生成")
     if pdf.exists():
         check(pdf.read_bytes()[:5] == b"%PDF-" and pdf.stat().st_size > 20000, "demo PDF 为有效 PDF 文件")
     csv = ROOT / "docs/v3/demo-trials.csv"
+    check(csv.is_file(), "示例 CSV 已生成")
     if csv.exists():
         check(len(csv.read_text(encoding="utf-8-sig").splitlines()) == 1 + 381, "demo CSV 保留全部 381 个原始试次（含表头共 382 行）")
 

@@ -11,7 +11,7 @@
 
 ## 2. 本地已验证（v3.0.1）
 
-`python tests/v3_toy_check.py` → **119 项通过**（`docs/release/v3-toy-check-result.json`）：
+`python tests/v3_toy_check.py` → **120 项通过**（`docs/release/v3-toy-check-result.json`）：
 
 - 子路径 `/build/toy/` 加载，资源全部相对路径；手机 390×844、pointerType=touch 的 PointerEvent 完成短版 4 任务（60/40/16/12）与 6 部分自评。
 - 首页 15 张五档文字卡片（触控高度 ≥44px）；生态日志五档文字卡片；无「0–10」「/10」「疲劳≥7」等旧数字。
@@ -24,7 +24,7 @@
 
 - 官方 Toy 后台上传、审核、审核后真实预览未执行；仓库不存在 `toy_doctor.py`。
 - B 站 Toy 真实域名 / sandbox / CSP / 白名单环境未验证（本地仅同源 iframe 近似）。
-- Toy 链接仍是 `{{TOY_URL}}` 占位；获批并提交后由所有者回填。未获批时不要写已上线。
+- Toy 地址模板为 `{{TOY_URL}}`。请在平台审批后核对真实入口，再用于宣传。
 - 提交前再运行 `python scripts/build_static.py` 与 `python tests/v3_toy_check.py`；若改了源文件，重新运行 `scripts/package_release.py` 并核对 manifest。
 
 ## 4. 建议提交字段

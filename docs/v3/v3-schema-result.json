@@ -4,7 +4,7 @@
     "schema_v3.json Draft202012 check_schema",
     "schema demo 标准版 session（含 report）",
     "schema demo deidentified payload",
-    "demo report html length=92322",
+    "demo report html length=92321",
     "demo no dimensions/radar; validity valid; baseline eligible",
     "demo SART denominators 80/20/60 distinct",
     "temp demo HTML / JSON export generated and validated",

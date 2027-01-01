@@ -72,6 +72,8 @@ def toy_app(src: str) -> str:
     s = replace_once(s, "没有云端账户或同步；默认只保存在本机浏览器、默认不上传。仅当你明确同意启用 AI 时，才会将白名单脱敏摘要发送给你选择的模型服务商（仍可能包含健康相关信息）。清除浏览器站点数据、更换设备或清除浏览器配置后，这些记录将无法找回；建议定期导出 JSON / CSV / 离线 HTML / PDF。v2 旧档案在旧 localStorage 键中原样保留，不会自动迁移或进入 v3 趋势。",
                      "没有云端账户或同步；默认只保存在本机浏览器、默认不上传。本页无外部请求。清除浏览器站点数据、更换设备或清除浏览器配置后，这些记录将无法找回；建议定期导出 JSON / CSV / 离线 HTML / PDF。")
     s = replace_once(s, " · AI 默认关闭，需你同意 · 可随时退出，或只做自评", " · 可随时退出，或只做自评")
+    s = replace_once(s, "(STATIC_BUILD || TOY_BUILD ? '本页只在浏览器保存记录。' : '同意启用 AI 后，摘要会包含自评汇总和测试后状态，不含你写的例子和备注。')", "'本页只在浏览器保存记录。'")
+    s = replace_once(s, "自由文本只保存在本机，不会发送给 AI；", "自由文本只保存在本机。")
     # sanity
     for needle in ["/api/ai", "api.openai.com", "data-action=\"run-ai\"", "aiConsoleHTML", "loadAiConfig", "runAI()"]:
         if needle in s:

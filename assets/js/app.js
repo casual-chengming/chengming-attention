@@ -66,30 +66,75 @@
   }
 
   /* --------------------------------- 存储 ---------------------------------- */
-  function readJSON(key, fallback) { try { const raw = localStorage.getItem(key); return raw ? JSON.parse(raw) : fallback; } catch (e) { return fallback; } }
-  function writeJSON(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); return true; } catch (e) { return false; } }
+  const storageIssues = new Map();
+  function storageNotice(key, message) {
+    if (!message && !storageIssues.has(key)) return;
+    if (message) storageIssues.set(key, message);
+    else storageIssues.delete(key);
+    const el = document.getElementById('storage-notice');
+    if (el) el.textContent = Array.from(storageIssues.values()).join(' ');
+  }
+  function readJSON(key, fallback) {
+    try {
+      const raw = localStorage.getItem(key);
+      return raw === null ? fallback : JSON.parse(raw);
+    } catch (err) {
+      if (key !== KEYS.settings) storageNotice(key, '无法读取本机记录，请检查浏览器的存储权限。');
+      return fallback;
+    }
+  }
+  function writeJSON(key, value) {
+    try { localStorage.setItem(key, JSON.stringify(value)); return true; }
+    catch (err) { return false; }
+  }
+  function usableRecord(r) {
+    return r && r.profile && r.tasks && r.preState && r.selfReport && Data.MODES[r.mode] &&
+      (!r.taskOrder || (Array.isArray(r.taskOrder) && r.taskOrder.every(function (k) { return !!Data.TASK_MAP[k]; })));
+  }
+  function usableReport(rep) {
+    return rep && rep.validity && Array.isArray(rep.validity.flags) && rep.tasks && rep.selfReport;
+  }
   function loadLocal() {
     active = readJSON(KEYS.active, null);
-    if (!active || active.schemaVersion !== Data.VERSION || !active.profile || !active.tasks) active = null;
-    if (active && !active.completedAt) active.status = active.status === 'completed' ? 'in_progress' : active.status;
-    history = readJSON(KEYS.history, []); if (!Array.isArray(history)) history = [];
-    // v3.0.0 旧记录保留在历史里原样展示；不自动升级，也不进入 v3.0.1 趋势（buildTrends 按 schemaVersion 过滤）。
-    history = history.filter(function (r) { return r && (r.schemaVersion === Data.VERSION || r.schemaVersion === '3.0.0') && r.profile && r.report; });
-    settings = readJSON(KEYS.settings, {}) || {};
-  }
-  function persistActive() { if (active) { active.updatedAt = new Date().toISOString(); writeJSON(KEYS.active, active); } else { try { localStorage.removeItem(KEYS.active); } catch (e) { /* noop */ } } }
-  function persistHistory() {
-    let arr = history.slice();
-    while (arr.length >= 0) {
-      if (writeJSON(KEYS.history, arr)) { history = arr; return true; }
-      if (!arr.length) break;
-      arr.pop();
+    if (active && (active.schemaVersion !== Data.VERSION || !usableRecord(active) ||
+        (active.completedAt && !usableReport(active.report)))) {
+      storageNotice(KEYS.active, '上次进度不完整或版本不兼容，无法续做。新建记录会替换该进度。');
+      active = null;
     }
-    toast('本机存储空间不足，建议导出报告后清理部分旧记录', 'warn');
-    return false;
+    if (active && !active.completedAt && active.status === 'completed') active.status = 'in_progress';
+    const stored = readJSON(KEYS.history, []);
+    // 旧记录保留原版本，是否计入趋势仍由 buildTrends 决定。
+    history = (Array.isArray(stored) ? stored : []).filter(function (r) {
+      return usableRecord(r) && (r.schemaVersion === Data.VERSION || r.schemaVersion === '3.0.0') && usableReport(r.report);
+    });
+    if (!Array.isArray(stored) || stored.length !== history.length) {
+      storageNotice(KEYS.history, '部分历史记录不完整或版本不兼容，未能显示。');
+    }
+    settings = readJSON(KEYS.settings, {});
+    if (!settings || typeof settings !== 'object' || Array.isArray(settings)) settings = {};
+  }
+  function persistActive() {
+    if (!active) return false;
+    active.updatedAt = new Date().toISOString();
+    const saved = writeJSON(KEYS.active, active);
+    storageNotice(KEYS.active, saved ? '' : '本次进度未能写入浏览器，刷新或关闭可能会丢失进度。请检查存储空间或权限。');
+    return saved;
+  }
+  function persistHistory(next) {
+    // 单次写入。配额不足时保留原有记录，不逐条删除后重试。
+    const saved = writeJSON(KEYS.history, next);
+    storageNotice(KEYS.history, saved ? '' : '历史记录保存失败。请先导出需要的报告，再检查浏览器存储空间或权限。');
+    if (saved) history = next;
+    return saved;
   }
   function persistSettings() { writeJSON(KEYS.settings, settings); }
-  function clearActive() { active = null; try { localStorage.removeItem(KEYS.active); } catch (e) { /* noop */ } }
+  function clearActive() {
+    try { localStorage.removeItem(KEYS.active); }
+    catch (err) { storageNotice(KEYS.active, '无法清除本机进度，请检查浏览器的存储权限。'); return false; }
+    storageNotice(KEYS.active, '');
+    active = null;
+    return true;
+  }
   function prepareSnapshot(session) {
     const snap = clone(session); snap.isDemo = false;
     Object.keys(snap.tasks || {}).forEach(function (k) { delete snap.tasks[k].plan; delete snap.tasks[k].seed; });
@@ -98,8 +143,10 @@
   }
   function upsertHistory(session) {
     const snap = prepareSnapshot(session);
-    history = [snap].concat(history.filter(function (h) { return h.id !== snap.id; })).slice(0, 12);
-    persistHistory();
+    const next = [snap].concat(history.filter(function (h) { return h.id !== snap.id; }));
+    const saved = persistHistory(next.slice(0, 12));
+    if (!saved) history = next; // 本页中仍可重新打开、导出，刷新前明确提示。
+    return saved;
   }
   function newId() {
     const d = new Date(); const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let code = '';
@@ -152,9 +199,6 @@
     }).join('');
     return '<div class="v2-range v3-scale" data-field="' + key + '"><div class="v2-range__head"><span class="v3-scale-title" id="v2-' + key + '-label">' + esc(scale.label) + ' <em>*</em></span></div><p class="v3-scale-hint">' + esc(scale.hint) + '</p><div class="v3-scale-options" role="radiogroup" aria-labelledby="v2-' + key + '-label">' + opts + '</div><p class="field-error" data-error-for="' + key + '"></p></div>';
   }
-  function setupSelect(id, label, options, value, placeholder) {
-    return '<div class="field" data-field="' + id + '"><label for="' + id + '">' + label + '</label><select id="' + id + '" data-setup="' + id + '"><option value="">' + placeholder + '</option>' + options.map(function (o) { return '<option value="' + esc(o.value) + '"' + (String(value) === String(o.value) ? ' selected' : '') + '>' + esc(o.label) + '</option>'; }).join('') + '</select><p class="field-error" data-error-for="' + id + '"></p></div>';
-  }
   function modeCardHTML(modeKey) {
     const m = Data.MODES[modeKey]; const selected = ui.setup.mode === modeKey;
     const tasks = m.tasks.map(function (k) { return Data.TASK_MAP[k].title.replace('（可选）', ''); }).join(' · ');
@@ -170,9 +214,9 @@
     const orderOpts = Data.ORDER_MODES.map(function (o) { return '<option value="' + esc(o.value) + '"' + ((s.orderMode || 'fixed') === o.value ? ' selected' : '') + '>' + esc(o.label) + '</option>'; }).join('');
     function withErr(id, inner) { return '<div data-field="' + id + '">' + inner + '<p class="field-error" data-error-for="' + id + '"></p></div>'; }
     return '<form id="v2-setup-form" novalidate autocomplete="off">' +
-      '<div class="v2-setup-card__head"><span class="section-no">01</span><div><h2>开始前，记录今天的状态</h2><p>带 <b>*</b> 为必填（全部状态字段必填）。状态信息只用于解释结果、判断基线资格和替代分析，不会被当作疾病证据。</p></div></div>' +
+      '<div class="v2-setup-card__head"><div><h2>开始前，记录今天的状态</h2><p>带 <b>*</b> 的项目都要填写。状态信息用于理解这次记录和判断它能否作为重测基线。</p></div></div>' +
       '<div class="field-row"><div class="field" data-field="name"><label for="v2-name">化名（请不要填真实姓名） <em>*</em></label><input id="v2-name" type="text" maxlength="20" placeholder="例如：探索者（可用化名）" value="' + esc(s.name || '') + '"><p class="field-error" data-error-for="name"></p></div><div class="field" data-field="age"><label for="v2-age">年龄 <em>*</em></label><div class="input-suffix"><input id="v2-age" type="number" inputmode="numeric" min="12" max="75" step="1" placeholder="例如 28" value="' + esc(s.age === undefined ? '' : s.age) + '"><span>岁</span></div><p class="field-error" data-error-for="age"></p></div></div>' +
-      '<div class="v2-setup-divider"><span>测试前状态（全部必填）</span><small>睡眠 &lt;5 小时，或选择了『很疲惫』或『几乎撑不住』 → 自动弹出状态闸门（仅探索性记录 / 不建议作为基线）</small></div>' +
+      '<div class="v2-setup-divider"><span>测试前状态</span><small>请按今天的实际情况填写。</small></div>' +
       '<div class="v2-state-grid">' +
       '<div class="field" data-field="sleepHours"><label for="v2-sleep">前一晚睡眠时长 <em>*</em></label><div class="input-suffix"><input id="v2-sleep" type="number" inputmode="decimal" min="0" max="14" step="0.5" placeholder="例如 7" value="' + esc(s.sleepHours === undefined ? '' : s.sleepHours) + '"><span>小时</span></div><p class="field-error" data-error-for="sleepHours"></p></div>' +
       withErr('caffeine', '<label for="v2-caffeine">咖啡 / 茶 / 能量饮料 <em>*</em></label><select id="v2-caffeine" data-setup="caffeine">' + cOpts + '</select>') +
@@ -182,13 +226,13 @@
       '<div class="v2-state-grid">' +
       withErr('medication', '<label for="v2-medication">是否服药 <em>*</em></label><select id="v2-medication" data-setup="medication">' + medOpts + '</select><small class="field-hint">不要求停药，也不填药名；仅影响解释。</small>') +
       withErr('inputMethod', '<label for="v2-input-method">主要输入方式 <em>*</em></label><select id="v2-input-method" data-setup="inputMethod">' + inOpts + '</select><small class="field-hint">设备与刷新率会自动记录。</small>') +
-      withErr('orderMode', '<label for="v2-order-mode">任务顺序 <em>*</em></label><select id="v2-order-mode" data-setup="orderMode">' + orderOpts + '</select><small class="field-hint">固定顺序推荐用于重测；随机顺序会记录 seed。</small>') +
+      withErr('orderMode', '<label for="v2-order-mode">任务顺序 <em>*</em></label><select id="v2-order-mode" data-setup="orderMode">' + orderOpts + '</select><small class="field-hint">重测建议用固定顺序。</small>') +
       '</div>' +
-      '<div class="v2-setup-divider"><span>选择探索版本</span><small>探索性短版含准备 / 练习约 8–12 分钟 · 标准版约 25–40 分钟（建议桌面端）；任务必须按顺序完成</small></div>' +
-      '<div class="v2-mode-grid">' + modeCardHTML('quick') + modeCardHTML('standard') + '</div>' +
-      '<div class="v2-setup-extra"><button type="button" class="text-button" data-action="open-demo">' + icon('file', 15) + ' 先看看示例报告</button><button type="button" class="btn btn--primary btn--lg" id="v2-setup-submit" data-action="submit-setup">保存状态，开始探索 ' + icon('arrowRight', 18) + '</button></div>' +
+      '<div class="v2-setup-divider"><span>选择探索版本</span><small>每项任务结束后可以休息或暂停。</small></div>' +
+      '<div class="v2-mode-grid" role="radiogroup" aria-label="探索版本">' + modeCardHTML('quick') + modeCardHTML('standard') + '</div>' +
       '<label class="consent-row v2-consent" data-field="consent"><input id="v2-consent" type="checkbox"' + (s.consent ? ' checked' : '') + '><span class="custom-check">' + icon('check', 14) + '</span><span class="consent-text">我已知悉：<b>这是健康教育与自我观察工具，不是医疗器械，不构成诊断或用药建议。</b>v3 只呈现带分子 / 分母的原始指标、演示性描述带与重测趋势，不再生成七维综合分；所有阈值未经临床常模验证，不能替代专业人员面诊。</span></label><p class="field-error" data-error-for="consent"></p>' +
       '<p class="form-privacy">' + icon('lock', 14) + ' 默认只保存在本机浏览器、默认不上传；仅当你明确同意启用 AI 时，才会将白名单脱敏摘要发送给你选择的模型服务商（脱敏摘要仍可能包含健康相关信息）。AI 默认关闭；v3 不与 v2 档案自动混合。</p>' +
+      '<div class="v2-setup-extra"><button type="button" class="text-button" data-action="open-demo">' + icon('file', 15) + ' 先看看示例报告</button><button type="button" class="btn btn--primary btn--lg" id="v2-setup-submit" data-action="submit-setup">保存状态，开始探索 ' + icon('arrowRight', 18) + '</button></div>' +
       '</form>';
   }
   function capabilityTiles() {
@@ -238,7 +282,7 @@
       '  </div>',
       '</section>'
     ].join('');
-    const setup = '<section id="setup" class="container section v2-setup-section"><div class="v2-setup-layout"><div class="v2-setup-intro"><span class="eyebrow">开始前</span><h2>先记录今天的状态，<br>再按标准流程开始。</h2><p>同样的你，在睡够和没睡够、安静和嘈杂的环境里，表现可能很不一样。测试前状态全部必填；睡眠 &lt;5 小时，或选择了『很疲惫』或『几乎撑不住』时，系统会在开始时弹出状态闸门：只做自评、改做探索性短版，或继续但标记非基线。</p><div class="v2-setup-note">' + icon('shield', 20) + '<div><b>不必把自己“调整到最好状态”再来。</b><span>我们更想知道真实的今天；状态、服药、输入方式与设备都进入解释。若状态不佳，你可以只做自评或改做短版，也可以按原计划完成后标明非基线；本系统不要求停药。</span></div></div><ul class="v2-setup-points"><li>' + icon('check', 15) + ' 选择版本：探索性短版含准备 / 练习约 8–12 分钟；标准版约 25–40 分钟（建议桌面端，可暂停续做，每任务后短休息）</li><li>' + icon('check', 15) + ' 规则页 → 练习（有门槛）→ 理解检查（1–2 题）→ 正式试次 → 短休息；任务按记录顺序进行，不能跳序或重做</li><li>' + icon('check', 15) + ' 准备鼠标、触摸屏或键盘即可；不需要摄像头 / 麦克风；12–75 岁可用，未成年人请在监护人陪同下完成</li></ul><button type="button" class="btn btn--ghost btn--lg v2-setup-demo" data-action="open-demo">' + icon('file', 17) + ' 一键查看完整示例报告</button></div>' + '<div class="v2-setup-card">' + setupFormHTML() + '</div></div></section>';
+    const setup = '<section id="setup" class="container section v2-setup-section"><div class="v2-setup-layout"><div class="v2-setup-intro"><h2>开始前的准备</h2><p>同样的你，在睡够和没睡够、安静和嘈杂的环境里，表现可能很不一样。测试前状态全部必填；睡眠 &lt;5 小时，或选择了『很疲惫』或『几乎撑不住』时，系统会在开始时弹出状态闸门：只做自评、改做探索性短版，或继续但标记非基线。</p><div class="v2-setup-note">' + icon('shield', 20) + '<div><b>不必把自己“调整到最好状态”再来。</b><span>服药、输入方式与设备都会影响表现。按平时的情况填写即可，本系统不要求停药。</span></div></div><ul class="v2-setup-points"><li>' + icon('check', 15) + ' 选择版本：探索性短版含准备 / 练习约 8–12 分钟；标准版约 25–40 分钟（建议桌面端，可暂停续做，每任务后短休息）</li><li>' + icon('check', 15) + ' 规则页 → 练习（有门槛）→ 理解检查（1–2 题）→ 正式试次 → 短休息；任务按记录顺序进行，不能跳序或重做</li><li>' + icon('check', 15) + ' 准备鼠标、触摸屏或键盘即可；不需要摄像头 / 麦克风；12–75 岁可用，未成年人请在监护人陪同下完成</li></ul><button type="button" class="btn btn--ghost btn--lg v2-setup-demo" data-action="open-demo">' + icon('file', 17) + ' 一键查看完整示例报告</button></div>' + '<div class="v2-setup-card">' + setupFormHTML() + '</div></div></section>';
     const tasks = '<section class="container section v2-task-section"><div class="section-heading"><span class="eyebrow">评估内容</span><div class="section-heading__row"><h2>少一点“花哨指数”，<br>多一点可复核的原始证据。</h2><p>每个任务输出带唯一分子 / 分母的原始指标、Wilson 95% 区间（探索性）、RT 均值 / 中位 / SD / CV、慢反应尾、分窗趋势与错误后行为。<br>描述带只在任务有效时生成；没有常模，所以不把七维合成分数伪装成临床分数。所有任务都是简化行为范式，不是诊断工具。</p></div></div>' + taskPreviewHTML() + '</section>';
     const about = '<section id="about-v2" class="container section about-section"><div class="about-panel"><div class="about-heading"><span class="eyebrow">先了解边界</span><h2>认真对待结果，<br>也认真对待它的边界。</h2></div><div class="about-grid"><div class="about-item"><span class="about-icon">' + icon('layers', 24) + '</span><h3>它是什么</h3><p>一个不贴标签的注意力与执行功能自我观察工具：用扩样的行为任务、约 55Hz 的指针 / 触摸操作记录、结构化自评、测试前后状态与过去 7 天的生态信息，生成带唯一分母的原始指标、三档有效性、描述带与重测趋势，帮助你自我观察，并在需要时与专业人员沟通。</p></div><div class="about-item"><span class="about-icon">' + icon('heart', 24) + '</span><h3>它不能做什么</h3><p>不做诊断，不是标准化临床测验，也不能替代精神科 / 临床心理科的面诊、发育史采集和鉴别诊断。状态、设备、练习、规则理解和主观努力都会影响结果；不要用它决定用药、入学、就业或保险。</p></div><div class="about-item"><span class="about-icon">' + icon('shield', 24) + '</span><h3>数据与可选 AI</h3><p>不要求注册或账户，不加载在线字体；<b>默认本地、默认不上传</b>。只有你明确勾选同意并配置后，本机运行的本地后端才会把白名单脱敏摘要发给你选择的模型服务商；摘要仍可能包含健康相关信息，请只选择你信任的服务商。姓名、自由文本备注、原始轨迹采样与逐试次数据不会发送；API Key 不落盘。JSON / CSV 原始导出让你可以复核每个指标。</p></div></div><div class="about-disclaimer">' + icon('info', 20) + '<p><strong>重要说明</strong><span>' + esc(Data.LEGAL.short) + '。所有演示性阈值、描述带与 AI 假设都未经临床常模验证。</span></p></div></div></section>';
     return lightPage('home', hero + whyThis() + validityFirstBanner() + capabilitySection() + setup + tasks + about);
@@ -261,10 +305,26 @@
     ui.setup.caffeine = numOrBlank(get('v2-caffeine')); ui.setup.environment = get('v2-environment');
     ui.setup.medication = get('v2-medication'); ui.setup.inputMethod = get('v2-input-method'); ui.setup.orderMode = get('v2-order-mode') || 'fixed';
     ui.setup.mode = mode ? mode.value : 'quick'; ui.setup.consent = !!(f.querySelector('#v2-consent') && f.querySelector('#v2-consent').checked);
-    updateSetupUI(); clearSetupErrors();
+    updateSetupUI();
   }
-  function clearSetupErrors() { const f = document.getElementById('v2-setup-form'); if (!f) return; f.querySelectorAll('.has-error').forEach(function (e) { e.classList.remove('has-error'); }); f.querySelectorAll('[data-error-for]').forEach(function (e) { e.textContent = ''; }); }
-  function setSetupError(key, msg) { const f = document.getElementById('v2-setup-form'); if (!f) return; const wrap = f.querySelector('[data-field="' + key + '"]'); const err = f.querySelector('[data-error-for="' + key + '"]'); if (wrap) wrap.classList.add('has-error'); if (err) err.textContent = msg; }
+  function setSetupError(key, msg) {
+    const form = document.getElementById('v2-setup-form');
+    const wrap = form.querySelector('[data-field="' + key + '"]');
+    const error = form.querySelector('[data-error-for="' + key + '"]');
+    if (!wrap || !error) return;
+    wrap.classList.toggle('has-error', !!msg);
+    error.id = 'setup-error-' + key;
+    error.textContent = msg || '';
+    wrap.querySelectorAll('input, select').forEach(function (control) {
+      if (msg) {
+        control.setAttribute('aria-invalid', 'true');
+        control.setAttribute('aria-describedby', error.id);
+      } else {
+        control.removeAttribute('aria-invalid');
+        control.removeAttribute('aria-describedby');
+      }
+    });
+  }
   function validateSetup() {
     const s = ui.setup; const errors = {};
     const name = String(s.name || '').trim(); const ageStr = String(s.age === undefined || s.age === null ? '' : s.age).trim();
@@ -291,14 +351,13 @@
     modalPrevFocus = document.activeElement; modalState = { type: 'stateGate', setup: setup, tone: 'primary' };
     const root = document.getElementById('modal-root');
     root.innerHTML = '<div class="modal-backdrop" data-modal-backdrop><div class="modal-card modal-card--state" role="dialog" aria-modal="true" aria-labelledby="modal-title"><div class="modal-icon modal-icon--primary">' + icon('info', 24) + '</div><h2 id="modal-title">先停一下：本次状态不适合作为基线</h2><p>检测到 <b>' + esc(reasons.join('、')) + '</b>。按本模拟 v3 规则：睡眠 &lt;5 小时，或选择了『很疲惫』或『几乎撑不住』时，本次仅作探索性记录，不建议作为基线。你仍然可以选择怎么做：</p><div class="state-gate-options"><button type="button" class="btn btn--quiet state-gate-choice" data-modal-choice="selfonly"><b>只做自评</b><span>不做行为任务；没有行为数据，仅记录自评与状态（部分有效，不能作行为基线）。</span></button><button type="button" class="btn btn--quiet state-gate-choice" data-modal-choice="short"><b>改做探索性短版</b><span>切换到探索性短版（含准备 / 练习约 8–12 分钟）；仍标记为探索性记录。</span></button><button type="button" class="btn btn--primary state-gate-choice" data-modal-choice="continue"><b>仍按原计划继续（标记非基线）</b><span>按你选择的版本继续；本次不可作为基线，报告顶部会显示状态提醒。</span></button></div><div class="modal-actions"><button type="button" class="btn btn--ghost" data-modal-choice="cancel">返回修改状态</button></div></div></div>';
-    document.body.classList.add('has-modal');
-    const first = root.querySelector('[data-modal-choice="cancel"]'); if (first) first.focus();
+    focusDialog(root, '[data-modal-choice="cancel"]');
   }
   function handleStateGateChoice(choice) {
     if (!modalState || modalState.type !== 'stateGate') return;
     const setup = modalState.setup;
     if (choice === 'cancel' || choice === 'backdrop') { closeModal(false); return; }
-    modalState = null; const root = document.getElementById('modal-root'); root.innerHTML = ''; document.body.classList.remove('has-modal'); modalPrevFocus = null;
+    closeModal(false);
     createSessionFromSetup(setup, choice);
   }
   function captureEnvironment() {
@@ -324,7 +383,6 @@
     const choice = triggered ? gateChoice : 'none';
     const selfReportOnly = choice === 'selfonly';
     let mode = s.mode; if (choice === 'short') mode = 'quick';
-    if (active) clearActive();
     const now = new Date().toISOString();
     const orderMode = s.orderMode === 'random' ? 'random' : 'fixed';
     let orderSeed = null, order;
@@ -347,12 +405,18 @@
     ui.reportRecord = null; ui.reportMode = null; ui.aiError = null; ui.aiLoading = false; ui.aiForm.enabled = false; ui.view = 'overview';
     render(); window.scrollTo(0, 0);
     const msg = choice === 'selfonly' ? '已保存仅自评记录：没有行为数据，本次不可作行为基线' : choice === 'short' ? '已切换为探索性短版并开始记录（非基线）' : (choice === 'continue' ? '已保存状态；因状态闸门本次标记为非基线' : '状态已保存，请按任务顺序开始');
-    toast(msg, choice === 'continue' || triggered ? 'warn' : 'success');
+    if (!storageIssues.has(KEYS.active)) toast(msg, choice === 'continue' || triggered ? 'warn' : 'success');
   }
   function submitSetup() {
-    syncSetupFromForm(); const errors = validateSetup(); clearSetupErrors();
-    const keys = Object.keys(errors);
-    if (keys.length) { keys.forEach(function (k) { setSetupError(k, errors[k]); }); const first = document.querySelector('#v2-setup-form [data-field="' + keys[0] + '"] input, #v2-setup-form [data-field="' + keys[0] + '"] select'); if (first) first.focus(); return; }
+    syncSetupFromForm();
+    const errors = validateSetup();
+    const form = document.getElementById('v2-setup-form');
+    form.querySelectorAll('[data-error-for]').forEach(function (node) {
+      const key = node.dataset.errorFor;
+      setSetupError(key, errors[key]);
+    });
+    const first = form.querySelector('[aria-invalid="true"]');
+    if (first) { first.focus(); return; }
     const setup = clone(ui.setup);
     const proceed = function () { if (stateGateReasons(setup).length) openStateGate(setup); else createSessionFromSetup(setup, 'none'); };
     if (active && !active.completedAt) openConfirm({ title: '开始一次新的探索？', body: '上一次探索还没有完成。开始新的探索会替换当前进度；已经保存在“我的记录”中的报告不会受影响。', confirmText: '开始新的探索', cancelText: '保留当前进度', tone: 'primary', onConfirm: proceed });
@@ -425,7 +489,7 @@
         if (!active) return;
         if (draft.trials.length === 0 && !draft.practiceCompleted) delete active.tasks[key]; else active.tasks[key] = draft;
         invalidateReport(); persistActive(); currentTask = null; ui.taskKey = null; ui.view = 'overview'; render(); window.scrollTo(0, 0);
-        toast(reason === 'exit' ? '已保存并退出任务，可稍后继续' : '已暂停并保存当前进度', 'success');
+        if (!storageIssues.has(KEYS.active)) toast(reason === 'exit' ? '已保存并退出任务，可稍后继续' : '已暂停并保存当前进度', 'success');
       },
       onComplete: function (draft) {
         if (!active) return;
@@ -478,7 +542,7 @@
   function reviewSelfReport() { openSelfReport(null); }
   function resetActiveProgress() {
     if (!active) return;
-    openConfirm({ title: '清空本次测评进度？', body: '当前档案中的全部任务、自评与未导出的报告草稿会被清空（已保存到「测评记录」中的历史报告不受影响）。', confirmText: '清空本次进度', cancelText: '保留', tone: 'danger', onConfirm: function () { clearActive(); ui.setup = defaultSetup(); ui.reportRecord = null; ui.reportMode = null; ui.view = 'home'; render(); toast('已清空本次进度', 'info'); } });
+    openConfirm({ title: '清空本次测评进度？', body: '当前档案中的全部任务、自评与未导出的报告草稿会被清空（已保存到「测评记录」中的历史报告不受影响）。', confirmText: '清空本次进度', cancelText: '保留', tone: 'danger', onConfirm: function () { if (!clearActive()) return; ui.setup = defaultSetup(); ui.reportRecord = null; ui.reportMode = null; ui.view = 'home'; render(); toast('已清空本次进度', 'info'); } });
   }
 
   /* -------------------------------- 流程概览 ------------------------------- */
@@ -586,7 +650,7 @@
       return '<button type="button" class="v2-sr-nav-item' + (cur ? ' is-active' : '') + (done ? ' is-done' : '') + '" data-action="sr-goto" data-section="' + s.key + '"' + (locked ? ' disabled title="完成行为任务后解锁"' : '') + '><span class="v2-sr-nav-num">' + (done ? icon('check', 14) : i + 1) + '</span><span><b>' + s.label + '</b><small>' + (locked ? '完成行为任务后解锁' : s.hint) + '</small></span></button>';
     }).join('');
     const done = Data.SELF_REPORT_SECTIONS.filter(function (s) { return srSectionDone(s.key); }).length;
-    return '<aside class="v2-sr-side"><div class="v2-sr-side__head"><span class="eyebrow">自评与生态</span><h2>自评与生态信息</h2><div class="v2-sr-progress"><div class="progress-track"><span style="width:' + (done / totalSections * 100) + '%"></span></div><small>' + done + ' / ' + totalSections + ' 个部分已完成 · 每次修改自动保存</small></div></div><nav class="v2-sr-nav" aria-label="自评部分">' + items + '</nav><button type="button" class="btn btn--ghost btn--sm v2-sr-back" data-action="go-overview">' + icon('arrowLeft', 15) + ' 返回流程概览</button><p class="v2-sr-side__note">' + icon('lock', 14) + ' 自评、例子、旁证与后状态只保存在本机；不会被发送给 AI。所有自评条目为原创改写，不是标准化诊断量表。</p></aside>';
+    return '<aside class="v2-sr-side"><div class="v2-sr-side__head"><h2>自评与生态信息</h2><div class="v2-sr-progress"><div class="progress-track"><span style="width:' + (done / totalSections * 100) + '%"></span></div><small>' + done + ' / ' + totalSections + ' 个部分已完成 · 浏览器自动保存</small></div></div><nav class="v2-sr-nav" aria-label="自评部分">' + items + '</nav><button type="button" class="btn btn--ghost btn--sm v2-sr-back" data-action="go-overview">' + icon('arrowLeft', 15) + ' 返回流程概览</button><p class="v2-sr-side__note">' + icon('lock', 14) + ' 自评仅用于自我观察。' + (STATIC_BUILD || TOY_BUILD ? '本页只在浏览器保存记录。' : '同意启用 AI 后，摘要会包含自评汇总和测试后状态，不含你写的例子和备注。') + '</p></aside>';
   }
   function renderSRSymptoms() {
     const ids = symptomIds(), idx = Math.max(0, Math.min(ids.length - 1, ui.srIndex)); const q = Data.QUESTION_MAP[ids[idx]]; const dom = Data.DOMAIN_MAP[q.domain]; const ans = active.selfReport.symptomAnswers || {}; const selected = ans[q.id]; const answered = ids.filter(function (id) { return isNum(ans[id]); }).length; const nextSec = nextSectionLabel('symptoms');
@@ -598,7 +662,7 @@
   }
   function renderSRGrowth() {
     const sr = active.selfReport; const sel = sr.onset;
-    const opts = Data.ONSET_OPTIONS.map(function (o) { return '<button type="button" class="v2-choice-card' + (sel === o.value ? ' is-selected' : '') + '" data-action="sr-onset" data-value="' + o.value + '"><b>' + o.label + '</b><small>' + o.hint + '</small></button>'; }).join('');
+    const opts = Data.ONSET_OPTIONS.map(function (o) { return '<button type="button" class="v2-choice-card' + (sel === o.value ? ' is-selected' : '') + '" data-action="sr-onset" aria-pressed="' + (sel === o.value) + '" data-value="' + o.value + '"><b>' + o.label + '</b><small>' + o.hint + '</small></button>'; }).join('');
     const next = nextSectionLabel('growth');
     return '<div class="v2-sr-card"><div class="v2-sr-card__top"><span class="domain-chip domain-chip--sand">成长回顾 · 12 岁以前</span><span class="v2-sr-count">可请家人或旧友协助回忆</span></div><h2 class="v2-sr-question">回想童年时期，12 岁以前，你是否已经表现出注意力不集中、多动或容易冲动的情况？</h2><div class="v2-choice-cards">' + opts + '</div><label class="field v2-sr-textarea"><span>父母 / 旧同学 / 家人的旁证备注（选填）</span><textarea data-sr-text="collateralNote" maxlength="1000" rows="4" placeholder="例如：妈妈说小学时老师常反映我上课走神；旧同学记得我总忘带作业。">' + esc(sr.collateralNote || '') + '</textarea><small>自由文本只保存在本机，不会发送给 AI；童年期信息来自回忆，可能有偏差。</small></label><div class="v2-sr-save-row"><button type="button" class="btn btn--primary btn--lg" data-action="sr-save-section" data-section="growth">保存并继续：' + (next || '功能影响') + icon('arrowRight', 18) + '</button></div></div>';
   }
@@ -620,7 +684,7 @@
   }
   function renderSRImpact() {
     const sr = active.selfReport; const impact = sr.impact || {};
-    return '<div class="v2-sr-card"><div class="v2-sr-card__top"><span class="domain-chip domain-chip--amber">功能影响 · 5 个生活场景</span><span class="v2-sr-count">每项都需选择影响程度</span></div><h2 class="v2-sr-question">过去 6 个月，这些注意力或行为上的困扰，在不同场景中影响有多大？</h2><p class="v2-sr-hint">影响程度：0 几乎没有 / 1 有一点 / 2 比较明显 / 3 非常明显。例子可选填，写一句具体的情境会帮助沟通。</p><div class="v2-impact-list">' + Data.IMPACT_SCENARIOS.map(function (sc) { const it = impact[sc.key] || {}; const sev = it.severity; return '<div class="v2-impact-card" data-impact-card="' + sc.key + '"><div class="v2-impact-head"><div><b>' + sc.label + '</b><small>' + sc.hint + '</small></div><div class="v2-impact-opts">' + Data.IMPACT_OPTIONS.map(function (o) { return '<button type="button" class="' + (sev === o.value ? 'is-selected' : '') + '" data-action="sr-impact" data-scenario="' + sc.key + '" data-value="' + o.value + '" title="' + o.hint + '">' + o.value + ' · ' + o.label + '</button>'; }).join('') + '</div></div><textarea data-sr-impact-example="' + sc.key + '" maxlength="260" rows="2" placeholder="' + esc(sc.placeholder) + '">' + esc(it.example || '') + '</textarea></div>'; }).join('') + '</div><div class="v2-sr-save-row"><button type="button" class="btn btn--primary btn--lg" data-action="sr-save-section" data-section="impact">保存并完成自评 ' + icon('check', 18) + '</button></div></div>';
+    return '<div class="v2-sr-card"><div class="v2-sr-card__top"><span class="domain-chip domain-chip--amber">功能影响 · 5 个生活场景</span><span class="v2-sr-count">每项都需选择影响程度</span></div><h2 class="v2-sr-question">过去 6 个月，这些注意力或行为上的困扰，在不同场景中影响有多大？</h2><p class="v2-sr-hint">影响程度：0 几乎没有 / 1 有一点 / 2 比较明显 / 3 非常明显。例子可选填，写一句具体的情境会帮助沟通。</p><div class="v2-impact-list">' + Data.IMPACT_SCENARIOS.map(function (sc) { const it = impact[sc.key] || {}; const sev = it.severity; return '<div class="v2-impact-card" data-impact-card="' + sc.key + '"><div class="v2-impact-head"><div><b>' + sc.label + '</b><small>' + sc.hint + '</small></div><div class="v2-impact-opts" role="group" aria-label="' + esc(sc.label) + '的影响程度">' + Data.IMPACT_OPTIONS.map(function (o) { return '<button type="button" class="' + (sev === o.value ? 'is-selected' : '') + '" data-action="sr-impact" aria-pressed="' + (sev === o.value) + '" data-scenario="' + sc.key + '" data-value="' + o.value + '" title="' + o.hint + '">' + o.value + ' · ' + o.label + '</button>'; }).join('') + '</div></div><textarea aria-label="' + esc(sc.label) + '的例子（选填）" data-sr-impact-example="' + sc.key + '" maxlength="260" rows="2" placeholder="' + esc(sc.placeholder) + '">' + esc(it.example || '') + '</textarea></div>'; }).join('') + '</div><div class="v2-sr-save-row"><button type="button" class="btn btn--primary btn--lg" data-action="sr-save-section" data-section="impact">保存并完成自评 ' + icon('check', 18) + '</button></div></div>';
   }
   function renderSRPostState() {
     if (postStateLocked()) {
@@ -652,9 +716,9 @@
   function srMarkAndAdvance(section) {
     const sr = active.selfReport; sr.sectionDone = sr.sectionDone || {}; sr.sectionDone[section] = true; persistActive();
     const next = firstIncompleteSection(section);
-    if (next === 'poststate' && postStateLocked()) { ui.view = 'overview'; render(); window.scrollTo(0, 0); toast('自评部分已保存；请先按顺序完成行为任务，再填写测试后状态', 'success'); return; }
-    if (next) { ui.srSection = next; if (next === 'symptoms') ui.srIndex = firstUnansweredSymptomIndex(); render(); window.scrollTo(0, 0); const sec = Data.SELF_REPORT_SECTIONS.find(function (s) { return s.key === next; }); toast('已保存，继续「' + (sec ? sec.label : '') + '」', 'success'); }
-    else { ui.view = 'overview'; render(); window.scrollTo(0, 0); toast(reportReady() ? '自评与生态信息已完成，可以生成报告了' : '已保存自评与生态信息', 'success'); }
+    if (next === 'poststate' && postStateLocked()) { ui.view = 'overview'; render(); window.scrollTo(0, 0); if (!storageIssues.has(KEYS.active)) toast('自评部分已保存；请先按顺序完成行为任务，再填写测试后状态', 'success'); return; }
+    if (next) { ui.srSection = next; if (next === 'symptoms') ui.srIndex = firstUnansweredSymptomIndex(); render(); window.scrollTo(0, 0); const sec = Data.SELF_REPORT_SECTIONS.find(function (s) { return s.key === next; }); if (!storageIssues.has(KEYS.active)) toast('已保存，继续「' + (sec ? sec.label : '') + '」', 'success'); }
+    else { ui.view = 'overview'; render(); window.scrollTo(0, 0); if (!storageIssues.has(KEYS.active)) toast(reportReady() ? '自评与生态信息已完成，可以生成报告了' : '已保存自评与生态信息', 'success'); }
   }
   function srAnswer(index, value) {
     if (ui.view !== 'selfreport' || ui.srSection !== 'symptoms' || !active) return;
@@ -707,8 +771,9 @@
     if (!reportReady()) { toast('请先完成所有必做任务、自评 (含测试后状态)', 'warn'); return; }
     active.completedAt = new Date().toISOString(); active.status = 'completed';
     const newReport = Metrics.buildReport(active, history);
-    active.report = newReport; persistActive(); upsertHistory(active);
-    ui.reportRecord = active; ui.reportMode = 'active'; ui.aiError = null; ui.aiLoading = false; ui.view = 'report'; render(); window.scrollTo(0, 0); toast('观察报告已生成，可在本机查看、打印或导出', 'success');
+    active.report = newReport; persistActive(); const saved = upsertHistory(active);
+    ui.reportRecord = active; ui.reportMode = 'active'; ui.aiError = null; ui.aiLoading = false; ui.view = 'report'; render(); window.scrollTo(0, 0); if (saved) toast('观察报告已生成，可在本机查看、打印或导出', 'success');
+    else toast('报告已生成，但未写入历史记录。请在关闭页面前导出。', 'warn');
   }
   function aiConsoleHTML(record) {
     if (STATIC_BUILD) {
@@ -759,12 +824,14 @@
       const payload = getPayload(record);
       const res = await fetch('/api/ai/analyze', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' }, body: JSON.stringify({ apiKey: key || undefined, baseUrl: base || undefined, model: model || undefined, payload: payload }) });
       let data = null; try { data = await res.json(); } catch (e) { data = null; }
+      if (f !== ui.aiForm) return;
       if (!res.ok || !data || data.ok !== true || !data.analysis) { throw new Error((data && data.error && data.error.message) || ('AI 代理返回错误（HTTP ' + res.status + '）')); }
       record.report.ai = { status: 'ok', generatedAt: new Date().toISOString(), model: (data.meta && data.meta.model) || model || (ui.aiConfig && ui.aiConfig.model) || 'AI', provider: (data.meta && data.meta.provider) || '', analysis: data.analysis, fallbackUsed: false };
-      if (ui.reportMode === 'active' && active) { active.report.ai = record.report.ai; persistActive(); upsertHistory(active); }
-      else if (ui.reportMode === 'history') { persistHistory(); }
-      ui.aiLoading = false; render(); const target = document.getElementById('rpt-ai-section') || document.getElementById('rpt-ai'); if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' }); else window.scrollTo(0, 0); toast('AI 深度解读已生成 · 请作为行为假设与医生沟通素材核实', 'success');
+      if (ui.reportMode === 'active' && active === record) { persistActive(); upsertHistory(active); }
+      else if (ui.reportMode === 'history') { persistHistory(history); }
+      ui.aiLoading = false; render(); const target = document.getElementById('rpt-ai-section') || document.getElementById('rpt-ai'); if (target) target.scrollIntoView({ behavior: scrollBehavior(), block: 'start' }); else window.scrollTo(0, 0); toast('AI 深度解读已生成 · 请作为行为假设与医生沟通素材核实', 'success');
     } catch (err) {
+      if (f !== ui.aiForm) return;
       ui.aiLoading = false;
       const msg = String((err && err.message) || err || '未知错误');
       ui.aiError = 'AI 解读未生成：' + msg + '。已自动保留本地报告，你可以继续查看、打印或导出；检查配置后可重试。';
@@ -798,7 +865,7 @@
     const root = document.getElementById('modal-root');
     const title = kind === 'print' ? '打印 / 保存 PDF 前，请检查隐私' : kind === 'html' ? '导出离线 HTML 前，请检查隐私' : '导出前，请检查隐私';
     root.innerHTML = '<div class="modal-backdrop" data-modal-backdrop><div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-title"><div class="modal-icon modal-icon--primary">' + icon('lock', 24) + '</div><h2 id="modal-title">' + esc(title) + '</h2><p>这份导出将包含<b>化名、年龄、自评、自由文本（备注、例子、旁证）、报告内容</b>；JSON / CSV 还会包含<b>原始试次、操作轨迹和设备信息</b>。请先检查是否包含真实姓名或你不想分享的细节。</p><p>只有你确认后才会继续；文件生成在你自己的设备上，导出操作不调用网络。</p><label class="export-privacy-check"><input type="checkbox" id="export-privacy-check"><span>我已检查，并确认愿意导出这些内容。</span></label><button type="button" class="btn btn--primary" data-modal-action="confirm" disabled>我已了解，继续导出</button><div class="modal-actions"><button type="button" class="btn btn--quiet" data-modal-action="cancel">取消</button></div></div></div>';
-    document.body.classList.add('has-modal'); const cb = root.querySelector('#export-privacy-check'); if (cb) cb.focus();
+    focusDialog(root, '#export-privacy-check');
   }
   function printReport() { const rec = ui.reportRecord; if (!rec) return; const old = document.title; document.title = '澄明注意力与执行功能自我观察报告_' + exportStamp(rec); window.print(); setTimeout(function () { document.title = old; syncTitle(); }, 500); }
   function exportJSON() {
@@ -857,18 +924,17 @@
     if (!window.ADHDV2.makeDemoSession) { toast('演示数据模块未加载', 'warn'); return; }
     const demo = V2.makeDemoSession();
     ui.reportRecord = demo; ui.reportMode = 'demo'; ui.aiError = null; ui.aiLoading = false; ui.aiConfig = null; ui.view = 'report'; render(); window.scrollTo(0, 0);
-    toast('已打开示例报告 · 所有数据均为内置示例', 'info');
   }
 
   /* --------------------------------- 历史记录 ------------------------------ */
   function openRecord(id) { const rec = history.find(function (r) { return r.id === id; }); if (!rec) return; ui.reportRecord = rec; ui.reportMode = 'history'; ui.aiError = null; ui.aiLoading = false; ui.view = 'report'; render(); window.scrollTo(0, 0); }
   function deleteRecord(id) {
     const rec = history.find(function (r) { return r.id === id; }); if (!rec) return;
-    openConfirm({ title: '删除这份测评记录？', body: '将永久删除「' + rec.profile.name + '」在 ' + fmtDateTime(rec.completedAt) + ' 的这份本地报告。删除后无法恢复；如已导出文件请自行保留。', confirmText: '删除记录', cancelText: '保留', tone: 'danger', onConfirm: function () { history = history.filter(function (r) { return r.id !== id; }); persistHistory(); if (active && active.id === id) clearActive(); if (ui.reportRecord && ui.reportRecord.id === id) { ui.reportRecord = null; ui.reportMode = null; ui.view = 'history'; } render(); toast('记录已删除', 'info'); } });
+    openConfirm({ title: '删除这份测评记录？', body: '将永久删除「' + rec.profile.name + '」在 ' + fmtDateTime(rec.completedAt) + ' 的这份本地报告。删除后无法恢复；如已导出文件请自行保留。', confirmText: '删除记录', cancelText: '保留', tone: 'danger', onConfirm: function () { if (active && active.id === id && !clearActive()) return; if (!persistHistory(history.filter(function (r) { return r.id !== id; }))) return; if (ui.reportRecord && ui.reportRecord.id === id) { ui.reportRecord = null; ui.reportMode = null; ui.view = 'history'; } render(); toast('记录已删除', 'info'); } });
   }
   function clearAllHistory() {
     if (!history.length) return;
-    openConfirm({ title: '清除全部测评记录？', body: '这会永久删除本机上的 ' + history.length + ' 份测评报告，且无法恢复。未完成测评的当前进度不会被删除。', confirmText: '全部清除', cancelText: '取消', tone: 'danger', onConfirm: function () { history = []; persistHistory(); if (active && active.completedAt) clearActive(); ui.reportRecord = null; ui.reportMode = null; render(); toast('本机测评记录已清空', 'info'); } });
+    openConfirm({ title: '清除全部测评记录？', body: '这会永久删除本机上的 ' + history.length + ' 份测评报告，且无法恢复。未完成测评的当前进度不会被删除。', confirmText: '全部清除', cancelText: '取消', tone: 'danger', onConfirm: function () { if (active && active.completedAt && !clearActive()) return; if (!persistHistory([])) return; ui.reportRecord = null; ui.reportMode = null; render(); toast('本机测评记录已清空', 'info'); } });
   }
   function renderHistory() {
     const cards = history.map(function (r) {
@@ -888,6 +954,13 @@
   function render() {
     const app = document.getElementById('app'); if (!app) return;
     let html = '';
+    // 同意只对当前打开的报告有效。离开后，旧请求也不能再修改页面或记录。
+    if (ui.aiRecord !== ui.reportRecord || ui.view !== 'report') {
+      ui.aiRecord = ui.view === 'report' ? ui.reportRecord : null;
+      ui.aiForm = { enabled: false, baseUrl: '', model: '', key: '' };
+      ui.aiError = null;
+      ui.aiLoading = false;
+    }
     if (ui.view === 'home') html = renderHome();
     else if (ui.view === 'overview') html = active ? renderOverview() : renderHome();
     else if (ui.view === 'task') html = renderTaskPage();
@@ -901,12 +974,22 @@
     if (ui.view === 'report') loadAiConfig();
     if (ui.view === 'rest') startRestTimer(); else if (restTimer) { clearInterval(restTimer); restTimer = null; }
     window.scrollTo(0, 0);
-    const main = document.getElementById('main'); if (main) { try { main.focus({ preventScroll: true }); } catch (e) { /* noop */ } }
+    if (ui.view !== 'task') {
+      const notice = document.createElement('div');
+      notice.id = 'storage-notice';
+      notice.className = 'container no-print';
+      notice.setAttribute('role', 'alert');
+      if (storageIssues.size) notice.textContent = Array.from(storageIssues.values()).join(' ');
+      app.prepend(notice);
+    }
+    const question = ui.view === 'selfreport' && app.querySelector('.v2-sr-question');
+    if (question) question.tabIndex = -1;
+    const main = question || document.getElementById('main'); if (main) { try { main.focus({ preventScroll: true }); } catch (e) { /* noop */ } }
     if (E2E) window.__V2_STATE__ = function () { return { view: ui.view, taskKey: ui.taskKey, active: active ? clone(active) : null, history: clone(history), reportMode: ui.reportMode, currentReportId: ui.reportRecord ? ui.reportRecord.id : null, rest: ui.rest ? clone(ui.rest) : null }; };
   }
   function goHome() {
     if (ui.view === 'task' && currentTask) return;
-    if (active && active.completedAt) clearActive();
+    if (active && active.completedAt && !storageIssues.has(KEYS.history)) clearActive();
     ui.rest = null; if (restTimer) { clearInterval(restTimer); restTimer = null; }
     ui.reportRecord = null; ui.reportMode = null; ui.aiError = null; ui.aiLoading = false; ui.aiConfig = null; ui.view = 'home'; render(); window.scrollTo(0, 0);
   }
@@ -916,7 +999,12 @@
 
   function onDocumentInput(e) {
     const t = e.target; if (!t) return;
-    if (t.closest && t.closest('#v2-setup-form')) { syncSetupFromForm(); return; }
+    if (t.closest && t.closest('#v2-setup-form')) {
+      syncSetupFromForm();
+      const field = t.closest('[data-field].has-error');
+      if (field) setSetupError(field.dataset.field, validateSetup()[field.dataset.field]);
+      return;
+    }
     if (t.id === 'export-privacy-check' && modalState && modalState.type === 'exportConfirm') { modalState.confirmed = !!t.checked; const eb = document.querySelector('#modal-root [data-modal-action="confirm"]'); if (eb) eb.disabled = !t.checked; return; }
     if (ui.view === 'selfreport' && active) {
       if (t.matches('[data-sr-text]')) { active.selfReport[t.getAttribute('data-sr-text')] = t.value; persistActive(); return; }
@@ -934,7 +1022,9 @@
       else if (t.id === 'ai-api-key') ui.aiForm.key = t.value;
     }
   }
+  function scrollBehavior() { return window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'; }
   function onDocClick(e) {
+    if (modalState) return;
     const target = e.target.closest('[data-action]'); if (!target) return;
     const app = document.getElementById('app'); if (!app || !app.contains(target)) return;
     const action = target.getAttribute('data-action');
@@ -945,7 +1035,16 @@
       case 'go-home': goHome(); break;
       case 'go-history': goHistory(); break;
       case 'go-overview': goOverview(); break;
-      case 'scroll-setup': { const el = document.getElementById('setup'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); break; }
+      case 'scroll-setup': {
+        const form = document.getElementById('v2-setup-form');
+        if (form) {
+          const heading = form.querySelector('h2');
+          heading.tabIndex = -1;
+          heading.focus({ preventScroll: true });
+          form.scrollIntoView({ behavior: scrollBehavior(), block: 'start' });
+        }
+        break;
+      }
       case 'continue-active': continueActive(); break;
       case 'open-demo': openDemo(); break;
       case 'start-task': startTask(target.getAttribute('data-task')); break;
@@ -957,11 +1056,11 @@
       case 'sr-goto': srGoto(target.getAttribute('data-section')); break;
       case 'sr-answer': srAnswer(ui.srIndex, Number(target.getAttribute('data-value'))); break;
       case 'sr-prev': if (ui.srIndex > 0) { ui.srIndex -= 1; render(); window.scrollTo(0, 0); } break;
-      case 'sr-onset': active.selfReport.onset = target.getAttribute('data-value'); persistActive(); target.parentElement.querySelectorAll('[data-action="sr-onset"]').forEach(function (b) { b.classList.toggle('is-selected', b === target); }); break;
+      case 'sr-onset': active.selfReport.onset = target.getAttribute('data-value'); persistActive(); target.parentElement.querySelectorAll('[data-action="sr-onset"]').forEach(function (b) { b.classList.toggle('is-selected', b === target); b.setAttribute('aria-pressed', String(b === target)); }); break;
       case 'sr-strength': {
         const val = target.getAttribute('data-value'); const arr = active.selfReport.strengths || (active.selfReport.strengths = []); const i = arr.indexOf(val); if (i === -1) arr.push(val); else arr.splice(i, 1); persistActive(); target.classList.toggle('is-selected', arr.indexOf(val) !== -1); target.setAttribute('aria-pressed', arr.indexOf(val) !== -1 ? 'true' : 'false'); break;
       }
-      case 'sr-impact': { const key = target.getAttribute('data-scenario'); const it = ensureImpact(key); it.severity = Number(target.getAttribute('data-value')); persistActive(); target.closest('.v2-impact-opts').querySelectorAll('button').forEach(function (b) { b.classList.toggle('is-selected', b === target); }); break; }
+      case 'sr-impact': { const key = target.getAttribute('data-scenario'); const it = ensureImpact(key); it.severity = Number(target.getAttribute('data-value')); persistActive(); target.closest('.v2-impact-opts').querySelectorAll('button').forEach(function (b) { b.classList.toggle('is-selected', b === target); b.setAttribute('aria-pressed', String(b === target)); }); break; }
       case 'sr-save-section': srSaveSection(target.getAttribute('data-section')); break;
       case 'open-record': openRecord(target.getAttribute('data-id')); break;
       case 'delete-record': deleteRecord(target.getAttribute('data-id')); break;
@@ -977,24 +1076,52 @@
     }
   }
   function onKeyDown(e) {
-    if (modalState) { if (e.key === 'Escape') { e.preventDefault(); closeModal(false); } return; }
+    if (modalState) {
+      if (e.key === 'Escape') { e.preventDefault(); closeModal(false); }
+      if (e.key === 'Tab') {
+        const controls = document.querySelectorAll('#modal-root button:enabled, #modal-root input:enabled');
+        const first = controls[0], last = controls[controls.length - 1];
+        if (first && (document.activeElement === (e.shiftKey ? first : last) || (e.shiftKey && document.activeElement.matches('[role=dialog]')))) {
+          e.preventDefault();
+          (e.shiftKey ? last : first).focus();
+        }
+      }
+      return;
+    }
+    if (e.repeat || e.isComposing || e.altKey || e.ctrlKey || e.metaKey) return;
     if (ui.view !== 'selfreport' || ui.srSection !== 'symptoms') return;
     const tag = (document.activeElement && document.activeElement.tagName) || ''; if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
     if (/^[1-9]$/.test(e.key)) { const b = document.querySelector('.v2-sr-option[data-number="' + e.key + '"]'); if (b) { e.preventDefault(); b.click(); } }
   }
 
   /* --------------------------------- 模态框与确认 -------------------------- */
+  function focusDialog(root, initial) {
+    document.getElementById('app').inert = true;
+    document.body.classList.add('has-modal');
+    const dialog = root.querySelector('[role="dialog"]');
+    const description = dialog.querySelector('p');
+    description.id = 'modal-description';
+    dialog.setAttribute('aria-describedby', description.id);
+    const control = root.querySelector(initial);
+    if (dialog.scrollHeight > dialog.clientHeight) {
+      dialog.tabIndex = -1;
+      dialog.focus();
+    } else if (control) control.focus();
+  }
   function openConfirm(o) {
     modalPrevFocus = document.activeElement; modalState = o || {};
     const tone = modalState.tone === 'danger' ? 'danger' : 'primary'; const root = document.getElementById('modal-root');
     root.innerHTML = '<div class="modal-backdrop" data-modal-backdrop><div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-title"><div class="modal-icon modal-icon--' + tone + '">' + icon(tone === 'danger' ? 'info' : 'spark', 24) + '</div><h2 id="modal-title">' + esc(modalState.title || '请确认') + '</h2><p>' + esc(modalState.body || '') + '</p><div class="modal-actions"><button type="button" class="btn btn--quiet" data-modal-action="cancel">' + esc(modalState.cancelText || '取消') + '</button><button type="button" class="' + (tone === 'danger' ? 'btn btn--danger' : 'btn btn--primary') + '" data-modal-action="confirm">' + esc(modalState.confirmText || '确认') + '</button></div></div></div>';
-    document.body.classList.add('has-modal'); const f = root.querySelector(tone === 'danger' ? '[data-modal-action="cancel"]' : '[data-modal-action="confirm"]'); if (f) f.focus();
+    focusDialog(root, tone === 'danger' ? '[data-modal-action="cancel"]' : '[data-modal-action="confirm"]');
   }
   function closeModal(confirmed) {
     const st = modalState; if (!st) return; modalState = null; const root = document.getElementById('modal-root'); root.innerHTML = ''; document.body.classList.remove('has-modal');
-    const cb = confirmed ? st.onConfirm : st.onCancel; if (typeof cb === 'function') cb();
-    if (!modalState && modalPrevFocus && document.body.contains(modalPrevFocus)) { try { modalPrevFocus.focus({ preventScroll: true }); } catch (e) { /* noop */ } }
+    document.getElementById('app').inert = false;
+    const trigger = modalPrevFocus;
     modalPrevFocus = null;
+    if (trigger && trigger.isConnected) trigger.focus({ preventScroll: true });
+    const cb = confirmed ? st.onConfirm : st.onCancel;
+    if (typeof cb === 'function') cb();
   }
   function onModalClick(e) {
     const ch = e.target.closest('[data-modal-choice]');

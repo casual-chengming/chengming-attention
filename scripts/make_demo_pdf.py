@@ -3,7 +3,6 @@
 """Print docs/v3/demo-report.html to docs/v3/demo-report.pdf via local Edge headless."""
 from __future__ import annotations
 
-import base64
 import importlib.util
 import shutil
 import subprocess
@@ -29,6 +28,8 @@ def main():
             except Exception:
                 pass
             time.sleep(0.1)
+        else:
+            raise TimeoutError("Edge 未建立打印页面")
         cdp = e.CDP(pages[0]["webSocketDebuggerUrl"]); cdp.send("Page.enable"); cdp.send("Runtime.enable")
         cdp.send("Emulation.setDeviceMetricsOverride", {"width": 1180, "height": 1000, "deviceScaleFactor": 1, "mobile": False})
         cdp.send("Page.navigate", {"url": (ROOT / "docs/v3/demo-report.html").as_uri()})
@@ -36,7 +37,9 @@ def main():
             if cdp.eval("document.readyState==='complete' && !!document.querySelector('#report-paper') && document.querySelector('#report-paper').innerText.indexOf('要不要去看医生？') >= 0 && document.querySelector('#report-paper').innerText.indexOf('先看这一页') >= 0"):
                 break
             time.sleep(0.1)
-        pdf = base64.b64decode(cdp.send("Page.printToPDF", {"printBackground": True, "preferCSSPageSize": True}, timeout=120)["data"])
+        else:
+            raise TimeoutError("示例报告未加载完整，保留已有 PDF")
+        pdf = cdp.print_pdf(timeout=120)
         (ROOT / "docs/v3/demo-report.pdf").write_bytes(pdf)
         print("demo-report.pdf bytes", len(pdf))
         cdp.close()

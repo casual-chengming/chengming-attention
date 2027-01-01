@@ -113,6 +113,22 @@ class CDP:
                 return msg.get("result", {})
             self.events.append(msg)
 
+    def print_pdf(self, timeout: float = 90.0) -> bytes:
+        """仅在 Edge 打印服务未就绪时重试，不改变页面或手机模拟参数。"""
+        self.eval("document.fonts.ready.then(() => true)")
+        for attempt in range(3):
+            try:
+                response = self.send("Page.printToPDF", {"printBackground": True, "preferCSSPageSize": True}, timeout=timeout)
+                pdf = base64.b64decode(response["data"])
+                if not pdf.startswith(b"%PDF-") or len(pdf) <= 20000:
+                    raise RuntimeError("PDF 输出为空或不完整")
+                return pdf
+            except RuntimeError as err:
+                if "Printing is not available" not in str(err) or attempt == 2:
+                    raise
+                print("  RETRY  等待 Edge 打印服务就绪")
+                time.sleep(0.8 * (attempt + 1))
+
     def eval(self, expression: str, timeout: float = 20.0):
         result = self.send("Runtime.evaluate", {"expression": expression, "returnByValue": True, "awaitPromise": True}, timeout=timeout)
         if "exceptionDetails" in result:
@@ -780,8 +796,76 @@ class V3E2E:
         cdp.eval("window.__V3_E2E_SART_ALWAYS_CLICK__ = false; true")
         self.finish_rest()
 
+    def check_report_controls(self):
+        """独立的演示记录，覆盖键盘操作、异步更新和本地保存失败。"""
+        cdp = self.cdp
+        self.click('[data-action="open-demo"]')
+        self.wait_view("report")
+        self.viewport(360, 540, True)
+        self.assert_no_overflow("360px 报告")
+        cdp.eval("document.querySelector('[data-action=export-json]').focus(); true")
+        self.click('[data-action="export-json"]')
+        self.check(cdp.eval("document.querySelector('#app').inert && !!document.activeElement.closest('[role=dialog]')"), "隐私弹窗隔离背景，焦点在弹窗内")
+        self.check(cdp.eval("(()=>{const r=document.querySelector('[role=dialog]').getBoundingClientRect();return r.top>=0 && r.bottom<=innerHeight})()"), "小屏弹窗没有超出可视区域")
+        cdp.eval("document.querySelector('[data-modal-action=cancel]').focus(); true")
+        cdp.send("Input.dispatchKeyEvent", {"type": "keyDown", "key": "Tab", "code": "Tab", "windowsVirtualKeyCode": 9})
+        self.check(cdp.eval("document.activeElement.id==='export-privacy-check'"), "Tab 从末项回到隐私复选框")
+        cdp.send("Input.dispatchKeyEvent", {"type": "keyDown", "key": "Tab", "code": "Tab", "windowsVirtualKeyCode": 9, "modifiers": 8})
+        self.check(cdp.eval("document.activeElement.dataset.modalAction==='cancel'"), "Shift+Tab 回到弹窗末项")
+        cdp.send("Input.dispatchKeyEvent", {"type": "keyDown", "key": "Escape", "code": "Escape", "windowsVirtualKeyCode": 27})
+        self.check(cdp.eval("!document.querySelector('#app').inert && document.activeElement.dataset.action==='export-json'"), "Escape 取消后焦点还给导出按钮")
+        self.viewport(1440, 1000, False)
+        self.wait_for("document.querySelector('#ai-model').value==='mock-good'", 5, "本机模拟配置")
+        # 暂存一次模拟响应，离开并重新打开报告，再交还结果。
+        cdp.eval("""window.originalFetch=window.fetch;
+            window.fetch=(url,options)=>url==='/api/ai/analyze'
+              ? new Promise(resolve=>{window.finishAnalysis=()=>resolve({ok:true,json:async()=>({ok:true,analysis:{}})});})
+              : window.originalFetch(url,options); true""")
+        self.click('#ai-enable')
+        self.set_input('#ai-api-key', 'mock-input')
+        self.click('[data-action="run-ai"]')
+        self.wait_for("typeof window.finishAnalysis==='function'", 3, "等待模拟响应")
+        self.click('[data-action="go-home"]')
+        self.click('[data-action="open-demo"]')
+        self.check(cdp.eval("!document.querySelector('#ai-enable').checked && !document.querySelector('#ai-api-key').value"), "新打开的报告不沿用上一份的同意和临时输入")
+        cdp.eval("window.fetch=window.originalFetch;window.paper=document.querySelector('#report-paper');window.finishAnalysis();new Promise(r=>setTimeout(r,50))")
+        self.check(cdp.eval("window.paper===document.querySelector('#report-paper') && !document.querySelector('#ai-error').textContent"), "离开报告后迟到的 AI 响应不重绘当前页面")
+        # 在测试专用浏览器中模拟配额耗尽。旧实现会重试，直至把历史数组截空。
+        cdp.eval("""(()=>{
+            const a=ADHDV2.makeDemoSession(), old=ADHDV2.makeDemoSession();
+            old.id='old-demo'; old.isDemo=false; a.id='fresh-demo'; a.isDemo=false;
+            localStorage.setItem('adhd.v3.history',JSON.stringify([old]));
+            a.status='in_progress'; a.completedAt=null; a.report=null;
+            localStorage.setItem('adhd.v3.active',JSON.stringify(a));
+        })()""")
+        self.reload_document()
+        self.wait_view("overview")
+        cdp.eval("""window.stored=localStorage.getItem('adhd.v3.history');window.writes=0;
+            window.originalPut=Storage.prototype.setItem;
+            Storage.prototype.setItem=function(k,v){
+              if(k==='adhd.v3.history'){window.writes++;throw new DOMException('quota','QuotaExceededError');}
+              return window.originalPut.call(this,k,v);
+            };true""")
+        self.click('[data-action="generate-report"]')
+        self.wait_view("report")
+        self.check(cdp.eval("window.writes===1 && localStorage.getItem('adhd.v3.history')===window.stored"), "空间不足时单次写入失败，不截断或覆盖原有历史")
+        self.check(cdp.eval("document.querySelector('#storage-notice').innerText.includes('保存失败') && !!document.querySelector('[data-action=export-json]')"), "历史写入失败时持续提示，仍可导出")
+        self.click('[data-action="go-history"]')
+        self.check(cdp.eval("document.querySelectorAll('.history-card').length===2"), "本页仍能查看新报告及原有历史")
+        self.click('[data-action="clear-history"]')
+        self.click('[data-modal-action="confirm"]')
+        self.check(cdp.eval("document.querySelectorAll('.history-card').length===2 && localStorage.getItem('adhd.v3.history')===window.stored"), "清空历史失败不显示虚假空列表")
+        self.check(not cdp.eval("window.__V3_E2E_ERRORS__"), "额外报告流程无脚本错误")
+        cdp.eval("Storage.prototype.setItem=window.originalPut;localStorage.setItem('adhd.v3.history','[{}]');localStorage.setItem('adhd.v3.active','{');true")
+        self.reload_document()
+        self.wait_view("home")
+        self.check(cdp.eval("document.querySelector('#storage-notice').innerText.includes('无法读取') && localStorage.getItem('adhd.v3.history')==='[{}]'"), "异常本地记录不会阻断首页加载，读取时不覆写原数据")
+        cdp.eval("localStorage.removeItem('adhd.v3.history'); true")
+        self.reset_home_fresh()
+
     def run(self):
         cdp = self.cdp
+        self.check_report_controls()
         print("\n[1] 首页有效性声明 + 必填校验 + 状态闸门")
         self.wait_view("home")
         self.check(bool(cdp.eval("!!document.querySelector('.v3-validity-banner')")), "首页展示三档有效性声明")
@@ -822,7 +906,7 @@ class V3E2E:
             self.check(got == labels, "首页 %s 为指定五档文字单选卡片" % key)
         self.check(cdp.eval("document.querySelectorAll('#v2-setup-form .v3-scale-option').length") == 15, "首页测试前状态共 15 张五档文字卡片（3 组 × 5）")
         self.check(cdp.eval("Array.from(document.querySelectorAll('input[type=radio][data-setup]')).every(function(i){return i.type==='radio' && ['0','2','5','8','10'].indexOf(i.value)>=0;})"), "三组单选的内部值固定为 0 / 2 / 5 / 8 / 10")
-        self.screenshot("01-home.png", full=False, wait_ms=200)
+        self.screenshot("01-home.png", full=False, wait_ms=500)
         self.screenshot("01-home-full.png", full=True, wait_ms=100)
         self.assert_no_overflow("首页桌面")
         # 手机视口：五档卡片仍可读、可点（无横向溢出；每个标签至少 44px 高）
@@ -844,6 +928,7 @@ class V3E2E:
         # 点标签本体（不是 input）应能选中单选，证明整张文字卡可点
         cdp.eval("(()=>{const i=document.querySelector('input[type=radio][data-setup=\"fatigue\"][value=\"10\"]'); i.closest('label').click(); return true;})()")
         self.check(cdp.eval("document.querySelector('input[type=radio][data-setup=\"fatigue\"][value=\"10\"]').checked"), "桌面点击五档文字卡片标签可选中对应内部值")
+        self.check(cdp.eval("!document.querySelector('[data-setup=fatigue]').hasAttribute('aria-invalid') && document.querySelector('#v2-age').getAttribute('aria-invalid')==='true' && !!document.getElementById(document.querySelector('#v2-age').getAttribute('aria-describedby')).textContent"), "修正一项只清除该项提示，其他未填项仍与错误说明关联")
         # 触发状态闸门并取消
         self.fill_setup("测试闸门", 30, "quick", sleep="4", fatigue="8", state_gate_expected=True)
         st = self.state(); self.check(st["view"] == "home", "取消状态闸门后返回表单（未建立档案）")
@@ -1008,7 +1093,7 @@ class V3E2E:
         for bad in ("档案编号", "CM3-", "D:\\", "C:\\", "/Users/", "file://"):
             self.check(bad not in html_text, "离线 HTML 不含 %s" % bad)
         self.check("何清" not in hf.name, "HTML 文件名不带化名")
-        pdf = base64.b64decode(self.cdp.send("Page.printToPDF", {"printBackground": True, "preferCSSPageSize": True}, timeout=90)["data"])
+        pdf = self.cdp.print_pdf()
         self.check(pdf[:5] == b"%PDF-" and len(pdf) > 20000, "打印 / PDF 输出有效 PDF 字节（%d bytes）" % len(pdf))
         # 打印前同样必须经过隐私确认；取消不打印，确认后才调用 window.print
         self.cdp.eval("window.__printCalls=0; window.print=function(){window.__printCalls=(window.__printCalls||0)+1;}; true")
@@ -1066,6 +1151,12 @@ class V3E2E:
         self.check("仅自评" in cdp.eval("document.body.innerText"), "仅自评提示在概览中可见")
         # 通过继续按钮进入自评
         self.click('[data-action="continue-next-step"]'); self.wait_view("selfreport")
+        self.viewport(390, 844, True)
+        self.assert_no_overflow("390px 自评")
+        self.check(cdp.eval("document.activeElement.matches('.v2-sr-question') && document.querySelector('.v2-sr-option').getBoundingClientRect().bottom<=innerHeight"), "手机自评首屏看到问题及选项，键盘从当前问题继续")
+        cdp.eval("document.dispatchEvent(new KeyboardEvent('keydown',{key:'3',repeat:true}));true")
+        self.check(not self.state()["active"]["selfReport"]["symptomAnswers"], "按住数字键不重复填写自评")
+        self.viewport(1440, 1000, False)
         self.answer_selfreport()
         st = self.state(); self.check(st["active"].get("postState", {}).get("guessing") == "none", "仅自评档案的测试后状态可保存")
         self.click('[data-action="generate-report"]'); self.wait_view("report"); self.wait_for("!!document.querySelector('#report-paper')", 10, "仅自评报告渲染")
@@ -1074,6 +1165,9 @@ class V3E2E:
         self.check("仅自评" in self.cdp.eval("document.querySelector('#report-paper').innerText"), "仅自评报告明确说明无行为任务数据")
         self.check(self.cdp.eval("document.querySelectorAll('.rpt-task-card').length") == 0, "仅自评报告无行为任务卡，不伪造任务表现")
         self.check(rep2.get("baseline", {}).get("eligible") is False, "仅自评档案不可作为基线")
+        first = cdp.eval("document.querySelector('#rpt-support').innerText")
+        self.check("没有行为任务" in first and "你填写的状态、困扰和生活影响" in first, "仅自评第一页只说明填写的信息")
+        self.check(all(t not in first for t in ("有效部分所描述的表现", "这次任务里的表现", "这次流程有部分限制")), "仅自评第一页不暗示完成过任务")
         self.assert_no_overflow("仅自评报告")
         self.screenshot("10-report-self-only.png", wait_ms=200)
         self.run_standard_flow()

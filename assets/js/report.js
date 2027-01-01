@@ -76,7 +76,7 @@
 
   /* -------------------------------- 封面 / 状态 ------------------------------- */
   function cover(record, rep) {
-    const tm = rep.timing || {}; const tms = function (v) { return isNum(v) ? secs(v) : '—'; };
+    const tm = rep.timing || {}; const tms = function (v) { return v === 0 ? '0 秒' : isNum(v) ? secs(v) : '—'; };
     const meta = [['化名', record.profile.name], ['年龄', record.profile.age + ' 岁'], ['记录日期', fmtDate(record.completedAt || rep.generatedAt)], ['版本 / 模式', 'v' + rep.version + ' · ' + ((Data.MODES[record.mode] || {}).label || record.mode)], ['有效作答时长', tms(tm.activeMs)], ['离开失焦', tms(tm.awayMs)], ['总跨度（含暂停）', tms(tm.spanMs)]];
     const mark = record.isDemo ? '示例报告 · 非真实用户 · 非临床诊断' : '非临床诊断文件';
     return ['<section class="rpt-cover">', '  <div class="rpt-cover__top"><div class="report-brand">' + logo(44) + '<div><strong>澄明</strong><span>注意力与执行功能 · 自我观察</span></div></div><span class="rpt-sim-pill">' + esc(mark) + '</span></div>', '  <div class="rpt-cover__title"><h1>注意力与执行功能自我观察报告</h1></div>', '  <div class="rpt-meta-grid">' + meta.map(function (p) { return '<div><span>' + esc(p[0]) + '</span><strong>' + esc(p[1]) + '</strong></div>'; }).join('') + '</div>' + (tm.provided ? '<p class="rpt-time-note">有效作答时长只累计任务前台作答；离开失焦为屏幕隐藏或窗口失焦的并集；总跨度从开始到完成，包含暂停、休息、填写等非作答时间' + (tm.spanMs > Math.max((tm.activeMs || 0) + (tm.awayMs || 0) + 120000, 3600000) ? '，本次总跨度较大，可能含暂停或隔夜' : '') + '。</p>' : ''), '  <div class="rpt-validity rpt-validity--' + rep.validity.status + '"><div>' + validBadge(rep.validity) + ' ' + (rep.baseline && rep.baseline.eligible ? badge('可作个人探索性基线', 'stable') : badge('不可作为基线', 'watch')) + '</div><p>' + esc(rep.validity.note) + '</p></div>', '  <div class="rpt-cover__note">本报告用于自我观察与就医沟通，不是诊断，也不能替代医生；规则为演示性设计，未经临床常模验证。</div>', '</section>'].join('');
@@ -104,13 +104,16 @@
     if (!selfOnly && st === 'valid') {
       return { tier: 'B', headline: '我的建议：可以先观察，但别等到很严重。', body: '从你的自评看，目前还没有达到建议评估的参考线。这不等于“没事”，也不能代替医生判断；如果困扰持续数月、明显影响生活，或你为此担心，就可以预约评估。' };
     }
-    return { tier: 'C', headline: '我的建议：困扰持续的话，可以直接预约评估。', body: '这份数据不足以替你判断；如果困扰持续，建议直接预约评估。不需要先用一份网页测试证明自己够不够资格。' };
+    return { tier: 'C', headline: '我的建议：困扰持续的话，可以直接预约评估。', body: '这份记录提供的信息有限，无法判断困扰的原因。不需要先用一份网页测试证明自己够不够资格。' };
   }
   function supportLetter(rep, record) {
     const advice = supportAdvice(rep, record);
     const pre = record.preState || {};
     const st = rep.validity.status || 'invalid';
-    const statusExplain = st === 'valid' ? '这次流程基本完整，可以有限地描述这一次的表现；不能把它当作稳定能力。状态、设备和环境都会影响结果。' : st === 'partial' ? '这次流程有部分限制，只能谨慎看可用的部分；不能把它当作稳定能力。状态、设备和环境都会影响结果。' : '这次数据不足以描述任务表现，不建议据此对自己下结论。可以先休息，或等状态平稳时再测一次。';
+    const selfOnly = !!(record.setupFlags && record.setupFlags.selfReportOnly);
+    const statusExplain = selfOnly
+      ? '这次只做了自评，没有行为任务。内容来自你的填写，可以用来回顾近况，不能据此判断注意力或执行能力。'
+      : st === 'valid' ? '这次流程基本完整，可以有限地描述这一次的表现；不能把它当作稳定能力。状态、设备和环境都会影响结果。' : st === 'partial' ? '这次流程有部分限制，只能谨慎看可用的部分；不能把它当作稳定能力。状态、设备和环境都会影响结果。' : '这次数据不足以描述任务表现，不建议据此对自己下结论。可以先休息，或等状态平稳时再测一次。';
     const stateBits = [
       '睡眠 ' + (isNum(pre.sleepHours) ? pre.sleepHours + ' 小时' : '未记录'),
       '现在疲劳：' + (isNum(pre.fatigue) ? Data.stateScaleLabel('pre', 'fatigue', pre.fatigue) : '未记录'),
@@ -131,12 +134,14 @@
     const q = (Array.isArray(rep.clinicianQuestions) && rep.clinicianQuestions[0]) ? rep.clinicianQuestions[0] : '这些问题大约从什么时候开始？在哪些场景最明显？';
     const tired = (isNum(pre.sleepHours) && pre.sleepHours < 5) || (isNum(pre.fatigue) && pre.fatigue >= 7);
     const statusLabel = (rep.validity && rep.validity.label) || '数据不足';
-    const canSay = st === 'valid' ? '这次任务里的表现，以及你此刻的状态和感受。也可以聊哪些条件让你更难或更容易投入。' : st === 'partial' ? '这次有效部分所描述的表现，以及你此刻的状态和感受。也可以聊哪些条件让你更难或更容易投入。' : '你此刻的状态和感受。也可以聊哪些条件让你更难或更容易投入。';
+    const canSay = selfOnly
+      ? '你填写的状态、困扰和生活影响，以及你此刻的感受。也可以聊哪些条件让你更难或更容易投入。'
+      : st === 'valid' ? '这次任务里的表现，以及你此刻的状态和感受。也可以聊哪些条件让你更难或更容易投入。' : st === 'partial' ? '这次有效部分所描述的表现，以及你此刻的状态和感受。也可以聊哪些条件让你更难或更容易投入。' : '你此刻的状态和感受。也可以聊哪些条件让你更难或更容易投入。';
     const minor = Number(record.profile && record.profile.age) >= 12 && Number(record.profile && record.profile.age) <= 17;
     return '<section class="report-section rpt-support rpt-firstlook" id="rpt-support" data-advice-tier="' + advice.tier + '">' +
       '<header class="rpt-firstlook-head"><span class="rpt-firstlook-eyebrow">先看这一页</span><h2>要不要去看医生？</h2></header>' +
       '<div class="rpt-advice rpt-advice--' + advice.tier + '"><h3>' + esc(advice.headline) + '</h3><p class="rpt-advice__body">' + esc(advice.body) + '</p><p class="rpt-advice__note">这是求助建议，不是诊断；主要依据你的自评和生活影响，不由任务分数决定。</p></div>' +
-      '<div class="rpt-firstlook-block rpt-firstlook-record"><h3>这次记录</h3><p class="rpt-firstlook-validity"><b>数据有效性：' + esc(statusLabel) + '</b>。' + esc(statusExplain) + '</p><p class="rpt-firstlook-state">' + esc(stateBits.join(' · ')) + '</p>' + (tired ? '<p class="rpt-firstlook-tired">先照顾今天的身体，比从这份数据里多得出一个结论更重要。可以休息、改天再试，或只做自评。</p>' : '') + '</div>' +
+      '<div class="rpt-firstlook-block rpt-firstlook-record"><h3>这次记录</h3><p class="rpt-firstlook-validity"><b>数据有效性：' + esc(statusLabel) + '</b>。' + esc(statusExplain) + '</p><p class="rpt-firstlook-state">' + esc(stateBits.join(' · ')) + '</p>' + (tired ? '<p class="rpt-firstlook-tired">先照顾今天的身体，比从这份数据里多得出一个结论更重要。可以先休息，等状态好些再看这份记录。</p>' : '') + '</div>' +
       '<div class="rpt-firstlook-block rpt-firstlook-cansay"><h3>能说 / 不能说</h3><p><b>能说：</b>' + esc(canSay) + '</p><p><b>不能说：</b>你是否 ADHD；能力、人格或未来会怎样；也不能替代医生。</p></div>' +
       '<div class="rpt-firstlook-block rpt-firstlook-next"><h3>接下来可以做什么</h3><ol><li>' + scenario + '</li><li>试一个 5 分钟的小实验：挑一件最近拖着的小事，先做 5 分钟，时间到就停。</li><li>如果预约，可从这个问题开始问：' + esc(q) + '</li></ol><p class="rpt-firstlook-more">不需要一次做完，挑一件开始就好。</p></div>' +
       '<div class="rpt-firstlook-safety"><p>如有自伤、伤人的想法，或正处于紧急危险，请立即拨打 <b>120 / 110</b>，或去最近的急诊。</p><p>中国大陆非紧急心理支持可拨打 <b>12356</b>，它不能替代危机干预。' + (minor ? ' 12–17 岁请让监护人或可信任的成年人陪你一起看。' : '') + '</p></div>' +

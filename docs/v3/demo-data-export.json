@@ -2,13 +2,13 @@
   "app": "澄明注意力与执行功能自我观察工具",
   "schemaVersion": "3.0.1",
   "appVersion": "3.0.1",
-  "exportedAt": "2026-12-27T02:44:29.727Z",
+  "exportedAt": "2027-01-01T02:52:30.609Z",
   "record": {
     "schemaVersion": "3.0.1",
     "appVersion": "3.0.1",
-    "createdAt": "2026-12-27T02:19:53.633Z",
-    "updatedAt": "2026-12-27T02:44:29.633Z",
-    "completedAt": "2026-12-27T02:44:29.633Z",
+    "createdAt": "2027-01-01T02:27:54.588Z",
+    "updatedAt": "2027-01-01T02:52:30.588Z",
+    "completedAt": "2027-01-01T02:52:30.588Z",
     "status": "completed",
     "isDemo": true,
     "profile": {
@@ -78,7 +78,7 @@
       "motivation": 8,
       "distraction": 5,
       "guessing": "none",
-      "completedAt": "2026-12-27T02:44:29.633Z"
+      "completedAt": "2027-01-01T02:52:30.588Z"
     },
     "environment": {
       "userAgent": "Demo Agent (synthetic, not a real user)",
@@ -92,7 +92,7 @@
       "refreshHz": 60,
       "refreshSamples": 15,
       "inputMethod": "mouse",
-      "capturedAt": "2026-12-27T02:19:53.633Z",
+      "capturedAt": "2027-01-01T02:27:54.588Z",
       "device": {
         "primaryPointer": "mouse",
         "touchCapable": false,
@@ -104,8 +104,8 @@
         "key": "simple_rt",
         "seed": 31001,
         "status": "done",
-        "startedAt": "2026-12-27T02:19:53.633Z",
-        "completedAt": "2026-12-27T02:19:53.633Z",
+        "startedAt": "2027-01-01T02:27:54.588Z",
+        "completedAt": "2027-01-01T02:27:54.588Z",
         "durationMs": 110000,
         "protocolVersion": "v3-validity-3.0.1",
         "practiceCompleted": true,
@@ -117,7 +117,7 @@
           "attempts": 2,
           "failures": 0,
           "questionCount": 2,
-          "passedAt": "2026-12-27T02:19:53.633Z"
+          "passedAt": "2027-01-01T02:27:54.588Z"
         },
         "attentionChecks": [
           {
@@ -2206,8 +2206,8 @@
         "key": "go_nogo",
         "seed": 31002,
         "status": "done",
-        "startedAt": "2026-12-27T02:21:45.633Z",
-        "completedAt": "2026-12-27T02:21:45.633Z",
+        "startedAt": "2027-01-01T02:29:46.588Z",
+        "completedAt": "2027-01-01T02:29:46.588Z",
         "durationMs": 246000,
         "protocolVersion": "v3-validity-3.0.1",
         "practiceCompleted": true,
@@ -2219,7 +2219,7 @@
           "attempts": 2,
           "failures": 0,
           "questionCount": 2,
-          "passedAt": "2026-12-27T02:21:45.633Z"
+          "passedAt": "2027-01-01T02:29:46.588Z"
         },
         "attentionChecks": [
           {
@@ -6777,8 +6777,8 @@
         "key": "sart",
         "seed": 31003,
         "status": "done",
-        "startedAt": "2026-12-27T02:25:53.633Z",
-        "completedAt": "2026-12-27T02:25:53.633Z",
+        "startedAt": "2027-01-01T02:33:54.588Z",
+        "completedAt": "2027-01-01T02:33:54.588Z",
         "durationMs": 106000,
         "protocolVersion": "v3-validity-3.0.1",
         "practiceCompleted": true,
@@ -6790,7 +6790,7 @@
           "attempts": 2,
           "failures": 0,
           "questionCount": 2,
-          "passedAt": "2026-12-27T02:25:53.633Z"
+          "passedAt": "2027-01-01T02:33:54.588Z"
         },
         "attentionChecks": [
           {
@@ -10548,8 +10548,8 @@
         "key": "flanker",
         "seed": 31004,
         "status": "done",
-        "startedAt": "2026-12-27T02:27:41.633Z",
-        "completedAt": "2026-12-27T02:27:41.633Z",
+        "startedAt": "2027-01-01T02:35:42.588Z",
+        "completedAt": "2027-01-01T02:35:42.588Z",
         "durationMs": 103000,
         "protocolVersion": "v3-validity-3.0.1",
         "practiceCompleted": true,
@@ -10561,7 +10561,7 @@
           "attempts": 2,
           "failures": 0,
           "questionCount": 2,
-          "passedAt": "2026-12-27T02:27:41.633Z"
+          "passedAt": "2027-01-01T02:35:42.588Z"
         },
         "attentionChecks": [
           {
@@ -12927,8 +12927,8 @@
         "key": "visual_search",
         "seed": 31005,
         "status": "done",
-        "startedAt": "2026-12-27T02:29:26.633Z",
-        "completedAt": "2026-12-27T02:29:26.633Z",
+        "startedAt": "2027-01-01T02:37:27.588Z",
+        "completedAt": "2027-01-01T02:37:27.588Z",
         "durationMs": 145000,
         "protocolVersion": "v3-validity-3.0.1",
         "practiceCompleted": true,
@@ -12940,7 +12940,7 @@
           "attempts": 2,
           "failures": 0,
           "questionCount": 2,
-          "passedAt": "2026-12-27T02:29:26.633Z"
+          "passedAt": "2027-01-01T02:37:27.588Z"
         },
         "attentionChecks": [
           {
@@ -14226,8 +14226,8 @@
         "key": "time_estimation",
         "seed": 31006,
         "status": "done",
-        "startedAt": "2026-12-27T02:31:53.633Z",
-        "completedAt": "2026-12-27T02:31:53.633Z",
+        "startedAt": "2027-01-01T02:39:54.588Z",
+        "completedAt": "2027-01-01T02:39:54.588Z",
         "durationMs": 142000,
         "protocolVersion": "v3-validity-3.0.1",
         "practiceCompleted": true,
@@ -14239,7 +14239,7 @@
           "attempts": 2,
           "failures": 0,
           "questionCount": 2,
-          "passedAt": "2026-12-27T02:31:53.633Z"
+          "passedAt": "2027-01-01T02:39:54.588Z"
         },
         "attentionChecks": [
           {
@@ -15147,8 +15147,8 @@
         "key": "working_memory",
         "seed": 31007,
         "status": "done",
-        "startedAt": "2026-12-27T02:34:17.633Z",
-        "completedAt": "2026-12-27T02:34:17.633Z",
+        "startedAt": "2027-01-01T02:42:18.588Z",
+        "completedAt": "2027-01-01T02:42:18.588Z",
         "durationMs": 206000,
         "protocolVersion": "v3-validity-3.0.1",
         "practiceCompleted": true,
@@ -15160,7 +15160,7 @@
           "attempts": 2,
           "failures": 0,
           "questionCount": 2,
-          "passedAt": "2026-12-27T02:34:17.633Z"
+          "passedAt": "2027-01-01T02:42:18.588Z"
         },
         "attentionChecks": [
           {
@@ -16543,8 +16543,8 @@
         "key": "task_switching",
         "seed": 31008,
         "status": "done",
-        "startedAt": "2026-12-27T02:37:45.633Z",
-        "completedAt": "2026-12-27T02:37:45.633Z",
+        "startedAt": "2027-01-01T02:45:46.588Z",
+        "completedAt": "2027-01-01T02:45:46.588Z",
         "durationMs": 99000,
         "protocolVersion": "v3-validity-3.0.1",
         "practiceCompleted": true,
@@ -16556,7 +16556,7 @@
           "attempts": 2,
           "failures": 0,
           "questionCount": 2,
-          "passedAt": "2026-12-27T02:37:45.633Z"
+          "passedAt": "2027-01-01T02:45:46.588Z"
         },
         "attentionChecks": [
           {
@@ -19366,8 +19366,8 @@
         "key": "delay_wait",
         "seed": 31009,
         "status": "done",
-        "startedAt": "2026-12-27T02:39:26.633Z",
-        "completedAt": "2026-12-27T02:39:26.633Z",
+        "startedAt": "2027-01-01T02:47:27.588Z",
+        "completedAt": "2027-01-01T02:47:27.588Z",
         "durationMs": 40000,
         "protocolVersion": "v3-validity-3.0.1",
         "practiceCompleted": true,
@@ -19379,7 +19379,7 @@
           "attempts": 2,
           "failures": 0,
           "questionCount": 2,
-          "passedAt": "2026-12-27T02:39:26.633Z"
+          "passedAt": "2027-01-01T02:47:27.588Z"
         },
         "attentionChecks": [],
         "trials": [
@@ -19800,10 +19800,10 @@
         "impact": true,
         "poststate": true
       },
-      "completedAt": "2026-12-27T02:44:29.633Z"
+      "completedAt": "2027-01-01T02:52:30.588Z"
     },
     "report": {
-      "generatedAt": "2026-12-27T02:44:29.633Z",
+      "generatedAt": "2027-01-01T02:52:30.588Z",
       "version": "3.0.1",
       "rulesVersion": "local-rules-3.0.1",
       "protocolVersion": "v3-validity-3.0.1",
@@ -20399,7 +20399,7 @@
               "attempts": 2,
               "failures": 0,
               "questionCount": 2,
-              "passedAt": "2026-12-27T02:19:53.633Z"
+              "passedAt": "2027-01-01T02:27:54.588Z"
             },
             "attentionChecks": [
               {
@@ -20850,7 +20850,7 @@
               "attempts": 2,
               "failures": 0,
               "questionCount": 2,
-              "passedAt": "2026-12-27T02:21:45.633Z"
+              "passedAt": "2027-01-01T02:29:46.588Z"
             },
             "attentionChecks": [
               {
@@ -21290,7 +21290,7 @@
               "attempts": 2,
               "failures": 0,
               "questionCount": 2,
-              "passedAt": "2026-12-27T02:25:53.633Z"
+              "passedAt": "2027-01-01T02:33:54.588Z"
             },
             "attentionChecks": [
               {
@@ -21683,7 +21683,7 @@
               "attempts": 2,
               "failures": 0,
               "questionCount": 2,
-              "passedAt": "2026-12-27T02:27:41.633Z"
+              "passedAt": "2027-01-01T02:35:42.588Z"
             },
             "attentionChecks": [
               {
@@ -22105,7 +22105,7 @@
               "attempts": 2,
               "failures": 0,
               "questionCount": 2,
-              "passedAt": "2026-12-27T02:29:26.633Z"
+              "passedAt": "2027-01-01T02:37:27.588Z"
             },
             "attentionChecks": [
               {
@@ -22507,7 +22507,7 @@
               "attempts": 2,
               "failures": 0,
               "questionCount": 2,
-              "passedAt": "2026-12-27T02:31:53.633Z"
+              "passedAt": "2027-01-01T02:39:54.588Z"
             },
             "attentionChecks": [
               {
@@ -22884,7 +22884,7 @@
               "attempts": 2,
               "failures": 0,
               "questionCount": 2,
-              "passedAt": "2026-12-27T02:34:17.633Z"
+              "passedAt": "2027-01-01T02:42:18.588Z"
             },
             "attentionChecks": [
               {
@@ -23277,7 +23277,7 @@
               "attempts": 2,
               "failures": 0,
               "questionCount": 2,
-              "passedAt": "2026-12-27T02:37:45.633Z"
+              "passedAt": "2027-01-01T02:45:46.588Z"
             },
             "attentionChecks": [
               {
@@ -23629,7 +23629,7 @@
               "attempts": 2,
               "failures": 0,
               "questionCount": 2,
-              "passedAt": "2026-12-27T02:39:26.633Z"
+              "passedAt": "2027-01-01T02:47:27.588Z"
             },
             "attentionChecks": [],
             "rawTotal": 4,
@@ -23868,7 +23868,7 @@
         "motivation": 8,
         "distraction": 5,
         "guessing": "none",
-        "completedAt": "2026-12-27T02:44:29.633Z"
+        "completedAt": "2027-01-01T02:52:30.588Z"
       },
       "strengths": [
         {
@@ -24061,8 +24061,8 @@
         "previousCount": 0,
         "attempts": [
           {
-            "completedAt": "2026-12-27T02:44:29.633Z",
-            "createdAt": "2026-12-27T02:19:53.633Z",
+            "completedAt": "2027-01-01T02:52:30.588Z",
+            "createdAt": "2027-01-01T02:27:54.588Z",
             "mode": "standard",
             "isCurrent": true,
             "validity": "valid",

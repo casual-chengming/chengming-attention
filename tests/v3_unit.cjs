@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /* 澄明 v3 单元测试：数据/计划、分母、有效性三档、自适应 WM、趋势、脱敏、报告结构。运行：
- *   $env:ELECTRON_RUN_AS_NODE='1'; & 'D:\APPlication\ds\DeepSeek Harness.exe' tests/v3_unit.cjs
+ *   node tests/v3_unit.cjs
  */
 'use strict';
 const fs = require('fs'); const path = require('path'); const assert = require('assert');
@@ -160,9 +160,11 @@ test('报告首页《先看这一页》：医生建议 A/B/C 三档、无任务�
   ok(B.html.indexOf('我的建议：可以先观察，但别等到很严重。') >= 0 && B.html.indexOf('这不等于“没事”，也不能代替医生判断') >= 0 && B.html.indexOf('如果困扰持续数月、明显影响生活，或你为此担心，就可以预约评估。') >= 0, 'B 档建议文案不越界');
   for (const bad of ['不用看医生', '不需要看医生', '你很正常', '保证改善']) ok(B.html.indexOf(bad) === -1, 'B 档不出现轻视或保证措辞：' + bad);
   // C 三个路径：无效 / 仅自评 / 部分有效（统一为数据不足的 C 档）
-  const invalid = clone(low); Object.keys(invalid.tasks).forEach(function (k) { invalid.tasks[k].practiceGatePassed = false; }); const C1 = rendered(invalid); eq(C1.rep.validity.status, 'invalid'); eq(R.supportAdvice(C1.rep, C1.session).tier, 'C'); ok(C1.html.indexOf('我的建议：困扰持续的话，可以直接预约评估。') >= 0 && C1.html.indexOf('这份数据不足以替你判断；如果困扰持续，建议直接预约评估。') >= 0 && C1.html.indexOf('不需要先用一份网页测试证明自己够不够资格。') >= 0);
+  const invalid = clone(low); Object.keys(invalid.tasks).forEach(function (k) { invalid.tasks[k].practiceGatePassed = false; }); const C1 = rendered(invalid); eq(C1.rep.validity.status, 'invalid'); eq(R.supportAdvice(C1.rep, C1.session).tier, 'C'); ok(C1.html.indexOf('我的建议：困扰持续的话，可以直接预约评估。') >= 0 && C1.html.indexOf('这份记录提供的信息有限，无法判断困扰的原因。') >= 0 && C1.html.indexOf('不需要先用一份网页测试证明自己够不够资格。') >= 0);
   const so = clone(demo); so.setupFlags.selfReportOnly = true; so.taskOrder = []; so.actualTaskOrder = []; so.tasks = {}; so.selfReport.symptomAnswers = {}; const C2 = rendered(so); eq(C2.rep.validity.status, 'partial'); eq(R.supportAdvice(C2.rep, C2.session).tier, 'C'); ok(C2.html.indexOf('rpt-task-card') === -1);
   const part = clone(low); part.report = null; part.tasks.flanker.ruleCheck.failures = 1; const C3 = rendered(part); eq(C3.rep.validity.status, 'partial'); eq(R.supportAdvice(C3.rep, C3.session).tier, 'C');
+  ok(C3.support.includes('有效部分所描述的表现'), '有任务的部分有效记录仍描述可用部分');
+  ok(!C1.support.includes('如果困扰持续，建议直接预约评估'), 'C 档正文不重复标题');
   for (const [label, r] of [['A', A], ['B', B], ['C-invalid', C1], ['C-selfonly', C2], ['C-partial', C3]]) { const n = hanN(plain(r.support)); ok(n >= 450 && n <= 650, '第一页中文字数 450–650（' + label + '：' + n + '）'); eq((r.support.match(/这是求助建议，不是诊断/g) || []).length, 1, label + ' 只有一处免责声明'); }
   // 未成年记录才出现陪同提示
   const minor = clone(demo); minor.profile.age = 16; minor.report = null; const MN = rendered(minor); ok(MN.support.indexOf('12–17 岁请让监护人或可信任的成年人陪你一起看。') >= 0, '未成年记录第一页出现陪同提示'); ok(A.support.indexOf('12–17 岁请') === -1, '成年记录不出现 12–17 岁提示');
@@ -174,6 +176,29 @@ test('报告首页《先看这一页》：医生建议 A/B/C 三档、无任务�
   ok(A.support.indexOf('先照顾今天的身体') === -1);
   eq((A.html.match(/class="rpt-section-lead"/g) || []).length, 2, '01–09 只保留 02、08 两句引导');
   ok(A.html.indexOf('数字不熟的话可以先跳过') >= 0 && A.html.indexOf('如果准备去咨询') >= 0 && A.html.indexOf('这一节') === -1, '引导语换成不同句式的两句');
+});
+test('仅自评 A / C 两档明确区分自述与任务数据，保留有效性和求助边界', function () {
+  for (const tier of ['A', 'C']) {
+    const s = clone(demo);
+    s.setupFlags.selfReportOnly = true;
+    s.preState.sleepHours = 4;
+    s.taskOrder = []; s.actualTaskOrder = []; s.tasks = {}; s.report = null;
+    if (tier === 'C') {
+      Object.keys(s.selfReport.symptomAnswers).forEach(function (k) { s.selfReport.symptomAnswers[k] = 0; });
+      Object.values(s.selfReport.impact).forEach(function (item) { item.severity = 0; });
+    }
+    const rep = M.buildReport(s, []);
+    const page = R.renderArticle(s).split('id="rpt-support"')[1].split('</section>')[0];
+    const text = page.replace(/<[^>]*>/g, '');
+    eq(R.supportAdvice(rep, s).tier, tier);
+    eq(rep.validity.status, 'partial');
+    ok(text.includes('数据有效性：部分有效。这次只做了自评，没有行为任务'));
+    ok(text.includes('能说：你填写的状态、困扰和生活影响'));
+    ok(!/有效部分所描述的表现|这次任务里的表现|这次流程有部分限制|或只做自评/.test(text));
+    ok(text.includes('不由任务分数决定') && text.includes('不能替代医生'));
+    const size = (text.match(/[一-鿿]/g) || []).length;
+    ok(size >= 450 && size <= 650, tier + ' 仅自评首篇长度 ' + size);
+  }
 });
 test('主观状态：五档文字 / 0-2-5-8-10 内部映射 / 旧数值近似档位 / 高状态阈值不变', function () {
   eq(D.STATE_SCALE_VALUES, [0, 2, 5, 8, 10]);

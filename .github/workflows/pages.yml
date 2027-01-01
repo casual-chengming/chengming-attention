@@ -1,39 +1,60 @@
-name: Deploy static GitHub Pages
+name: Check source and deploy GitHub Pages
 
 on:
   push:
+    branches: [main]
+  pull_request:
     branches: [main]
   workflow_dispatch:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
+  pages: read
 
 concurrency:
-  group: pages
+  group: pages-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    outputs:
+      pages: ${{ steps.pages.outcome }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "22"
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v6
         with:
           python-version: "3.12"
+      - name: Run offline checks
+        run: |
+          python -m pip install -r tests/requirements.txt
+          node tests/v3_unit.cjs
+          python -X utf8 tests/v3_schema_check.py
+          python -X utf8 tests/v3_release_check.py
       - name: Build static site (no server.py, no AI backend)
         run: python scripts/build_static.py
       - name: Configure Pages
+        id: pages
+        if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.event.repository.has_pages == true)
         uses: actions/configure-pages@v5
       - name: Upload Pages artifact
-        uses: actions/upload-pages-artifact@v3
+        if: steps.pages.outcome == 'success'
+        uses: actions/upload-pages-artifact@v4
         with:
           path: site
   deploy:
     needs: build
+    if: needs.build.outputs.pages == 'success'
+    permissions:
+      pages: write
+      id-token: write
     runs-on: ubuntu-latest
     environment:
       name: github-pages

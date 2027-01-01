@@ -1,4 +1,10 @@
-# v3.0.0 开源首发 · 本地秘密与临时文件
+# 本机交接材料与实验脚本（不随公开源码和发行包发布）
+/HANDOFF_TO_GPT.md
+/scripts/build_single_file.py
+**/_failure.png
+**/_toy_failure.png
+
+# 本地配置与临时文件
 .env
 .env.*
 !.env.example

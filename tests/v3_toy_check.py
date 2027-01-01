@@ -9,7 +9,6 @@
 """
 from __future__ import annotations
 
-import base64
 import functools
 import importlib.util
 import json
@@ -209,6 +208,7 @@ class ToyHarness:
         self.check("tel:" not in cdp.eval("document.querySelector('#report-paper').innerHTML"), "Toy 支持页无 tel: 链接")
         self.check(cdp.eval("Array.from(document.querySelectorAll('a[href]')).every(a => !/^(https?:|tel:)/i.test(a.getAttribute('href')))"), "Toy 报告无外链 / tel: 链接")
         self.check(cdp.eval("document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1"), "Toy 手机报告无横向溢出")
+        self.check(cdp.eval("document.querySelectorAll('.rpt-meta-grid strong').length===7 && Array.from(document.querySelectorAll('.rpt-meta-grid strong')).every(e=>e.scrollWidth<=e.clientWidth+1)"), "手机封面的记录时间和版本字段完整显示")
         self.screenshot("toy-report-mobile.png", wait_ms=150)
         cdp.eval("document.querySelector('#rpt-support').scrollIntoView({block:'start'}); true"); time.sleep(0.2)
         self.screenshot("toy-report-support-mobile.png", wait_ms=100)
@@ -221,7 +221,7 @@ class ToyHarness:
         self.check(len(ej["record"]["tasks"]["sart"]["trials"]) == 60 and "micro" in ej["record"]["tasks"]["sart"]["trials"][0], "Toy JSON 含原始试次 / micro")
         cf = self.export_confirm("export-csv", ".csv"); lines = cf.read_text(encoding="utf-8-sig").splitlines()
         self.check(len(lines) == 1 + 60 + 40 + 16 + 12 and "pointerSamples" in lines[0] and "samplingIntervalMs" in lines[0], "Toy 可导出 CSV 原始试次（128 行 + 表头）")
-        pdf = base64.b64decode(cdp.send("Page.printToPDF", {"printBackground": True, "preferCSSPageSize": True}, timeout=90)["data"])
+        pdf = cdp.print_pdf()
         self.check(pdf[:5] == b"%PDF-" and len(pdf) > 20000, "Toy 报告可打印 / 保存 PDF（%d bytes）" % len(pdf))
         h.click('[data-action="go-home"]'); h.wait_view("home")
         self.check(cdp.eval("localStorage.getItem('adhd.v3.active') === null && JSON.parse(localStorage.getItem('adhd.v3.history') || '[]').length === 1"), "Toy 返回首页成功；active 清理、history 保存在本地 localStorage")
@@ -261,7 +261,7 @@ class ToyHarness:
         self.screenshot("site-demo-report.png", wait_ms=150)
         cdp.send("Emulation.setDeviceMetricsOverride", {"width": 1440, "height": 1000, "deviceScaleFactor": 1, "mobile": False})
         self.navigate(self.base_url + "site/?e2e=1"); self.wait_for("document.readyState==='complete' && !!document.querySelector('.v3-validity-banner')", 15, "Pages 桌面首页")
-        self.screenshot("site-home.png", wait_ms=150)
+        self.screenshot("site-home.png", wait_ms=450)
 
         errs = cdp.eval("window.__V3_E2E_ERRORS__ || []")
         self.check(len(errs) == 0, "全部静态构建流程无未捕获脚本错误")

@@ -1,0 +1,2 @@
+# 保留已有 LF / CRLF 风格，同时检查行尾空格、空白尾行和缩进。
+* whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol

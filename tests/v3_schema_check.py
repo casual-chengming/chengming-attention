@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -22,10 +23,10 @@ PASS = []
 
 
 def node_path() -> str:
-    for p in (os.environ.get("DSH_ELECTRON"), r"D:\APPlication\ds\DeepSeek Harness.exe", os.environ.get("NODE")):
-        if p and Path(p).is_file():
-            return p
-    raise RuntimeError("无法定位 Node/Electron，可设置 DSH_ELECTRON")
+    node = os.environ.get("NODE") or os.environ.get("DSH_ELECTRON") or shutil.which("node")
+    if not node:
+        raise RuntimeError("需要 Node.js 18+，请加入 PATH 或通过 NODE 指定路径")
+    return node
 
 
 def validate(instance, ref: str | None = None, label: str = "instance") -> list:
@@ -46,8 +47,8 @@ def main() -> int:
     print("  PASS schema_v3.json 本身是有效的 Draft 2020-12 schema")
     PASS.append("schema_v3.json Draft202012 check_schema")
     DOCS.mkdir(parents=True, exist_ok=True)
-    tmp = Path(tempfile.mkdtemp(prefix="cm-v3-schema-"))
-    js_file = tmp / "gen.cjs"
+    scratch = tempfile.TemporaryDirectory(prefix="cm-v3-schema-")
+    tmp = Path(scratch.name)
     out_file = tmp / "out.json"
     js = "\n".join([
         "const fs=require('fs');",
@@ -59,9 +60,8 @@ def main() -> int:
         "fs.writeFileSync(process.argv[4], html);",
         "fs.writeFileSync(process.argv[5], JSON.stringify({appVersion:d.appVersion,exportedAt:new Date().toISOString(),record:d}, null, 2));",
     ])
-    js_file.write_text(js, encoding="utf-8")
     env = dict(os.environ); env["ELECTRON_RUN_AS_NODE"] = "1"
-    subprocess.run([node_path(), str(js_file), str(ROOT), str(out_file), str(tmp / "demo-report.html"), str(tmp / "demo-data-export.json")], check=True, cwd=str(ROOT), env=env)
+    subprocess.run([node_path(), "-", str(ROOT), str(out_file), str(tmp / "demo-report.html"), str(tmp / "demo-data-export.json")], input=js, encoding="utf-8", check=True, cwd=str(ROOT), env=env)
     data = json.loads(out_file.read_text(encoding="utf-8"))
     session, payload = data["session"], data["payload"]
     errs = validate(session, None, "demo 标准版 session（含 report）")
@@ -80,6 +80,7 @@ def main() -> int:
     PASS.append("demo SART denominators 80/20/60 distinct")
     # 导出样例文件校验
     assert json.loads((tmp / "demo-data-export.json").read_text(encoding="utf-8"))["appVersion"] == "3.0.1"
+    scratch.cleanup()
     PASS.append("temp demo HTML / JSON export generated and validated")
     sys.path.insert(0, str(ROOT))
     import server  # noqa: E402
